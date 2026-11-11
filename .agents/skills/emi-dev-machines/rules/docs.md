@@ -1,0 +1,28 @@
+# Documentation rules
+
+- Keep `README.md` aligned with the exact prerequisite, installer, verification,
+  and cleanup behavior.
+- Update the closest document in the same change as a behavior change; remove
+  obsolete examples rather than leaving competing instructions.
+- State the supported tools plainly. Do not describe removed Cursor behavior as
+  current support.
+- Keep reusable skill guidance client-neutral in `skills/` and avoid manually
+  maintained client-specific copies. The imported engineering skills are the
+  exception: keep them as upstream publishes them, apart from the edits the
+  README names. Document per-client behavior, such as
+  Claude Code hooks or settings, in the README instead of forking a skill.
+- Document both supported platforms. When behavior differs between Ubuntu and
+  macOS, say which platform each command and each installer bullet applies to
+  rather than describing one platform as the default.
+- When guidance encodes a choice the owner made, offer only the options the
+  owner allowed and keep their relative weight. Do not add a fallback the
+  owner ruled out, such as a new package repository after they chose distro
+  packages, and do not rank one listed option above the others. The owner's
+  answer is the requirement, even where another option looks more practical.
+- When a skill, workflow, or seed depends on a rule defined elsewhere, name
+  that rule by its exact heading and add only what is specific to the
+  dependent file. Do not restate the rule: restated copies drift apart, while
+  a heading reference stays searchable and keeps one definition.
+- Record what a platform deliberately does not do, and why, when the other
+  platform automates it. The macOS Software Update and Homebrew sections are the
+  reference examples.

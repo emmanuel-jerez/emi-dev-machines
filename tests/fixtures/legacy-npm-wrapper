@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+command_name="${1:-}"
+
+case "$command_name" in
+  i|install|add|ci|update)
+    printf 'npm %s is disabled on this machine. Use pnpm instead.\n' "$command_name" >&2
+    exit 1
+    ;;
+esac
+
+# Ubuntu installs Node from NodeSource at a fixed path, so prefer it and keep
+# that platform on one predictable target.
+if [[ -x /usr/bin/npm ]]; then
+  exec /usr/bin/npm "$@"
+fi
+
+# macOS manages Node with nvm, so npm moves with the active Node version and
+# has to be discovered from PATH. Skip this wrapper's own directory, otherwise
+# the wrapper would exec itself.
+self_dir="$(cd "$(dirname "$0")" && pwd)"
+real_npm=""
+
+while IFS= read -r candidate_dir; do
+  [[ -n "$candidate_dir" ]] || candidate_dir="."
+  [[ -x "$candidate_dir/npm" ]] || continue
+  [[ "$(cd "$candidate_dir" 2>/dev/null && pwd)" != "$self_dir" ]] || continue
+  real_npm="$candidate_dir/npm"
+  break
+done <<< "$(printf '%s' "$PATH" | tr ':' '\n')"
+
+if [[ -z "$real_npm" ]]; then
+  printf 'Could not find npm on PATH outside this wrapper.\n' >&2
+  exit 1
+fi
+
+exec "$real_npm" "$@"

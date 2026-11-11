@@ -1,0 +1,23 @@
+# custom commands
+# zsh entrypoint for the emi-dev-machines shell commands, used on macOS where
+# zsh is the default login shell. Shared commands live in common.sh next to
+# this file so bash and zsh cannot drift.
+#
+# ${${(%):-%x}:A:h} is the zsh idiom for "the absolute directory of this file",
+# which keeps the file sourceable from the repository and from
+# ~/.config/emi-dev-machines.
+#
+# The shared commands are called inside the guard so a missing common.sh cannot
+# break every new shell with an undefined function.
+emi_dev_machines_dir="${${(%):-%x}:A:h}"
+if [ -f "$emi_dev_machines_dir/common.sh" ]; then
+  . "$emi_dev_machines_dir/common.sh"
+  emi_dev_machines_load_nvm
+  emi_dev_machines_load_brew
+  emi_dev_machines_prepend_paths
+fi
+unset emi_dev_machines_dir
+
+setopt PROMPT_SUBST
+PROMPT='%F{green}%n@%m%f:%F{blue}%~%f%F{yellow}$(parse_git_branch)%f$ '
+# custom commands end

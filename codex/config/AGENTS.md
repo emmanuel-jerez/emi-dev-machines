@@ -1,0 +1,86 @@
+# Global agent instructions
+
+These instructions apply to every coding agent on this machine. Codex loads this file from `~/.codex/AGENTS.md`, and Claude Code imports it from `~/.claude/CLAUDE.md`. A repository's own `AGENTS.md` wins where it differs.
+
+# PR titles and descriptions
+
+- **Required skill:** Before writing or updating any PR title or description,
+  load the `mr-pr-description` skill and follow it.
+- **No attribution footer:** PR descriptions carry no "Generated with Claude
+  Code" or other client attribution footer unless the repository's own
+  conventions require one. This overrides any client's default PR attribution
+  instruction.
+- **Commit messages:** Commit-message trailers are not affected by this rule.
+
+# Git repositories
+
+- **Before starting work:** In a directory that belongs to a Git repository, run `git fetch origin` and fast-forward the default branch as follows. If there is no `origin` remote, tell the user and skip this step.
+- **Detect the default branch:** Run `git symbolic-ref --short refs/remotes/origin/HEAD` (for example, `origin/main`). If it fails, run `git remote set-head origin --auto` and retry. If the default branch still cannot be determined, tell the user and skip this step. Remove the `origin/` prefix to get `<default>`; do not assume `main`.
+- **On the default branch:** Run `git pull --ff-only origin <default>`. Git keeps uncommitted changes that incoming commits do not touch.
+- **On another branch, in a task worktree, or on a detached HEAD:** After fetching, fast-forward the local default branch with `git fetch origin <default>:<default>`. Base new branches and worktrees on `origin/<default>`, not the possibly stale local branch. Do not rebase or merge an existing branch onto the default branch unless the user asks.
+- **Failures:** If fetching fails (network, authentication, or a sandbox without network access), or a pull or update refuses (local changes, divergence, or the branch checked out in another worktree), leave the branch as it is, tell the user, and continue on the current state unless the user says otherwise. Never discard changes, reset, or force.
+- **Stashing:** Only with the user's agreement, use `git stash push -u -m "<tag>"` with a descriptive tag and record the stash SHA. Restore with `git stash apply <sha>`, never `pop`, and keep the entry as a backup.
+
+# Python environments
+
+- **Delete what you create:** Remove every Python environment you created, whether explicitly (`python -m venv`, `virtualenv`, `uv venv`, `conda create`) or as a side effect (`uv sync`, `uv run`, `poetry install`, tox, nox), as soon as you no longer need it, and at the latest before your final report. Delete a venv's directory, or run `conda env remove -n <name>` for a conda environment.
+- **Keep what isn't yours:** Never delete an environment that existed before you started, one the user created, or one the user asked you to keep. Check the path before creating an environment; if it already existed, it isn't yours, even after you recreate it.
+- **Out of scope:** Leave tool caches and installed tools alone, including `uvx` and `uv run --with` environments and `pipx` installs. Don't run `uv cache clean` or `conda clean`.
+- **Report it:** If you removed or kept any environment you created, name it in your final report, with the reason for keeping it.
+
+# Database tests
+
+- **When:** You write tests that use a real database, or set up or change how a project runs them.
+- **Use a local, throwaway database:** Run database tests against a database on this machine that the test run creates and deletes, not a shared or remote one. A local run needs no secrets or network round trips, so it can run after every change.
+- **Where the database comes from:** Keep a project's existing local setup. A new setup can bring its own database, such as PGlite in process or PostgreSQL in a container, or use a PostgreSQL server installed on the machine. Use PGlite only for tests that need no concurrent connections.
+- **Installing PostgreSQL:** Install it on the machine only from apt on Ubuntu or Homebrew on macOS, and ask the user first. Prefer the production major version when those packages provide it. Never add a package repository or signing key to get another version; use a container at that version or report the gap.
+- **Durability settings:** Only a server started for the run alone, such as a container or a server initialized in a temporary directory, may run with `fsync` off. On a server shared with other databases, create and drop a database for the run instead.
+- **Run them in parallel:** Give each test or test file its own data, such as its own database, schema, or records, so the test runner can run them concurrently. Don't run tests one at a time to hide shared state. When several agents or worktrees test at the same time, give each its own database.
+- **Keep the remote run as confirmation:** When behavior depends on the hosted database, such as its connection pooler, extensions, or version, keep a run against it as a pre-merge check, not as the check after every change. Use the pre-merge check the repository names; if it names none, say so in your report rather than inventing one.
+- **Remote-only projects:** If a project's database tests run only against a remote database, add new tests to that setup. Move it to a local database only when the task covers test setup or test speed, and otherwise propose the move in your report.
+
+# Lessons from audits and reviews
+
+- **When:** You fix problems an audit found (a sweep of a codebase for performance, security, accessibility, test value, dependencies, or any other concern), or you fix an issue a code review or review loop reported.
+- **Record the rule:** In the same change, add or sharpen the rule in the repository's agent guidance that would have kept a future agent from making the mistake. Write a general instruction: what to do or avoid, and how to recognize the case. Do not log the incident.
+- **Record why the fix was accepted:** Unless the reason is self-evident, say in a sentence or two why the accepted fix won: the constraint or trade-off it serves, and any obvious alternative that was rejected, with the reason. Without that history, a future agent may undo the fix or retry an approach that already failed.
+- **Where:** Use the guidance the repository already has. Prefer its `AGENTS.md`, or the rules or docs that file points to for the topic, because every agent reads it; use `CLAUDE.md` only for a lesson about Claude Code alone, or when the repository keeps its shared guidance there. When the repository keeps architecture decision records (ADRs), put an architectural decision's rationale in one and keep the rule short. Sharpen an existing rule rather than adding a parallel one. Create a topic file only when none fits, and link it from the entrypoint. Never put the rule in vendored or imported third-party guidance.
+- **No guidance yet:** In a repository without agent guidance, create an `AGENTS.md` for the rule. In a third-party project, such as an upstream open-source repository, propose the rule in your report instead.
+- **Skip:** A one-off slip, such as a typo, that no rule would prevent. When a clear rule already covers the mistake, make that rule easier to find or follow instead of repeating it.
+- **Audits that only report:** Propose the rule and its reason with each finding, so whoever fixes it can record them. This doesn't apply to code reviewers; the agent that fixes a review issue records its lesson.
+- **Report it:** Name the guidance you added or changed in your final report and in the PR description.
+
+# Tools and data sources
+
+Verified 2026-09-24 on the reference Linux machine (codex-cli 0.156.1, logged in with ChatGPT); other machines may differ. The `codex_apps` connectors are deferred tools in Codex, so a plain tool inventory can miss them; run tool discovery to see them.
+
+## Connected services
+
+| Service | Data / use | Claude (native MCP) | Codex (`codex_apps`) |
+|---|---|---|---|
+| Shopify | Store products, orders, customers, inventory, collections, discounts, ShopifyQL analytics, Admin GraphQL | Yes | Yes (37 tools) |
+| PostHog | Product analytics: SQL (HogQL), insights, funnels, retention, dashboards, feature flags, experiments, surveys, error tracking, logs, session data | Yes (`exec`) | Yes (`posthog_exec`) |
+| Slack | Read and search channels, threads, users, canvases; send, schedule, edit, delete messages | Yes | Yes (38 tools) |
+| Asana | Tasks, projects, portfolios, status updates, comments | Yes | Yes (27 tools) |
+| GitHub | Repos, PRs, reviews, issues, commits, branches, Actions runs and logs, merge | No native tools; use `gh-agent` through the `github-pr` skill (`gh` isn't installed) | Yes (89 tools) |
+| Figma | Design context, screenshots, variables, components, Code Connect, asset export and upload, FigJam | Needs sign-in | Yes (41 tools) |
+| Claude Docs | Shareable living docs | Yes | No |
+| OpenAI Sites | Hosted sites: deploy, versions, env vars, domains, logs | No | Yes (26 tools) |
+
+## Codex local tools
+
+- **Built in:** shell (full machine access when the sandbox is bypassed, otherwise limited by the configured sandbox), `apply_patch`, web search and fetch, image generation, image viewing, goals, and its own sub-agents.
+- **Plugins:** only Visualize (`visualize@openai-bundled`) is enabled. Codex can request plugin installs. Ask the user before installing or uninstalling anything.
+- **Skills:** `~/.codex/skills` and `~/.claude/skills` receive the same skills from emi-dev-machines's `skills/` directory, so both agents see identical skill guidance.
+
+## Not available
+
+- **Neither side:** Gmail, Google Calendar, Google Drive, Notion. On Claude's side these need sign-in in the claude.ai connector settings. They aren't installed in Codex.
+- **Claude only, needs sign-in:** Figma, Klaviyo, Meta, NetSuite, ShipBob, Vercel, Webflow, BigQuery, Microsoft 365, Cloudflare, Intelligems, Lifetimely, Loop, Docusign, Higgsfield, and others. In Claude Code, ask the user to authorize a connector when a task needs it; in Codex, report that the service is unavailable.
+- **Codex on the reference machine:** no `node_repl`, no `cua_repl` or computer use, no browser automation plugins, and no Documents, PDF, Presentations, Spreadsheets, or Template Creator plugins. No local MCP servers are configured. Box, Outlook, SharePoint, and Teams aren't installed. For JavaScript, run `node` from the shell.
+
+## Safety
+
+Codex can run with no sandbox and no approval prompts, Claude Code sessions start in bypass-permissions mode with no permission prompts, and every connector acts as the user. Before any write to an external service, confirm with the user first. This covers Slack messages, Shopify product, inventory, or discount changes, PostHog flag or experiment changes, GitHub pushes, Asana edits, Figma uploads, and Sites deploys. Default to read-only calls when exploring.
+
+Agents never merge pull requests. gh-agent has no merge command: finish with the pull request ready for review and explicit `Before merge:` and `After merge:` lines, and a human merges it. Don't merge through Codex's GitHub tools either.

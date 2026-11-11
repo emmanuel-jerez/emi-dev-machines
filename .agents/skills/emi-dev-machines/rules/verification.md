@@ -1,0 +1,31 @@
+# Verification rules
+
+- Run `./scripts/check.sh` for changes to installers, shell commands, shared
+  skills, agent hooks (`claude/hooks/`, `hooks/`), Claude Code settings,
+  the `CLAUDE.md` and `AGENTS.md` instruction seeds, Codex rules, agent
+  guidance, or docs. The repository has no CI, so this local check is the only
+  automated one.
+- Do not run the real bootstrap scripts as a test. They intentionally change the
+  host. Extend the repository's temporary-home test instead.
+- Shell scripts must pass `bash -n`; checks must exercise the safe installer
+  validation path, preserve user keys while merging managed keys into existing
+  Codex config and Claude settings fixtures, preserve existing Codex hooks,
+  verify backups and idempotence, back up and refresh differing Claude and Codex
+  instructions fixtures, and preserve dangling `~/.claude/CLAUDE.md` and
+  `~/.codex/AGENTS.md` symlinks.
+- `./scripts/check.sh` and `tests/test-install.sh` must pass on Ubuntu, on
+  Alpine, and on macOS. Anything installed or sourced onto a machine
+  must therefore avoid GNU-only tooling: no `stat -c` outside the `file_mode`
+  helper, no `sed -i`, and no `sha256sum` on macOS. Platform-specific checks
+  belong behind a capability guard that prints a skip message rather than
+  failing on a platform that lacks the tool.
+- `shell/zshrc.custom` needs `zsh -n`, not `bash -n`, and
+  `scripts/prerequisites-macos.sh` needs both because it is pasted into the
+  macOS default shell.
+- Agent hook changes need
+  `node --test claude/hooks/*.test.mjs hooks/*.test.mjs`. The
+  tests use only the Node.js test runner, so they must not gain third-party
+  dependencies.
+- Keep `./scripts/check.sh` limited to non-privileged, reproducible
+  validation. No BWS token, system mutation, or real installation belongs in
+  it.

@@ -1,0 +1,1848 @@
+#!/usr/bin/env bash
+# Installer behavior tests. These run against a temporary HOME and never touch
+# the real machine, so they are safe on Ubuntu, on Alpine in CI, and on macOS.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+temp_root="$(mktemp -d)"
+# Git reports physical paths. macOS's TMPDIR sits under /var, a symlink to
+# /private/var, so resolve it once or path assertions compare two spellings
+# of the same directory.
+temp_root="$(cd "$temp_root" && pwd -P)"
+timestamp="$(date +%Y%m%d%H%M%S)"
+real_uname="$(command -v uname)"
+
+cleanup() {
+  rm -rf -- "$temp_root"
+}
+trap cleanup EXIT
+
+fail() {
+  printf 'install test failed: %s\n' "$1" >&2
+  exit 1
+}
+
+assert_line() {
+  local expected="$1"
+  local file="$2"
+
+  grep -Fxq "$expected" "$file" || fail "missing $expected in $file"
+}
+
+export HOME="$temp_root/home"
+mkdir -p "$HOME"
+
+# Keep the config locations deterministic no matter how the host is configured.
+unset XDG_CONFIG_HOME XDG_DATA_HOME
+# An empty NVM_DIR keeps the shell snippets from sourcing the real user's nvm.
+export NVM_DIR="$temp_root/no-nvm"
+
+# shellcheck source=scripts/lib/common.sh
+source "$repo_root/scripts/lib/common.sh"
+
+assert_mode() {
+  local expected="$1"
+  local path="$2"
+  local actual
+
+  actual="$(file_mode "$path")"
+  [[ "$actual" == "$expected" ]] || fail "expected mode $expected on $path, got $actual"
+}
+
+# --- narrow skill-refresh entrypoints ---------------------------------------
+
+for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-macos.sh"; do
+  check_home="$temp_root/check-$(basename "$installer")"
+  HOME="$check_home" "$installer" --check >/dev/null
+  [[ ! -e "$check_home/.claude/CLAUDE.md" ]] ||
+    fail "$(basename "$installer") --check created Claude instructions"
+  [[ ! -e "$check_home/.codex/AGENTS.md" ]] ||
+    fail "$(basename "$installer") --check created Codex instructions"
+
+  skills_only_home="$temp_root/skills-only-$(basename "$installer")"
+  HOME="$skills_only_home" "$installer" --skills-only >/dev/null
+
+  for skills_root in "$skills_only_home/.codex/skills" "$skills_only_home/.claude/skills"; do
+    for skill_dir in "$repo_root"/skills/*; do
+      skill_name="$(basename "$skill_dir")"
+      diff -r "$skill_dir" "$skills_root/$skill_name" >/dev/null ||
+        fail "$(basename "$installer") --skills-only drifted $skill_name in $skills_root"
+    done
+  done
+
+  [[ ! -e "$skills_only_home/.config" ]] ||
+    fail "$(basename "$installer") --skills-only created unrelated configuration"
+  [[ ! -e "$skills_only_home/.local" ]] ||
+    fail "$(basename "$installer") --skills-only created unrelated commands or package state"
+  [[ ! -e "$skills_only_home/.claude/settings.json" ]] ||
+    fail "$(basename "$installer") --skills-only created Claude settings"
+  [[ ! -e "$skills_only_home/.claude/CLAUDE.md" ]] ||
+    fail "$(basename "$installer") --skills-only created Claude instructions"
+  [[ ! -e "$skills_only_home/.codex/AGENTS.md" ]] ||
+    fail "$(basename "$installer") --skills-only created Codex instructions"
+  [[ ! -e "$skills_only_home/.claude/hooks" ]] ||
+    fail "$(basename "$installer") --skills-only installed Claude hooks"
+done
+
+# Full installation must request the Claude CLI and bws-agent on both
+# platforms, and publish Ubuntu's system link after the launcher is installed.
+# Stub every host mutation to exercise main without touching the host.
+for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-macos.sh"; do
+  (
+    source "$installer"
+    installer_trace="$temp_root/installer-trace"
+    : > "$installer_trace"
+    for step in require_platform require_manual_prerequisites validate_repository \
+      install_codex_config install_claude_settings install_codex_instructions \
+      install_claude_instructions \
+      install_system_packages install_uv install_python_runtime configure_pnpm_security \
+      install_homebrew install_homebrew_packages install_nvm install_node_runtime \
+      install_node_tooling install_agent_skills install_claude_hooks \
+      install_codex_hooks install_codex_rules install_local_bin_commands \
+      install_shell_integration install_claude_system_link; do
+      eval "$step() { printf '%s\n' '$step' >> \"\$installer_trace\"; }"
+    done
+    cli_requested=false
+    install_claude_cli() {
+      cli_requested=true
+      printf 'install_claude_cli\n' >> "$installer_trace"
+    }
+    bws_agent_status=0
+    install_bws_agent() {
+      printf 'install_bws_agent\n' >> "$installer_trace"
+      return "$bws_agent_status"
+    }
+    # Minimal CI environments may omit USER. Exercise the completion message
+    # under nounset even when the developer's shell normally supplies it.
+    unset USER
+    main > "$temp_root/installer-output"
+    assert_line "Installed emi-dev-machines assets for $(id -un)" "$temp_root/installer-output"
+    assert_line install_codex_instructions "$installer_trace"
+    assert_line install_claude_instructions "$installer_trace"
+    [[ "$cli_requested" == true ]] || fail "$(basename "$installer") did not install Claude CLI"
+    assert_line install_python_runtime "$installer_trace"
+    if [[ "$installer" == "$repo_root/scripts/install.sh" ]]; then
+      [[ "$(awk '/^install_uv$/ { getline; print; exit }' "$installer_trace")" == install_python_runtime ]] ||
+        fail 'Ubuntu must install uv immediately before the uv-managed Python'
+    elif grep -Fxq install_uv "$installer_trace"; then
+      fail 'macOS must install uv with Homebrew, not the standalone installer'
+    fi
+    if [[ "$installer" == "$repo_root/scripts/install.sh" ]]; then
+      [[ "$(awk '/^install_claude_cli$/ { getline; print; exit }' "$installer_trace")" == install_claude_system_link ]] ||
+        fail 'Ubuntu must publish the system link immediately after installing Claude CLI'
+    elif grep -Fxq install_claude_system_link "$installer_trace"; then
+      fail 'macOS must not publish a privileged Claude system link'
+    fi
+    [[ "$(tail -n 1 "$installer_trace")" == install_bws_agent ]] ||
+      fail "$(basename "$installer") must install bws-agent last"
+    cp "$installer_trace" "$temp_root/installer-success-trace"
+    : > "$installer_trace"
+    bws_agent_status=1
+    if main > "$temp_root/installer-output"; then
+      fail "$(basename "$installer") ignored a bws-agent failure"
+    fi
+    cmp -s "$installer_trace" "$temp_root/installer-success-trace" ||
+      fail "$(basename "$installer") skipped other setup before a bws-agent failure"
+    if grep -Fq 'Installed emi-dev-machines assets' "$temp_root/installer-output"; then
+      fail "$(basename "$installer") reported success after a bws-agent failure"
+    fi
+    for mode in --check --skills-only; do
+      : > "$installer_trace"
+      main "$mode" >/dev/null
+      if grep -Fxq install_claude_system_link "$installer_trace"; then
+        fail "$(basename "$installer") $mode requested the Claude system link"
+      fi
+    done
+  )
+done
+
+# Ubuntu exposes the user launcher through a system PATH directory. Fake sudo
+# permits only writes to the temporary directory, never privileged host changes.
+(
+  source "$repo_root/scripts/install.sh"
+  export HOME="$temp_root/claude-link home"
+  export EMI_DEV_MACHINES_SYSTEM_BIN_DIR="$temp_root/claude-system-bin"
+  export CLAUDE_LINK_SUDO_LOG="$temp_root/claude-link-sudo.log"
+  stub_dir="$temp_root/claude-link-stubs"
+  mkdir -p "$HOME/.local/bin" "$stub_dir"
+  cat > "$stub_dir/sudo" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$*" >> "$CLAUDE_LINK_SUDO_LOG"
+case "${1:-}" in
+  install)
+    [[ "$#" == 5 && "$2" == -d && "$3" == -m && "$4" == 755 &&
+      "$5" == "$EMI_DEV_MACHINES_SYSTEM_BIN_DIR" ]] || exit 90
+    ;;
+  ln)
+    [[ "$#" == 4 && "$2" == -s && "$3" == "$HOME/.local/bin/claude" &&
+      "$4" == "$EMI_DEV_MACHINES_SYSTEM_BIN_DIR/claude" ]] || exit 91
+    ;;
+  *) exit 92 ;;
+esac
+exec "$@"
+EOF
+  chmod 755 "$stub_dir/sudo"
+  export PATH="$stub_dir:$EMI_DEV_MACHINES_SYSTEM_BIN_DIR:$PATH"
+  : > "$CLAUDE_LINK_SUDO_LOG"
+  printf '#!/bin/sh\necho Claude-link-fixture\n' > "$HOME/version-1"
+  chmod 755 "$HOME/version-1"
+  launcher="$HOME/.local/bin/claude"
+  system_claude="$EMI_DEV_MACHINES_SYSTEM_BIN_DIR/claude"
+  ln -s "$HOME/version-1" "$launcher"
+
+  install_claude_system_link
+  [[ -L "$system_claude" && "$(readlink "$system_claude")" == "$launcher" ]] ||
+    fail 'Ubuntu did not link the system command to the user launcher'
+  [[ "$(command -v claude)" == "$system_claude" && "$(claude)" == Claude-link-fixture ]] ||
+    fail 'Claude is not runnable without adding the user bin directory to PATH'
+  assert_mode 755 "$EMI_DEV_MACHINES_SYSTEM_BIN_DIR"
+  [[ "$(wc -l < "$CLAUDE_LINK_SUDO_LOG")" -eq 2 ]] ||
+    fail 'system link creation did not use sudo for directory and link creation'
+
+  : > "$CLAUDE_LINK_SUDO_LOG"
+  install_claude_system_link
+  [[ ! -s "$CLAUDE_LINK_SUDO_LOG" && "$(readlink "$system_claude")" == "$launcher" ]] ||
+    fail 'an identical system link must be preserved without sudo'
+
+  # The updater may repoint the user launcher; the system link follows it.
+  printf '#!/bin/sh\necho Claude-updated-fixture\n' > "$HOME/version-2"
+  chmod 755 "$HOME/version-2"
+  rm "$launcher"
+  ln -s "$HOME/version-2" "$launcher"
+  [[ "$(claude)" == Claude-updated-fixture ]] || fail 'system link did not follow an updated launcher'
+
+  rm "$system_claude"
+  for existing_path in file symlink dangling directory; do
+    case "$existing_path" in
+      file)
+        printf 'user-owned Claude\n' > "$system_claude"
+        chmod 640 "$system_claude"
+        ;;
+      symlink) ln -s "$HOME/version-1" "$system_claude" ;;
+      dangling) ln -s "$HOME/missing" "$system_claude" ;;
+      directory)
+        mkdir "$system_claude"
+        printf 'user-owned directory\n' > "$system_claude/sentinel"
+        ;;
+    esac
+    : > "$CLAUDE_LINK_SUDO_LOG"
+    if ! install_claude_system_link > "$temp_root/claude-link-output" 2> "$temp_root/claude-link-error"; then
+      fail "existing $existing_path must not fail system link setup"
+    fi
+    [[ ! -s "$CLAUDE_LINK_SUDO_LOG" ]] || fail "existing $existing_path requested sudo"
+    [[ ! -s "$temp_root/claude-link-output" && "$(wc -l < "$temp_root/claude-link-error")" -eq 1 ]] ||
+      fail "existing $existing_path must produce a one-line notice on stderr"
+    for notice in "$system_claude" 'source ~/.bashrc' '~/.local/bin/claude'; do
+      grep -Fq "$notice" "$temp_root/claude-link-error" ||
+        fail "existing $existing_path notice omitted $notice"
+    done
+    case "$existing_path" in
+      file)
+        [[ -f "$system_claude" && ! -L "$system_claude" ]] || fail 'replaced existing system file'
+        assert_line 'user-owned Claude' "$system_claude"
+        assert_mode 640 "$system_claude"
+        rm "$system_claude"
+        ;;
+      symlink|dangling)
+        if [[ "$existing_path" == symlink ]]; then expected_target="$HOME/version-1"; else expected_target="$HOME/missing"; fi
+        [[ -L "$system_claude" && "$(readlink "$system_claude")" == "$expected_target" ]] ||
+          fail "changed existing $existing_path"
+        rm "$system_claude"
+        ;;
+      directory)
+        [[ -d "$system_claude" && ! -L "$system_claude" && ! -e "$system_claude/claude" && ! -L "$system_claude/claude" ]] ||
+          fail 'changed existing system directory'
+        assert_line 'user-owned directory' "$system_claude/sentinel"
+        rm "$system_claude/sentinel"
+        rmdir "$system_claude"
+        ;;
+    esac
+  done
+
+  rm "$launcher"
+  rmdir "$EMI_DEV_MACHINES_SYSTEM_BIN_DIR"
+  for launcher_state in missing non-executable dangling; do
+    case "$launcher_state" in
+      non-executable)
+        printf 'non-executable Claude\n' > "$launcher"
+        chmod 644 "$launcher"
+        ;;
+      dangling) ln -s "$HOME/missing" "$launcher" ;;
+    esac
+    : > "$CLAUDE_LINK_SUDO_LOG"
+    install_claude_system_link
+    [[ ! -s "$CLAUDE_LINK_SUDO_LOG" && ! -e "$EMI_DEV_MACHINES_SYSTEM_BIN_DIR" ]] ||
+      fail "a $launcher_state launcher must skip system link setup without sudo"
+    if [[ "$launcher_state" != missing ]]; then rm "$launcher"; fi
+  done
+)
+
+
+# Exercise the Ubuntu uv installer with bounded download and checksum stubs.
+(
+  source "$repo_root/scripts/install.sh"
+  export HOME="$temp_root/uv-home"
+  export TMPDIR="$temp_root/uv-tmp"
+  export UV_INSTALLER_LOG="$temp_root/uv-installer.log"
+  mkdir -p "$HOME" "$TMPDIR"
+  : > "$UV_INSTALLER_LOG"
+  uv_bin="$HOME/.local/bin/uv"
+  # Do not depend on whether the host already has uv installed.
+  command() {
+    if [[ "${1:-}" == -v && "${2:-}" == uv ]]; then
+      PATH="${test_uv_path:+$test_uv_path:}$HOME/.local/bin" builtin command "$@"
+      return "$?"
+    fi
+    builtin command "$@"
+  }
+  curl() {
+    [[ "$*" == *"https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-installer.sh" ]] || return 1
+    [[ "$download_ok" == true ]] || return 1
+    while [[ "$1" != --output ]]; do shift; done
+    cat > "$2" <<'FIXTURE'
+printf 'dir=%s no-modify-path=%s args=%s\n' "$UV_INSTALL_DIR" "$UV_NO_MODIFY_PATH" "$*" >> "$UV_INSTALLER_LOG"
+printf '#!/bin/sh\necho uv-fixture\n' > "$UV_INSTALL_DIR/uv"
+chmod 755 "$UV_INSTALL_DIR/uv"
+FIXTURE
+  }
+  sha256sum() { printf '%s  fixture\n' "$test_hash"; }
+  assert_no_temp_left() {
+    [[ -z "$(ls -A "$TMPDIR")" ]] || fail "$1 left a temporary directory"
+  }
+
+  # An existing uv elsewhere on PATH must prevent a download.
+  existing_dir="$temp_root/uv-existing"
+  mkdir -p "$existing_dir"
+  printf '#!/bin/sh\necho existing-uv\n' > "$existing_dir/uv"
+  chmod 755 "$existing_dir/uv"
+  test_uv_path="$existing_dir"
+  download_ok=false
+  install_uv || fail "did not preserve uv on PATH"
+  [[ ! -e "$uv_bin" ]] || fail "shadowed existing uv on PATH"
+  test_uv_path=""
+
+  download_ok=true
+  test_hash="$UV_INSTALLER_SHA256"
+  install_uv || fail "uv install failed"
+  [[ "$("$uv_bin")" == uv-fixture ]] || fail "uv was not installed into ~/.local/bin"
+  assert_line "dir=$HOME/.local/bin no-modify-path=1 args=--quiet" "$UV_INSTALLER_LOG"
+  assert_no_temp_left 'uv install'
+
+  download_ok=false
+  : > "$UV_INSTALLER_LOG"
+  install_uv || fail "existing uv installation was not preserved"
+  [[ ! -s "$UV_INSTALLER_LOG" ]] || fail "reinstalled an existing uv"
+
+  rm "$uv_bin"
+  if (set -e; install_uv) 2>/dev/null; then fail "accepted failed uv download"; fi
+  [[ ! -e "$uv_bin" && ! -s "$UV_INSTALLER_LOG" ]] || fail "failed download installed uv"
+  assert_no_temp_left 'failed uv download'
+
+  download_ok=true
+  test_hash=invalid
+  if (set -e; install_uv) 2>/dev/null; then fail "accepted invalid uv installer checksum"; fi
+  [[ ! -e "$uv_bin" && ! -s "$UV_INSTALLER_LOG" ]] || fail "ran a uv installer that failed verification"
+  assert_no_temp_left 'invalid uv checksum'
+  test_hash="$UV_INSTALLER_SHA256"
+
+  printf 'user file\n' > "$uv_bin"
+  chmod 644 "$uv_bin"
+  if (set -e; install_uv) 2>/dev/null; then fail "replaced a non-executable user file"; fi
+  assert_line 'user file' "$uv_bin"
+  [[ ! -s "$UV_INSTALLER_LOG" ]] || fail "ran the uv installer over a user file"
+)
+
+# Exercise the real native installer with bounded download/hash/signature stubs.
+(
+  # Do not depend on whether the host already has Claude installed. Keep the
+  # destination on PATH, as the shell integration does on real machines.
+  command() {
+    if [[ "${1:-}" == -v && "${2:-}" == claude ]]; then
+      PATH="${test_claude_path:+$test_claude_path:}$HOME/.local/bin" builtin command "$@"
+      return "$?"
+    fi
+    builtin command "$@"
+  }
+  test_claude_path=""
+  uname() {
+    case "$1" in
+      -s) printf '%s\n' "$test_os" ;;
+      -m) printf '%s\n' "$test_arch" ;;
+    esac
+  }
+  curl() {
+    [[ "$*" == *"/2.1.282/$test_platform/claude" ]] || return 1
+    [[ "$download_ok" == true ]] || return 1
+    while [[ "$1" != --output ]]; do shift; done
+    printf '#!/bin/sh\necho Claude-fixture\n' > "$2"
+  }
+  sha256sum() { printf '%s  fixture\n' "$test_hash"; }
+  shasum() { printf '%s  fixture\n' "$test_hash"; }
+  codesign() {
+    while [[ $# -gt 0 && "$1" != -R ]]; do shift; done
+    [[ "${2:-}" == '=anchor apple generic and certificate leaf[subject.OU] = "Q6L2SF6YDW"' ]] || return 1
+    [[ "$signature_ok" == true ]]
+  }
+  install() {
+    if [[ "$copy_ok" != true ]]; then
+      printf 'partial copy\n' > "${@: -1}"
+      return 1
+    fi
+    builtin command install "$@"
+  }
+  fail_publication_once() {
+    if [[ "${publication_failure:-}" == "$1" && -f "$HOME/fail-publication-once" ]]; then
+      rm "$HOME/fail-publication-once"
+      return 0
+    fi
+    return 1
+  }
+  ln() {
+    if fail_publication_once ln; then return 1; fi
+    builtin command ln "$@"
+  }
+  mv() {
+    if [[ "${@: -1}" == "$version_file" ]] && fail_publication_once version-mv; then return 1; fi
+    if [[ "${@: -1}" == "$HOME/.local/bin/claude" ]] && fail_publication_once launcher-mv; then return 1; fi
+    builtin command mv "$@"
+  }
+  assert_no_claude() {
+    [[ ! -e "$HOME/.local/bin/claude" && ! -L "$HOME/.local/bin/claude" ]] ||
+      fail "$1 left a launcher"
+    [[ ! -e "$version_file" && ! -L "$version_file" ]] ||
+      fail "$1 left a version file"
+  }
+  for test_platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+    case "$test_platform" in
+      linux-*) test_os=Linux ;;
+      darwin-*) test_os=Darwin ;;
+    esac
+    case "$test_platform" in
+      *-x64) test_arch=x86_64 ;;
+      *-arm64) test_arch=arm64 ;;
+    esac
+    case "$test_platform" in
+      linux-x64) test_hash=3afe8535c0cc33f0e24f7b25dab7a1727b8b592196f8496a8bc302ba2161eed3 ;;
+      linux-arm64) test_hash=6764ffc39e9fed425a493ff61ea28506d1ba83996ce81a48d1177dbb393419c9 ;;
+      darwin-x64) test_hash=5c34b00b5c0f3862b76011015c334e91904c4593afea7a5451e00746ad7934c1 ;;
+      darwin-arm64) test_hash=fcfd837103965c64de34a6b9b94370d77a347ea71819715a27d5f0ef01775ea4 ;;
+    esac
+    # HOME is already the isolated test home; use a separate directory per case.
+    export HOME="$temp_root/claude-$test_platform"
+    version_file="$HOME/.local/share/claude/versions/2.1.282"
+    # An existing installation elsewhere on PATH must prevent a download.
+    existing_dir="$temp_root/existing-$test_platform"
+    mkdir -p "$existing_dir"
+    printf '#!/bin/sh\necho existing-Claude\n' > "$existing_dir/claude"
+    chmod 755 "$existing_dir/claude"
+    test_claude_path="$existing_dir"
+    download_ok=false
+    install_claude_cli || fail "did not preserve Claude on PATH"
+    [[ ! -e "$HOME/.local/bin/claude" ]] || fail "shadowed existing Claude on PATH"
+    test_claude_path=""
+    download_ok=true
+    signature_ok=true
+    copy_ok=true
+    install_claude_cli || fail "native CLI install failed"
+    [[ -L "$HOME/.local/bin/claude" && "$(readlink "$HOME/.local/bin/claude")" == "$version_file" ]] ||
+      fail "native launcher does not link to the version file"
+    [[ -f "$version_file" && ! -L "$version_file" ]] || fail "version is not a regular file"
+    (unset -f uname; assert_mode 755 "$version_file")
+    [[ "$("$version_file")" == Claude-fixture ]] || fail "version file does not run"
+    [[ "$("$HOME/.local/bin/claude")" == Claude-fixture ]] || fail "missing native CLI"
+    download_ok=false
+    install_claude_cli || fail "existing Claude installation was not preserved"
+    rm "$HOME/.local/bin/claude" "$version_file"
+    if (set -e; install_claude_cli) 2>/dev/null; then fail "accepted failed download"; fi
+    assert_no_claude 'failed download'
+    download_ok=true
+    saved_hash="$test_hash"
+    test_hash=invalid
+    if (set -e; install_claude_cli) 2>/dev/null; then fail "accepted invalid checksum"; fi
+    assert_no_claude 'invalid checksum'
+    test_hash="$saved_hash"
+    if [[ "$test_os" == Darwin ]]; then
+      signature_ok=false
+      if (set -e; install_claude_cli) 2>/dev/null; then fail "accepted invalid signature"; fi
+      assert_no_claude 'invalid signature'
+    fi
+    signature_ok=true
+    copy_ok=false
+    if (set -e; install_claude_cli) 2>/dev/null; then fail "accepted failed binary copy"; fi
+    assert_no_claude 'failed copy'
+    copy_ok=true
+    install_claude_cli
+    [[ "$("$HOME/.local/bin/claude")" == Claude-fixture ]] || fail "could not retry failed copy"
+    for publication_failure in ln version-mv launcher-mv; do
+      rm "$HOME/.local/bin/claude" "$version_file"
+      touch "$HOME/fail-publication-once"
+      if (set -e; install_claude_cli) 2>/dev/null; then fail "accepted failed $publication_failure"; fi
+      [[ ! -e "$HOME/fail-publication-once" ]] || fail "publication failure was not exercised"
+      assert_no_claude "failed $publication_failure"
+      install_claude_cli || fail "could not retry failed $publication_failure"
+      [[ -L "$HOME/.local/bin/claude" && "$(readlink "$HOME/.local/bin/claude")" == "$version_file" ]] ||
+        fail "publication retry did not restore the launcher symlink"
+      [[ "$("$version_file")" == Claude-fixture && "$("$HOME/.local/bin/claude")" == Claude-fixture ]] ||
+        fail "publication retry did not leave a working pair"
+    done
+    publication_failure=""
+    rm "$HOME/.local/bin/claude"
+    if (set -e; install_claude_cli) 2>/dev/null; then fail "overwrote an existing version file"; fi
+    [[ "$("$version_file")" == Claude-fixture ]] || fail "changed an existing version file"
+    mkdir "$HOME/.local/bin/claude"
+    if (set -e; install_claude_cli) 2>/dev/null; then fail "accepted directory as installed Claude"; fi
+    rmdir "$HOME/.local/bin/claude"
+    ln -s "$existing_dir/claude" "$HOME/.local/bin/claude"
+    download_ok=false
+    install_claude_cli || fail "did not preserve existing Claude symlink"
+    [[ -L "$HOME/.local/bin/claude" ]] || fail "replaced existing symlink"
+    rm "$HOME/.local/bin/claude"
+    ln -s "$existing_dir/missing" "$HOME/.local/bin/claude"
+    if (set -e; install_claude_cli) 2>/dev/null; then fail "accepted broken Claude symlink"; fi
+    [[ -L "$HOME/.local/bin/claude" ]] || fail "replaced broken symlink"
+    rm "$HOME/.local/bin/claude"
+    printf 'user file\n' > "$HOME/.local/bin/claude"
+    if (set -e; install_claude_cli) 2>/dev/null; then fail "replaced user file"; fi
+    assert_line 'user file' "$HOME/.local/bin/claude"
+    # An executable flat install stays untouched; only claude-update migrates it.
+    cp "$existing_dir/claude" "$HOME/.local/bin/claude"
+    chmod 755 "$HOME/.local/bin/claude"
+    install_claude_cli || fail "did not preserve flat Claude install"
+    [[ ! -L "$HOME/.local/bin/claude" ]] || fail "installer migrated a flat install"
+
+    rm "$HOME/.local/bin/claude"
+    export XDG_DATA_HOME="$HOME/custom data"
+    version_file="$XDG_DATA_HOME/claude/versions/2.1.282"
+    download_ok=true
+    install_claude_cli || fail "XDG data installation failed"
+    [[ "$(readlink "$HOME/.local/bin/claude")" == "$version_file" ]] ||
+      fail "installer ignored XDG_DATA_HOME"
+    [[ "$("$version_file")" == Claude-fixture ]] || fail "XDG version file does not run"
+    unset XDG_DATA_HOME
+  done
+)
+
+# --- platform-neutral configuration seeds ------------------------------------
+
+install_codex_config
+codex_config="$HOME/.codex/config.toml"
+assert_mode 600 "$codex_config"
+assert_line 'approval_policy = "on-request"' "$codex_config"
+assert_line 'sandbox_mode = "workspace-write"' "$codex_config"
+assert_line 'max_concurrent_threads_per_session = 3' "$codex_config"
+assert_line 'network_access = false' "$codex_config"
+assert_line 'model_verbosity = "low"' "$codex_config"
+assert_line '[features]' "$codex_config"
+assert_line 'memories = false' "$codex_config"
+
+tomllib_available=false
+if command -v python3 >/dev/null 2>&1 && python3 -c 'import tomllib' 2>/dev/null; then
+  tomllib_available=true
+else
+  printf 'skipping Codex TOML parse checks: python3 with tomllib is unavailable\n'
+fi
+
+assert_codex_values() {
+  "$tomllib_available" || return 0
+  python3 - "$1" <<'PY'
+import sys
+import tomllib
+
+with open(sys.argv[1], "rb") as config:
+    values = tomllib.load(config)
+assert values["model_verbosity"] == "low", values
+assert values["features"]["memories"] is False, values
+if "custom" in values:
+    assert values["custom"] is True
+    assert values["model"] == "user-model"
+    assert values["approval_policy"] == "never"
+    assert values["sandbox_mode"] == "read-only"
+if "user_feature" in values["features"]:
+    assert values["features"]["user_feature"] is True
+if "memories" in values.get("other", {}):
+    assert values["other"]["memories"] is True
+    assert values["other"]["model_verbosity"] == "high"
+PY
+}
+assert_codex_values "$codex_config"
+
+# A semantic no-op must not rewrite the file or call the backup helper.
+assert_config_unchanged() {
+  local installer="$1" config="$2"
+  local snapshot="$temp_root/unchanged-snapshot"
+  touch -t 200001010000 "$config"
+  cp -p "$config" "$snapshot"
+  (
+    backup_if_exists() { fail "unchanged config requested a backup"; }
+    "$installer"
+  ) || fail "unchanged config installation failed"
+  cmp -s "$snapshot" "$config" || fail "unchanged config content changed"
+  [[ ! "$config" -nt "$snapshot" && ! "$snapshot" -nt "$config" ]] ||
+    fail "unchanged config was rewritten"
+}
+
+# Exercise absent keys, table insertion/replacement, dotted keys, and scope.
+(
+  for variant in absent absent-table table empty-table table-end dotted basic escaped; do
+    export HOME="$temp_root/codex-$variant"
+    mkdir -p "$HOME/.codex"
+    config="$HOME/.codex/config.toml"
+    cat > "$config" <<'TOML'
+# user comment
+custom = true
+model = "user-model"
+approval_policy = "never"
+sandbox_mode = "read-only"
+TOML
+    case "$variant" in
+      table)
+        cat >> "$config" <<'TOML'
+model_verbosity = 'high' # keep comment
+[features] # keep feature comment
+memories = true # keep memory comment
+user_feature = true
+[other]
+memories = true
+model_verbosity = "high"
+TOML
+        ;;
+      empty-table)
+        printf '[features]\nuser_feature = true\n[other]\ncustom = 42\n' >> "$config"
+        ;;
+      table-end)
+        printf '[features]\nuser_feature = true\n' >> "$config"
+        ;;
+      absent-table)
+        printf '[other]\ncustom = 42\n' >> "$config"
+        ;;
+      dotted)
+        printf 'features.memories = true # dotted\n[other]\ncustom = 42\n' >> "$config"
+        ;;
+      basic)
+        printf 'model_verbosity = "high" # keep comment\n' >> "$config"
+        ;;
+      escaped)
+        cat >> "$config" <<'TOML'
+model_verbosity = "h\"igh" # keep comment
+TOML
+        ;;
+    esac
+    cp "$config" "$temp_root/codex-original"
+    chmod 640 "$config"
+    install_codex_config
+    assert_mode 640 "$config"
+    for line in '# user comment' 'custom = true' 'model = "user-model"' \
+      'approval_policy = "never"' 'sandbox_mode = "read-only"'; do
+      assert_line "$line" "$config"
+    done
+    backups=("$config".backup-*)
+    [[ "${#backups[@]}" -eq 1 && -f "${backups[0]}" ]] || fail "missing Codex backup"
+    cmp -s "$temp_root/codex-original" "${backups[0]}" || fail "Codex backup changed"
+    assert_mode 640 "${backups[0]}"
+    [[ "$(grep -c '^model_verbosity = "low"' "$config")" -eq 1 ]] || fail "duplicate/missing verbosity"
+    awk '/^\[/ { exit } /^model_verbosity = "low"/ { found = 1 } END { exit !found }' "$config" ||
+      fail "verbosity was not placed at the top level"
+    if [[ "$variant" == dotted ]]; then
+      assert_line 'features.memories = false # dotted' "$config"
+      ! grep -q '^\[features\]' "$config" || fail "dotted key gained conflicting table"
+    else
+      [[ "$(grep -c '^memories = false' "$config")" -eq 1 ]] || fail "duplicate/missing memories"
+      [[ "$(grep -c '^\[features\]' "$config")" -eq 1 ]] || fail "duplicate/missing features"
+      awk '/^\[/ { features = ($0 ~ /^\[features\]/) }
+        features && /^memories = false/ { found = 1 } END { exit !found }' "$config" ||
+        fail "memories was not placed in the features table"
+    fi
+    if [[ "$variant" == table ]]; then
+      assert_line 'model_verbosity = "low" # keep comment' "$config"
+      assert_line 'memories = false # keep memory comment' "$config"
+      assert_line 'memories = true' "$config"
+      assert_line 'model_verbosity = "high"' "$config"
+    fi
+    if [[ "$variant" == table || "$variant" == empty-table || "$variant" == table-end ]]; then
+      assert_line 'user_feature = true' "$config"
+    fi
+    assert_codex_values "$config"
+    assert_config_unchanged install_codex_config "$config"
+    assert_codex_values "$config"
+  done
+)
+
+# Unsupported TOML must be preserved in full, even when the managed keys occur
+# inside instruction text. Each fixture gets a clean home to detect backups.
+assert_codex_skipped() (
+  local name="$1"
+  export HOME="$temp_root/codex-skip-$name"
+  mkdir -p "$HOME/.codex"
+  local config="$HOME/.codex/config.toml"
+  local warning="$temp_root/codex-warning"
+  cat > "$config"
+  chmod 640 "$config"
+  (assert_config_unchanged install_codex_config "$config") 2> "$warning" || {
+    cat "$warning" >&2
+    fail "$name: unsupported Codex config was not preserved"
+  }
+  assert_mode 640 "$config"
+  grep -Fq 'Warning:' "$warning" || fail "$name: missing warning"
+  grep -Fq "$config" "$warning" || fail "$name: warning omitted path"
+  grep -Fq 'managed keys were not applied' "$warning" || fail "$name: unclear warning"
+  local backups=("$config".backup-*)
+  [[ ! -e "${backups[0]}" ]] || fail "$name: skipped config gained a backup"
+)
+
+assert_codex_skipped multiline-basic <<'TOML'
+developer_instructions = """
+[features]
+memories = true
+"""
+model_verbosity = "high"
+TOML
+assert_codex_skipped multiline-literal <<'TOML'
+developer_instructions = '''
+model_verbosity = 'high'
+[features]
+memories = true
+'''
+TOML
+assert_codex_skipped verbosity-multiline-basic <<'TOML'
+model_verbosity = """high"""
+TOML
+assert_codex_skipped verbosity-multiline-literal <<'TOML'
+model_verbosity = '''high'''
+TOML
+assert_codex_skipped quoted-verbosity-basic <<'TOML'
+"model_verbosity" = "high"
+TOML
+assert_codex_skipped quoted-verbosity-literal <<'TOML'
+'model_verbosity' = 'high'
+TOML
+assert_codex_skipped quoted-features-basic <<'TOML'
+["features"]
+memories = true
+TOML
+assert_codex_skipped quoted-features-literal <<'TOML'
+['features']
+memories = true
+TOML
+assert_codex_skipped quoted-memories-basic <<'TOML'
+[features]
+"memories" = true
+TOML
+assert_codex_skipped quoted-memories-literal <<'TOML'
+[features]
+'memories' = true
+TOML
+assert_codex_skipped dotted-other <<'TOML'
+features.shell_tool = true
+TOML
+assert_codex_skipped dotted-with-memories <<'TOML'
+features.memories = true
+features.user_feature = true
+TOML
+assert_codex_skipped dotted-nested <<'TOML'
+[other]
+features.memories = true
+TOML
+assert_codex_skipped dotted-nonboolean <<'TOML'
+features.memories = "true"
+TOML
+assert_codex_skipped inline <<'TOML'
+features = { memories = true }
+TOML
+assert_codex_skipped inline-empty <<'TOML'
+features = {}
+TOML
+assert_codex_skipped features-subtable <<'TOML'
+[features.extra]
+enabled = true
+TOML
+assert_codex_skipped features-array <<'TOML'
+[[features]]
+memories = true
+TOML
+assert_codex_skipped verbosity-nonstring <<'TOML'
+model_verbosity = 42
+TOML
+assert_codex_skipped verbosity-unterminated <<'TOML'
+model_verbosity = "high
+TOML
+
+install_codex_hooks
+codex_hooks="$HOME/.codex/hooks.json"
+assert_mode 600 "$codex_hooks"
+[[ -f "$HOME/.codex/hooks/npm-guard.mjs" ]] || fail "missing Codex npm guard"
+assert_line "            \"command\": \"node \\\"$HOME/.codex/hooks/npm-guard.mjs\\\"\"" "$codex_hooks"
+if command -v node >/dev/null 2>&1; then
+  node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' \
+    "$codex_hooks" || fail "the seeded Codex hooks file must be valid JSON"
+fi
+
+printf '{ "custom": true }\n' > "$codex_hooks"
+install_codex_hooks
+[[ "$(<"$codex_hooks")" == '{ "custom": true }' ]] || fail "existing Codex hooks were replaced"
+
+install_codex_rules
+cmp -s "$repo_root/codex/rules/pnpm-only.rules" "$HOME/.codex/rules/pnpm-only.rules" ||
+  fail "Codex pnpm rules were not installed"
+
+install_claude_settings
+claude_settings="$HOME/.claude/settings.json"
+assert_mode 600 "$claude_settings"
+grep -Fq '"deny"' "$claude_settings" || fail "seeded Claude settings must deny secret reads"
+grep -Fq '"Bash(npx:*)"' "$claude_settings" || fail "seeded Claude settings must deny npx"
+grep -Fq 'hooks/npm-guard.mjs' "$claude_settings" ||
+  fail "seeded Claude settings must enable the npm guard"
+
+for setting in '"autoMemoryEnabled": false,' '"autoDreamEnabled": false,' '"outputStyle": "Concise",'; do
+  assert_line "  $setting" "$claude_settings"
+done
+
+if command -v node >/dev/null 2>&1; then
+  # Include an equivalent hook with different object-key order: JSON equality
+  # must deduplicate it while preserving user entries and their ordering.
+  node - "$claude_settings" <<'NODE'
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const settings = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+assert.equal(settings.permissions.defaultMode, 'bypassPermissions');
+assert.equal(settings.skipDangerousModePermissionPrompt, true);
+const hook = settings.hooks.PreToolUse[0];
+fs.writeFileSync(process.argv[2], JSON.stringify({
+  custom: { nested: true }, autoMemoryEnabled: true, autoDreamEnabled: true,
+  outputStyle: 'Verbose',
+  permissions: { defaultMode: 'auto', custom: true, allow: ['user-command', settings.permissions.allow[0]], deny: ['user-deny'] },
+  hooks: { Custom: [], PreToolUse: [{ matcher: 'user', hooks: [] }, { hooks: hook.hooks, matcher: hook.matcher }] },
+}));
+NODE
+  cp "$claude_settings" "$temp_root/claude-original"
+  chmod 644 "$claude_settings"
+  install_claude_settings
+  assert_mode 600 "$claude_settings"
+  backups=("$claude_settings".backup-*)
+  [[ "${#backups[@]}" -eq 1 && -f "${backups[0]}" ]] || fail "missing Claude settings backup"
+  cmp -s "$temp_root/claude-original" "${backups[0]}" || fail "Claude backup changed"
+  node - "$claude_settings" "$repo_root/claude/config/settings.json" <<'NODE'
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const settings = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const seed = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+assert.deepEqual(settings.custom, { nested: true });
+assert.equal(settings.permissions.custom, true);
+assert.equal(settings.permissions.defaultMode, 'bypassPermissions');
+assert.equal(settings.skipDangerousModePermissionPrompt, true);
+assert.equal(settings.autoMemoryEnabled, false);
+assert.equal(settings.autoDreamEnabled, false);
+assert.equal(settings.outputStyle, 'Concise');
+assert.deepEqual(settings.permissions.allow, ['user-command', ...seed.permissions.allow]);
+assert.deepEqual(settings.permissions.deny, ['user-deny', ...seed.permissions.deny]);
+assert.deepEqual(settings.hooks.Custom, []);
+assert.deepEqual(settings.hooks.PreToolUse, [{ matcher: 'user', hooks: [] }, ...seed.hooks.PreToolUse]);
+// Change formatting without changing semantics; reinstall must retain the bytes.
+fs.writeFileSync(process.argv[2], JSON.stringify(settings));
+NODE
+  assert_config_unchanged install_claude_settings "$claude_settings"
+else
+  printf 'skipping Claude JSON merge tests: node is not installed\n'
+fi
+
+# Invalid JSON and a non-object JSON document are preserved with a warning.
+for invalid in '{ invalid JSON' '[]'; do
+  printf '%s\n' "$invalid" > "$claude_settings"
+  assert_config_unchanged install_claude_settings "$claude_settings" 2> "$temp_root/json-warning"
+  grep -q 'Warning:' "$temp_root/json-warning" || fail "missing JSON warning"
+done
+printf '{ "custom": true }\n' > "$claude_settings"
+(
+  command() {
+    if [[ "${1:-}" == -v && "${2:-}" == node ]]; then return 1; fi
+    builtin command "$@"
+  }
+  assert_config_unchanged install_claude_settings "$claude_settings" 2> "$temp_root/node-warning"
+)
+grep -q 'node is unavailable' "$temp_root/node-warning" || fail "missing Node warning"
+
+# Both installers leave directories, live symlinks, and dangling symlinks alone.
+(
+  export HOME="$temp_root/config-special-files"
+  mkdir -p "$HOME/.codex" "$HOME/.claude"
+  for client in codex claude; do
+    if [[ "$client" == codex ]]; then
+      config="$HOME/.codex/config.toml"
+      installer=install_codex_config
+    else
+      config="$HOME/.claude/settings.json"
+      installer=install_claude_settings
+    fi
+    backup_if_exists() { fail "special file requested a backup"; }
+    mkdir "$config"
+    "$installer"
+    [[ -d "$config" ]] || fail "config directory changed"
+    rmdir "$config"
+    target="$HOME/$client-target"
+    printf 'user-owned\n' > "$target"
+    ln -s "$target" "$config"
+    "$installer"
+    [[ -L "$config" && "$(readlink "$config")" == "$target" ]] || fail "config symlink changed"
+    assert_line 'user-owned' "$target"
+    rm "$target"
+    "$installer"
+    [[ -L "$config" && ! -e "$target" ]] || fail "dangling config symlink changed"
+  done
+)
+
+for client in codex claude; do
+  if [[ "$client" == codex ]]; then
+    instructions="$HOME/.codex/AGENTS.md"
+    seed="$repo_root/codex/config/AGENTS.md"
+    installer=install_codex_instructions
+    heading='# Global agent instructions'
+  else
+    instructions="$HOME/.claude/CLAUDE.md"
+    seed="$repo_root/claude/config/CLAUDE.md"
+    installer=install_claude_instructions
+    heading='# Second opinion'
+  fi
+  instructions_stdout="$temp_root/instructions-stdout"
+  instructions_stderr="$temp_root/instructions-stderr"
+  [[ ! -e "$instructions" ]] || fail "$client instructions existed before seeding"
+  "$installer" > "$instructions_stdout" 2> "$instructions_stderr"
+  [[ -f "$instructions" ]] || fail "missing $client instructions"
+  assert_mode 644 "$instructions"
+  assert_line "$heading" "$instructions"
+  cmp -s "$seed" "$instructions" || fail "$client instructions did not match the seed"
+  [[ ! -s "$instructions_stdout" && ! -s "$instructions_stderr" ]] ||
+    fail "fresh $client instructions install printed output"
+  if [[ "$client" == claude ]]; then
+    assert_line '@~/.codex/AGENTS.md' "$instructions"
+  fi
+
+  printf '# user-owned\n' > "$instructions"
+  chmod 600 "$instructions"
+  "$installer" > "$instructions_stdout" 2> "$instructions_stderr"
+  cmp -s "$seed" "$instructions" || fail "existing $client instructions were not refreshed from the seed"
+  instructions_backups=("$instructions".backup-*)
+  [[ "${#instructions_backups[@]}" -eq 1 && -f "${instructions_backups[0]}" ]] ||
+    fail "expected exactly one $client instructions backup"
+  [[ "$(<"${instructions_backups[0]}")" == '# user-owned' ]] ||
+    fail "$client instructions backup did not preserve the old content"
+  assert_mode 600 "${instructions_backups[0]}"
+  assert_mode 644 "$instructions"
+  [[ ! -s "$instructions_stdout" ]] || fail "$client backup notice went to stdout"
+  [[ "$(wc -l < "$instructions_stderr")" -eq 1 ]] || fail "expected one $client backup notice"
+  grep -Fq "$instructions" "$instructions_stderr" || fail "$client notice omitted the replaced file"
+  grep -Fq "${instructions_backups[0]}" "$instructions_stderr" || fail "$client notice omitted the backup path"
+
+  "$installer" > "$instructions_stdout" 2> "$instructions_stderr"
+  instructions_backups=("$instructions".backup-*)
+  [[ "${#instructions_backups[@]}" -eq 1 && -f "${instructions_backups[0]}" ]] ||
+    fail "identical $client instructions created an additional backup"
+  [[ ! -s "$instructions_stdout" && ! -s "$instructions_stderr" ]] ||
+    fail "identical $client instructions printed output"
+
+  printf '# changed again\n' > "$instructions"
+  "$installer" > "$instructions_stdout" 2> "$instructions_stderr"
+  collision_backup="$instructions.backup-$timestamp-1"
+  [[ -f "$collision_backup" ]] || fail "$client backup collision did not use a suffix"
+  [[ "$(<"$collision_backup")" == '# changed again' ]] ||
+    fail "$client collision backup did not preserve the old content"
+  [[ "$(<"${instructions_backups[0]}")" == '# user-owned' ]] ||
+    fail "$client backup collision overwrote the first backup"
+  cmp -s "$seed" "$instructions" || fail "$client collision replacement did not match the seed"
+  [[ ! -s "$instructions_stdout" && "$(wc -l < "$instructions_stderr")" -eq 1 ]] ||
+    fail "expected one stderr notice for the $client backup collision"
+  grep -Fq "$collision_backup" "$instructions_stderr" ||
+    fail "$client notice omitted the suffixed backup path"
+
+  rm "$instructions"
+  ln -s "$HOME/dotfiles-missing/$(basename "$instructions")" "$instructions"
+  "$installer"
+  [[ -L "$instructions" ]] || fail "dangling $client instructions symlink was replaced"
+  [[ "$(readlink "$instructions")" == "$HOME/dotfiles-missing/$(basename "$instructions")" ]] ||
+    fail "dangling $client instructions symlink target changed"
+  [[ ! -f "$instructions" ]] || fail "dangling $client instructions became a regular file"
+
+  rm "$instructions"
+  mkdir "$instructions"
+  "$installer"
+  [[ -d "$instructions" ]] || fail "$client instructions directory was replaced"
+  rmdir "$instructions"
+  mkfifo "$instructions"
+  "$installer"
+  [[ -p "$instructions" ]] || fail "$client instructions FIFO was replaced"
+  rm "$instructions"
+  instructions_target="$temp_root/$client-instructions-target"
+  printf '# user-owned symlink target\n' > "$instructions_target"
+  ln -s "$instructions_target" "$instructions"
+  "$installer"
+  [[ -L "$instructions" && "$(readlink "$instructions")" == "$instructions_target" ]] ||
+    fail "live $client instructions symlink was changed"
+  assert_line '# user-owned symlink target' "$instructions_target"
+done
+
+# --- shared skills and hooks -------------------------------------------------
+
+install_agent_skills
+for skills_root in "$HOME/.codex/skills" "$HOME/.claude/skills"; do
+  for skill_name in git-proceed github-pr mr-pr-description \
+    code-review codebase-design diagnosing-bugs improve-codebase-architecture \
+    prototype research tdd pnpm-only; do
+    installed_skill="$skills_root/$skill_name/SKILL.md"
+    [[ -f "$installed_skill" ]] || fail "missing $skill_name skill in $skills_root"
+    diff -r "$repo_root/skills/$skill_name" "$skills_root/$skill_name" >/dev/null ||
+      fail "$skill_name skill package drifted while installing to $skills_root"
+  done
+done
+
+printf 'stale\n' >> "$HOME/.claude/skills/pnpm-only/SKILL.md"
+install_agent_skills
+if grep -Fq 'stale' "$HOME/.claude/skills/pnpm-only/SKILL.md"; then
+  fail "a stale skill copy was not refreshed"
+fi
+backup_matches=("$HOME"/.claude/skills/*.backup-*)
+[[ ! -e "${backup_matches[0]}" ]] ||
+  fail "skill backups must not land inside the scanned skills root"
+backup_matches=("$HOME"/.claude/skills-backup/pnpm-only.backup-*)
+[[ -e "${backup_matches[0]}" ]] || fail "the replaced skill was not backed up"
+
+install_claude_hooks
+[[ -f "$HOME/.claude/hooks/git-guard.mjs" ]] || fail "missing git guard hook"
+[[ ! -e "$HOME/.claude/hooks/bws-guard.mjs" ]] ||
+  fail "the bws guard hook belongs to bws-agent, not this bootstrap"
+[[ -f "$HOME/.claude/hooks/npm-guard.mjs" ]] || fail "missing npm guard hook"
+hook_test_matches=("$HOME"/.claude/hooks/*.test.mjs)
+[[ ! -e "${hook_test_matches[0]}" ]] || fail "hook tests must not be installed"
+
+# --- bws-agent reference ------------------------------------------------------
+
+# The fixture installer records what ran, so no real bws-agent code or network
+# is involved. BWS_AGENT_DIR wins over the default ~/projects/bws-agent.
+bws_agent_fixture="$temp_root/bws-agent-fixture"
+mkdir -p "$bws_agent_fixture/scripts" "$HOME/projects/bws-agent/scripts"
+printf '#!/usr/bin/env bash\nprintf "override\\n" > "$HOME/bws-agent-marker"\n' \
+  > "$bws_agent_fixture/scripts/install.sh"
+printf '#!/usr/bin/env bash\nprintf "default\\n" > "$HOME/bws-agent-marker"\n' \
+  > "$HOME/projects/bws-agent/scripts/install.sh"
+
+install_bws_agent
+assert_line default "$HOME/bws-agent-marker"
+BWS_AGENT_DIR="$bws_agent_fixture" install_bws_agent
+assert_line override "$HOME/bws-agent-marker"
+
+if BWS_AGENT_DIR="$temp_root/no-such-checkout" install_bws_agent 2> "$temp_root/bws-agent-missing"; then
+  fail "a missing bws-agent checkout was ignored"
+fi
+grep -Fq 'No bws-agent checkout' "$temp_root/bws-agent-missing" ||
+  fail "a missing bws-agent checkout was not explained"
+
+printf '#!/usr/bin/env bash\nexit 3\n' > "$bws_agent_fixture/scripts/install.sh"
+if BWS_AGENT_DIR="$bws_agent_fixture" install_bws_agent 2>/dev/null; then
+  fail "a failing bws-agent installer was ignored"
+fi
+
+# A pinned repository is cloned at exactly the pinned commit and wins over the
+# default local checkout. A commit that is not in the repository fails.
+bws_agent_origin="$temp_root/bws-agent-origin"
+mkdir -p "$bws_agent_origin/scripts"
+git init --quiet -b main "$bws_agent_origin"
+printf '#!/usr/bin/env bash\nprintf "pinned\\n" > "$HOME/bws-agent-marker"\n' \
+  > "$bws_agent_origin/scripts/install.sh"
+git -C "$bws_agent_origin" add scripts/install.sh
+git -C "$bws_agent_origin" -c user.name=test -c user.email=test@example.com \
+  commit --quiet -m 'add installer'
+(
+  BWS_AGENT_REPO="$bws_agent_origin"
+  BWS_AGENT_COMMIT="$(git -C "$bws_agent_origin" rev-parse HEAD)"
+  install_bws_agent
+  assert_line pinned "$HOME/bws-agent-marker"
+
+  BWS_AGENT_COMMIT="0000000000000000000000000000000000000000"
+  if install_bws_agent 2>/dev/null; then
+    fail "an unknown bws-agent commit was accepted"
+  fi
+)
+rm -rf -- "$HOME/projects" "$HOME/bws-agent-marker"
+
+# --- pnpm supply-chain hardening --------------------------------------------
+
+pnpm_stub_dir="$temp_root/pnpm-stub"
+mkdir -p "$pnpm_stub_dir"
+write_pnpm_stub() {
+  {
+    printf '%s\n' '#!/usr/bin/env bash'
+    printf '%s\n' "printf '%s\\n' \"$1\""
+  } > "$pnpm_stub_dir/pnpm"
+  chmod +x "$pnpm_stub_dir/pnpm"
+}
+
+write_pnpm_stub 11.17.0
+pnpm_config="$HOME/.config/pnpm/config.yaml"
+mkdir -p "$(dirname "$pnpm_config")"
+printf 'storeDir: /tmp/pnpm-store\n' > "$pnpm_config"
+
+PATH="$pnpm_stub_dir:$PATH" configure_pnpm_security
+assert_mode 600 "$pnpm_config"
+assert_line 'minimumReleaseAge: 10080' "$pnpm_config"
+assert_line 'minimumReleaseAgeStrict: true' "$pnpm_config"
+assert_line 'blockExoticSubdeps: true' "$pnpm_config"
+assert_line 'strictDepBuilds: true' "$pnpm_config"
+assert_line 'storeDir: /tmp/pnpm-store' "$pnpm_config"
+
+# A second run must refresh the managed keys instead of appending duplicates,
+# and must preserve unrelated user-owned settings.
+PATH="$pnpm_stub_dir:$PATH" configure_pnpm_security
+managed_count="$(grep -c '^minimumReleaseAge:' "$pnpm_config")"
+[[ "$managed_count" -eq 1 ]] ||
+  fail "pnpm hardening keys were duplicated on re-run ($managed_count copies)"
+assert_line 'storeDir: /tmp/pnpm-store' "$pnpm_config"
+
+write_pnpm_stub 10.15.0
+if PATH="$pnpm_stub_dir:$PATH" configure_pnpm_security 2>/dev/null; then
+  fail "pnpm older than 11 must be rejected"
+fi
+
+# --- uv-managed Python ---------------------------------------------------------
+
+uv_stub_dir="$temp_root/uv-stub"
+mkdir -p "$uv_stub_dir"
+export UV_LOG="$temp_root/uv.log"
+cat > "$uv_stub_dir/uv" <<'STUB'
+#!/bin/sh
+printf '%s\n' "$*" >> "$UV_LOG"
+exit "${UV_FAIL:-0}"
+STUB
+chmod +x "$uv_stub_dir/uv"
+: > "$UV_LOG"
+PATH="$uv_stub_dir:$PATH" install_python_runtime
+assert_line 'python install 3.14' "$UV_LOG"
+if PATH="$uv_stub_dir:$PATH" UV_FAIL=19 install_python_runtime; then
+  fail "install_python_runtime swallowed a uv failure"
+fi
+: > "$UV_LOG"
+if PATH="$temp_root/no-such-dir" install_python_runtime 2>/dev/null; then
+  fail "install_python_runtime accepted a missing uv"
+fi
+[[ ! -s "$UV_LOG" ]] || fail "install_python_runtime ran without uv"
+
+# --- local bin commands ------------------------------------------------------
+
+# A copy of the npm wrapper earlier releases shipped is removed; a copy the
+# user changed is left in place.
+mkdir -p "$HOME/.local/bin"
+cp "$repo_root/tests/fixtures/legacy-npm-wrapper" "$HOME/.local/bin/npm"
+install_local_bin_commands
+for command_name in git-proceed destroy codex-update claude-update pnpm-update uv-update machine-update; do
+  [[ -x "$HOME/.local/bin/$command_name" ]] || fail "missing $command_name in ~/.local/bin"
+done
+[[ ! -e "$HOME/.local/bin/npm" ]] || fail "the legacy npm wrapper was not removed"
+
+printf '#!/bin/sh\n# user-owned npm\n' > "$HOME/.local/bin/npm"
+install_local_bin_commands 2>/dev/null
+assert_line '# user-owned npm' "$HOME/.local/bin/npm"
+rm "$HOME/.local/bin/npm"
+
+# --- update commands (stubbed; no packages or machine state are changed) ------
+
+# A PATH shim verifies the wrapper invokes `claude update` after migration.
+(
+  export HOME="$temp_root/claude-update-home"
+  launcher="$HOME/.local/bin/claude"
+  shim_dir="$temp_root/claude-update-shim"
+  export CLAUDE_UPDATE_MARKER="$temp_root/claude-update-marker"
+  export CLAUDE_FAIL_ONCE="$temp_root/claude-update-fail-once"
+  export REAL_CLAUDE_MV="$(command -v mv)" REAL_CLAUDE_LN="$(command -v ln)"
+  mkdir -p "$HOME/.local/bin" "$shim_dir"
+  for tool in ln mv; do
+    cat > "$shim_dir/$tool" <<'STUB'
+#!/bin/sh
+set -eu
+name="${0##*/}"
+for last_arg in "$@"; do :; done
+if [ "$name" = ln ] || [ "$last_arg" = "$HOME/.local/bin/claude" ]; then
+    # The flat launcher must still be usable immediately before publication.
+    [ -f "$HOME/.local/bin/claude" ] && [ ! -L "$HOME/.local/bin/claude" ] || exit 99
+    [ "$("$HOME/.local/bin/claude" --version)" = '2.1.274 (Claude Code)' ] || exit 99
+    if [ "${CLAUDE_FAIL_STEP:-}" = "$name" ] && [ -f "$CLAUDE_FAIL_ONCE" ]; then
+        rm "$CLAUDE_FAIL_ONCE"
+        exit 1
+    fi
+fi
+case "$name" in
+    ln) exec "$REAL_CLAUDE_LN" "$@" ;;
+    mv) exec "$REAL_CLAUDE_MV" "$@" ;;
+esac
+STUB
+    chmod 755 "$shim_dir/$tool"
+  done
+  cat > "$shim_dir/claude" <<'STUB'
+#!/bin/sh
+set -eu
+[ "$#" -eq 1 ] && [ "$1" = update ]
+[ -L "$HOME/.local/bin/claude" ]
+[ "$(readlink "$HOME/.local/bin/claude")" = "$EXPECTED_CLAUDE_VERSION_FILE" ]
+printf 'update invoked\n' > "$CLAUDE_UPDATE_MARKER"
+exit "${CLAUDE_UPDATE_FAIL:-0}"
+STUB
+  chmod 755 "$shim_dir/claude"
+  export PATH="$shim_dir:$PATH"
+  write_flat_claude() {
+    cat > "$launcher" <<'STUB'
+#!/bin/sh
+[ "$#" -eq 1 ] && [ "$1" = --version ] || exit 1
+printf '%s (Claude Code)\n' "${FAKE_CLAUDE_VERSION:-2.1.274}"
+STUB
+    chmod 755 "$launcher"
+  }
+  for data_location in default custom; do
+    if [[ "$data_location" == custom ]]; then
+      export XDG_DATA_HOME="$HOME/custom data"
+    fi
+    export EXPECTED_CLAUDE_VERSION_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/claude/versions/2.1.274"
+    write_flat_claude
+    cp "$launcher" "$temp_root/flat-claude-original"
+    "$repo_root/bin/claude-update" > "$temp_root/claude-update-output"
+    assert_line "Migrated $launcher to a symlink to $EXPECTED_CLAUDE_VERSION_FILE." "$temp_root/claude-update-output"
+    [[ -f "$CLAUDE_UPDATE_MARKER" ]] || fail "migration did not invoke update"
+    [[ -f "$EXPECTED_CLAUDE_VERSION_FILE" && ! -L "$EXPECTED_CLAUDE_VERSION_FILE" ]] ||
+      fail "migration did not create a regular version file"
+    cmp "$temp_root/flat-claude-original" "$EXPECTED_CLAUDE_VERSION_FILE" ||
+      fail "migration changed launcher contents"
+
+    rm "$CLAUDE_UPDATE_MARKER"
+    "$repo_root/bin/claude-update" > "$temp_root/claude-update-output"
+    [[ ! -s "$temp_root/claude-update-output" ]] || fail "symlink was migrated again"
+    [[ -f "$CLAUDE_UPDATE_MARKER" ]] || fail "symlink update did not invoke update"
+
+    # Keep an existing version, even if the old flat launcher differs.
+    rm "$launcher" "$CLAUDE_UPDATE_MARKER"
+    write_flat_claude
+    printf '# existing version\n' >> "$EXPECTED_CLAUDE_VERSION_FILE"
+    chmod 644 "$EXPECTED_CLAUDE_VERSION_FILE"
+    if "$repo_root/bin/claude-update" > "$temp_root/claude-update-output" 2>&1; then
+      fail "migration accepted non-executable existing version"
+    fi
+    grep -Fq 'not a regular executable version file' "$temp_root/claude-update-output" ||
+      fail "migration did not explain existing version refusal"
+    [[ -f "$launcher" && ! -L "$launcher" ]] || fail "refusal replaced flat launcher"
+    cmp "$temp_root/flat-claude-original" "$launcher" || fail "refusal changed flat launcher"
+    [[ ! -e "$CLAUDE_UPDATE_MARKER" ]] || fail "refused migration invoked update"
+    chmod 755 "$EXPECTED_CLAUDE_VERSION_FILE"
+    "$repo_root/bin/claude-update" > "$temp_root/claude-update-output"
+    assert_line '# existing version' "$EXPECTED_CLAUDE_VERSION_FILE"
+    [[ -f "$CLAUDE_UPDATE_MARKER" ]] || fail "existing version prevented update"
+    if CLAUDE_UPDATE_FAIL=17 "$repo_root/bin/claude-update"; then
+      fail "claude-update swallowed update failure"
+    else
+      [[ "$?" -eq 17 ]] || fail "claude-update changed update exit status"
+    fi
+    rm "$launcher" "$CLAUDE_UPDATE_MARKER"
+  done
+
+  for existing_version in absent present; do
+    for failure_step in ln mv; do
+      if [[ "$existing_version" == absent ]]; then rm "$EXPECTED_CLAUDE_VERSION_FILE"; fi
+      write_flat_claude
+      touch "$CLAUDE_FAIL_ONCE"
+      if CLAUDE_FAIL_STEP="$failure_step" "$repo_root/bin/claude-update" > "$temp_root/claude-update-output" 2>&1; then
+        fail "migration accepted failed $failure_step"
+      fi
+      [[ ! -e "$CLAUDE_FAIL_ONCE" ]] || fail "migration failure was not exercised"
+      [[ -f "$launcher" && ! -L "$launcher" ]] || fail "failed migration lost flat launcher"
+      cmp "$temp_root/flat-claude-original" "$launcher" || fail "failed migration changed flat launcher"
+      [[ ! -e "$CLAUDE_UPDATE_MARKER" ]] || fail "failed migration invoked update"
+      "$repo_root/bin/claude-update" > "$temp_root/claude-update-output"
+      [[ -L "$launcher" && -f "$CLAUDE_UPDATE_MARKER" ]] || fail "migration retry failed"
+      rm "$launcher" "$CLAUDE_UPDATE_MARKER"
+    done
+  done
+
+  for invalid_path in missing directory dangling; do
+    case "$invalid_path" in
+      directory) mkdir "$launcher" ;;
+      dangling) "$REAL_CLAUDE_LN" -s "$HOME/missing" "$launcher" ;;
+    esac
+    if "$repo_root/bin/claude-update" > "$temp_root/claude-update-output" 2>&1; then
+      fail "claude-update accepted $invalid_path launcher"
+    else
+      [[ "$?" -eq 1 ]] || fail "invalid launcher did not exit 1"
+    fi
+    grep -Fq 'run your platform installer' "$temp_root/claude-update-output" ||
+      fail "missing installer recovery instructions"
+    [[ ! -e "$CLAUDE_UPDATE_MARKER" ]] || fail "invalid launcher invoked update"
+    case "$invalid_path" in
+      directory) rmdir "$launcher" ;;
+      dangling) rm "$launcher" ;;
+    esac
+  done
+  write_flat_claude
+  for invalid_version in invalid 2.1.274/../../../escape; do
+    if FAKE_CLAUDE_VERSION="$invalid_version" "$repo_root/bin/claude-update" > "$temp_root/claude-update-output" 2>&1; then
+      fail "claude-update accepted invalid version"
+    fi
+    [[ -f "$launcher" && ! -L "$launcher" ]] || fail "invalid version moved launcher"
+    [[ ! -e "$CLAUDE_UPDATE_MARKER" ]] || fail "invalid version invoked update"
+  done
+)
+
+update_stub_dir="$temp_root/update-stubs"
+mkdir -p "$update_stub_dir"
+export UPDATE_LOG="$temp_root/update.log"
+for tool in pnpm corepack sudo apt; do
+  cat > "$update_stub_dir/$tool" <<'STUB'
+#!/bin/sh
+name="${0##*/}"
+printf '%s' "$name" >> "$UPDATE_LOG"
+for arg in "$@"; do printf ' <%s>' "$arg" >> "$UPDATE_LOG"; done
+printf '\n' >> "$UPDATE_LOG"
+if [ "$name" = sudo ] && [ "${2:-}" = update ]; then
+  exit "${UPDATE_FAIL:-0}"
+fi
+exit "${TOOL_FAIL:-0}"
+STUB
+  chmod +x "$update_stub_dir/$tool"
+done
+
+: > "$UPDATE_LOG"
+PATH="$update_stub_dir" "$HOME/.local/bin/codex-update"
+assert_line 'pnpm <--config.minimum-release-age=0> <add> <-g> <@openai/codex@latest>' "$UPDATE_LOG"
+PATH="$update_stub_dir" "$HOME/.local/bin/pnpm-update" >/dev/null
+assert_line 'corepack <install> <--global> <pnpm@latest>' "$UPDATE_LOG"
+
+for name in codex-update pnpm-update; do
+  if PATH="$update_stub_dir" TOOL_FAIL=17 "$HOME/.local/bin/$name" > "$temp_root/update-output" 2>&1; then
+    fail "$name swallowed a package manager failure"
+  else
+    [[ "$?" -eq 17 ]] || fail "$name changed the failure exit status"
+  fi
+  if grep -q 'successfully' "$temp_root/update-output"; then
+    fail "$name reported success after a failure"
+  fi
+done
+
+: > "$UPDATE_LOG"
+PATH="$update_stub_dir" "$HOME/.local/bin/machine-update"
+printf 'sudo <apt> <update>\nsudo <apt> <upgrade> <-y>\n' > "$temp_root/update-expected"
+cmp "$temp_root/update-expected" "$UPDATE_LOG" || fail "machine-update invocation or order changed"
+
+: > "$UPDATE_LOG"
+if PATH="$update_stub_dir" UPDATE_FAIL=23 "$HOME/.local/bin/machine-update"; then
+  fail "machine-update swallowed an apt update failure"
+else
+  [[ "$?" -eq 23 ]] || fail "machine-update changed the failure exit status"
+fi
+printf 'sudo <apt> <update>\n' > "$temp_root/update-expected"
+cmp "$temp_root/update-expected" "$UPDATE_LOG" || fail "upgrade ran after failed apt update"
+
+if PATH="$update_stub_dir" TOOL_FAIL=29 "$HOME/.local/bin/machine-update"; then
+  fail "machine-update swallowed an apt upgrade failure"
+else
+  [[ "$?" -eq 29 ]] || fail "machine-update changed the upgrade failure exit status"
+fi
+
+rm "$update_stub_dir/apt" "$update_stub_dir/corepack"
+: > "$UPDATE_LOG"
+for name in machine-update pnpm-update; do
+  if PATH="$update_stub_dir" "$HOME/.local/bin/$name" > "$temp_root/update-output" 2>&1; then
+    fail "$name accepted a missing dependency"
+  fi
+done
+[[ ! -s "$UPDATE_LOG" ]] || fail "update ran with a missing dependency"
+
+
+# uv-update upgrades a Homebrew uv with brew and any other uv with
+# `uv self update`.
+uv_update_stub_dir="$temp_root/uv-update-stubs"
+mkdir -p "$uv_update_stub_dir"
+for tool in uv brew; do
+  cat > "$uv_update_stub_dir/$tool" <<'STUB'
+#!/bin/sh
+name="${0##*/}"
+printf '%s' "$name" >> "$UPDATE_LOG"
+for arg in "$@"; do printf ' <%s>' "$arg" >> "$UPDATE_LOG"; done
+printf '\n' >> "$UPDATE_LOG"
+if [ "$name" = brew ] && [ "${1:-}" = list ]; then
+  exit "${BREW_LIST_STATUS:-1}"
+fi
+exit "${TOOL_FAIL:-0}"
+STUB
+  chmod +x "$uv_update_stub_dir/$tool"
+done
+
+: > "$UPDATE_LOG"
+PATH="$uv_update_stub_dir" "$HOME/.local/bin/uv-update"
+printf 'brew <list> <--formula> <uv>\nuv <self> <update>\n' > "$temp_root/update-expected"
+cmp "$temp_root/update-expected" "$UPDATE_LOG" || fail "uv-update did not self-update a standalone uv"
+
+: > "$UPDATE_LOG"
+PATH="$uv_update_stub_dir" BREW_LIST_STATUS=0 "$HOME/.local/bin/uv-update"
+printf 'brew <list> <--formula> <uv>\nbrew <upgrade> <uv>\n' > "$temp_root/update-expected"
+cmp "$temp_root/update-expected" "$UPDATE_LOG" || fail "uv-update did not upgrade a Homebrew uv with brew"
+
+for brew_list_status in 0 1; do
+  if PATH="$uv_update_stub_dir" BREW_LIST_STATUS="$brew_list_status" TOOL_FAIL=17 \
+    "$HOME/.local/bin/uv-update" 2>/dev/null; then
+    fail "uv-update swallowed an update failure"
+  else
+    [[ "$?" -eq 17 ]] || fail "uv-update changed the failure exit status"
+  fi
+done
+
+rm "$uv_update_stub_dir/brew"
+: > "$UPDATE_LOG"
+PATH="$uv_update_stub_dir" "$HOME/.local/bin/uv-update"
+assert_line 'uv <self> <update>' "$UPDATE_LOG"
+
+rm "$uv_update_stub_dir/uv"
+: > "$UPDATE_LOG"
+if PATH="$uv_update_stub_dir" "$HOME/.local/bin/uv-update" 2>/dev/null; then
+  fail "uv-update accepted a missing uv"
+fi
+[[ ! -s "$UPDATE_LOG" ]] || fail "uv-update ran without uv"
+
+# --- shell integration -------------------------------------------------------
+
+install_shell_files
+for shell_file in common.sh bashrc.custom zshrc.custom; do
+  [[ -f "$HOME/.config/emi-dev-machines/$shell_file" ]] ||
+    fail "missing $shell_file in ~/.config/emi-dev-machines"
+done
+
+install_shell_rc_source "$HOME/.bashrc" bashrc.custom
+install_shell_rc_source "$HOME/.zshrc" zshrc.custom
+assert_line '  . "$HOME/.config/emi-dev-machines/bashrc.custom"' "$HOME/.bashrc"
+assert_line '  . "$HOME/.config/emi-dev-machines/zshrc.custom"' "$HOME/.zshrc"
+
+# Re-running must not add a second block.
+install_shell_rc_source "$HOME/.bashrc" bashrc.custom
+marker_count="$(grep -c '# emi-dev-machines custom commands start' "$HOME/.bashrc")"
+[[ "$marker_count" -eq 1 ]] ||
+  fail "the bashrc source block was added $marker_count times"
+
+# An existing rc file must be backed up before the block is appended.
+printf 'user_owned=1\n' > "$HOME/.zprofile"
+install_shell_rc_source "$HOME/.zprofile" zshrc.custom
+zprofile_backups=("$HOME"/.zprofile.backup-*)
+[[ -e "${zprofile_backups[0]}" ]] || fail "an existing rc file was not backed up"
+assert_line 'user_owned=1' "${zprofile_backups[0]}"
+assert_line 'user_owned=1' "$HOME/.zprofile"
+
+# A block from before the rename is replaced in place, keeping the rest of the
+# file, its mode, and a backup of the old content.
+legacy_rc="$HOME/.legacy-rc"
+cat > "$legacy_rc" <<'EOF'
+before=1
+
+# machine-bootstrap custom commands start
+if [ -f "$HOME/.config/machine-bootstrap/bashrc.custom" ]; then
+  . "$HOME/.config/machine-bootstrap/bashrc.custom"
+fi
+# machine-bootstrap custom commands end
+after=1
+EOF
+chmod 640 "$legacy_rc"
+legacy_stdout="$(install_shell_rc_source "$legacy_rc" bashrc.custom)"
+expected_legacy_rc='before=1
+
+# emi-dev-machines custom commands start
+if [ -f "$HOME/.config/emi-dev-machines/bashrc.custom" ]; then
+  . "$HOME/.config/emi-dev-machines/bashrc.custom"
+fi
+# emi-dev-machines custom commands end
+after=1'
+[[ "$(<"$legacy_rc")" == "$expected_legacy_rc" ]] ||
+  fail "the legacy rc block was not migrated in place"
+assert_mode 640 "$legacy_rc"
+legacy_backups=("$legacy_rc".backup-*)
+[[ "${#legacy_backups[@]}" -eq 1 ]] || fail "expected one legacy rc backup"
+assert_line '# machine-bootstrap custom commands start' "${legacy_backups[0]}"
+[[ "$legacy_stdout" == *"backup at ${legacy_backups[0]}"* ]] ||
+  fail "the legacy rc migration did not name its backup"
+ls "$HOME"/.legacy-rc.?????? >/dev/null 2>&1 &&
+  fail "the legacy rc migration left a temporary file"
+install_shell_rc_source "$legacy_rc" bashrc.custom
+[[ "$(<"$legacy_rc")" == "$expected_legacy_rc" ]] ||
+  fail "re-running changed a migrated rc file"
+
+# A legacy start marker without its end marker is left alone.
+broken_rc="$HOME/.broken-rc"
+printf '# machine-bootstrap custom commands start\nkeep=1\n' > "$broken_rc"
+broken_before="$(<"$broken_rc")"
+install_shell_rc_source "$broken_rc" bashrc.custom 2>/dev/null
+[[ "$(<"$broken_rc")" == "$broken_before" ]] ||
+  fail "an unterminated legacy rc block was changed"
+
+# The old shell file directory is reported, never removed.
+mkdir -p "$HOME/.config/machine-bootstrap"
+legacy_dir_stdout="$(install_shell_files)"
+[[ -d "$HOME/.config/machine-bootstrap" ]] ||
+  fail "the legacy shell file directory was removed"
+[[ "$legacy_dir_stdout" == *"is no longer used"* ]] ||
+  fail "the legacy shell file directory was not reported"
+rmdir "$HOME/.config/machine-bootstrap"
+
+# --- interactive npm function ------------------------------------------------
+
+# The managed shell block defines an `npm` function that refuses hand-typed
+# installs and passes everything else to the real npm. Programs that run npm
+# themselves never see the function, so a script run from the same shell
+# reaches the real npm even for installs.
+#
+# The shell block loads nvm and Homebrew and then moves ~/.local/bin to the
+# front of PATH, so a Homebrew or nvm npm on the host would shadow a fake npm
+# placed anywhere else. Stage the fake in the scratch HOME's ~/.local/bin, and
+# add a shadowing npm through a stub nvm.sh so every host runs the case a Mac
+# with Homebrew's node hit.
+npm_home="$temp_root/npm-home"
+npm_stub_dir="$npm_home/.local/bin"
+npm_shadow_nvm="$temp_root/npm-shadow-nvm"
+mkdir -p "$npm_stub_dir" "$npm_shadow_nvm/bin"
+{
+  printf '%s\n' '#!/usr/bin/env bash'
+  printf '%s\n' 'printf "real-npm %s\n" "$*"'
+} > "$npm_stub_dir/npm"
+printf '#!/usr/bin/env bash\nprintf "shadow-npm\\n"\n' > "$npm_shadow_nvm/bin/npm"
+chmod +x "$npm_stub_dir/npm" "$npm_shadow_nvm/bin/npm"
+printf 'export PATH="%s:$PATH"\n' "$npm_shadow_nvm/bin" > "$npm_shadow_nvm/nvm.sh"
+printf '#!/usr/bin/env bash\nnpm install left-pad\n' > "$npm_home/child.sh"
+chmod +x "$npm_home/child.sh"
+
+assert_npm_function() {
+  local shell_name="$1"
+  local rc_file="$2"
+
+  HOME="$npm_home" NVM_DIR="$npm_shadow_nvm" \
+    PATH="/usr/bin:/bin" "$shell_name" -c "
+    . '$repo_root/shell/$rc_file'
+    for blocked in i install add ci update; do
+      npm \"\$blocked\" >/dev/null 2>&1 && exit 1
+    done
+    [ \"\$(npm --version)\" = 'real-npm --version' ] || exit 2
+    [ \"\$(npm run build)\" = 'real-npm run build' ] || exit 3
+    [ \"\$(command npm install)\" = 'real-npm install' ] || exit 4
+    [ \"\$('$npm_home/child.sh')\" = 'real-npm install left-pad' ] || exit 5
+    exit 0
+  " || fail "the $shell_name npm function misbehaved (exit $?)"
+  printf 'npm function blocks hand-typed installs under %s\n' "$shell_name"
+}
+
+assert_npm_function bash bashrc.custom
+if command -v zsh >/dev/null 2>&1; then
+  assert_npm_function zsh zshrc.custom
+else
+  printf 'skipping zsh npm function test: zsh is not installed\n'
+fi
+
+# --- ~/.local/bin wins over an nvm-managed bin -------------------------------
+
+# Regression test for a shadowing bug seen on a real Mac: the user's own rc file
+# had already put ~/.local/bin on PATH, then the managed block reloaded nvm,
+# which prepended its Node bin ahead of it. The shell block must leave
+# ~/.local/bin first so its shims, such as Corepack's pnpm, win regardless of
+# prior PATH.
+shadow_home="$temp_root/shadow-home"
+shadow_nvm_bin="$temp_root/shadow-nvm/versions/node/v24/bin"
+mkdir -p "$shadow_home/.local/bin" "$shadow_nvm_bin" "$temp_root/shadow-nvm"
+printf '#!/usr/bin/env bash\nprintf "shim-pnpm\\n"\n' > "$shadow_home/.local/bin/pnpm"
+chmod +x "$shadow_home/.local/bin/pnpm"
+printf '#!/usr/bin/env bash\nprintf "nvm-pnpm\\n"\n' > "$shadow_nvm_bin/pnpm"
+chmod +x "$shadow_nvm_bin/pnpm"
+# A stub nvm.sh that prepends the fake Node bin, exactly as loading nvm's
+# default version does.
+printf 'export PATH="%s:$PATH"\n' "$shadow_nvm_bin" > "$temp_root/shadow-nvm/nvm.sh"
+
+# Reproduce the real machine: ~/.local/bin already on PATH before the block runs.
+resolved_pnpm="$(HOME="$shadow_home" NVM_DIR="$temp_root/shadow-nvm" \
+  PATH="$shadow_home/.local/bin:/usr/bin:/bin" bash -c "
+    . '$repo_root/shell/bashrc.custom'
+    command -v pnpm
+  ")"
+[[ "$resolved_pnpm" == "$shadow_home/.local/bin/pnpm" ]] ||
+  fail "~/.local/bin shadowed after nvm load; resolved to: $resolved_pnpm"
+printf '~/.local/bin wins over nvm bin after the managed shell block\n'
+
+if command -v zsh >/dev/null 2>&1; then
+  resolved_pnpm_zsh="$(HOME="$shadow_home" NVM_DIR="$temp_root/shadow-nvm" \
+    PATH="$shadow_home/.local/bin:/usr/bin:/bin" zsh -c "
+      . '$repo_root/shell/zshrc.custom'
+      command -v pnpm
+    ")"
+  [[ "$resolved_pnpm_zsh" == "$shadow_home/.local/bin/pnpm" ]] ||
+    fail "~/.local/bin shadowed after nvm load under zsh; resolved to: $resolved_pnpm_zsh"
+  printf '~/.local/bin wins over nvm bin under zsh too\n'
+fi
+
+# --- nvm's Node wins over Homebrew's node ------------------------------------
+
+# Regression test for a real Mac where Homebrew had installed node as a formula
+# dependency. The user's own rc had already loaded nvm, so reloading nvm left
+# its bin in place, and Homebrew's shellenv then put /opt/homebrew/bin ahead of
+# it. Stage that end state directly: a Homebrew-like bin with its own node sits
+# ahead of nvm's bin, and the stub nvm.sh only reports NVM_BIN, as nvm does
+# when its bin is already on PATH. The shell block must still resolve nvm's.
+brew_node_home="$temp_root/brew-node-home"
+brew_node_bin="$temp_root/brew-node-prefix/bin"
+brew_node_nvm="$temp_root/brew-node-nvm"
+brew_node_nvm_bin="$brew_node_nvm/versions/node/v24/bin"
+mkdir -p "$brew_node_home" "$brew_node_bin" "$brew_node_nvm_bin"
+printf '#!/usr/bin/env bash\nprintf "brew-node\\n"\n' > "$brew_node_bin/node"
+printf '#!/usr/bin/env bash\nprintf "nvm-node\\n"\n' > "$brew_node_nvm_bin/node"
+chmod +x "$brew_node_bin/node" "$brew_node_nvm_bin/node"
+printf 'export NVM_BIN="%s"\n' "$brew_node_nvm_bin" > "$brew_node_nvm/nvm.sh"
+
+resolved_node="$(HOME="$brew_node_home" NVM_DIR="$brew_node_nvm" \
+  PATH="$brew_node_bin:$brew_node_nvm_bin:/usr/bin:/bin" bash -c "
+    . '$repo_root/shell/bashrc.custom'
+    command -v node
+  ")"
+[[ "$resolved_node" == "$brew_node_nvm_bin/node" ]] ||
+  fail "Homebrew node shadowed nvm node; resolved to: $resolved_node"
+printf 'nvm node wins over Homebrew node after the managed shell block\n'
+
+if command -v zsh >/dev/null 2>&1; then
+  resolved_node_zsh="$(HOME="$brew_node_home" NVM_DIR="$brew_node_nvm" \
+    PATH="$brew_node_bin:$brew_node_nvm_bin:/usr/bin:/bin" zsh -c "
+      . '$repo_root/shell/zshrc.custom'
+      command -v node
+    ")"
+  [[ "$resolved_node_zsh" == "$brew_node_nvm_bin/node" ]] ||
+    fail "Homebrew node shadowed nvm node under zsh; resolved to: $resolved_node_zsh"
+  printf 'nvm node wins over Homebrew node under zsh too\n'
+fi
+
+# --- destroy -----------------------------------------------------------------
+
+"$repo_root/bin/destroy" --help >/dev/null
+if "$repo_root/bin/destroy" >/dev/null 2>&1; then
+  fail "destroy must require an explicit package"
+fi
+
+# --- git-sync ----------------------------------------------------------------
+
+# git-sync runs against real repositories: a bare origin and a clone whose
+# remote branches were deleted after squash merges, a fast-forward merge, and a
+# pull request closed without merging. The managed shell block puts Homebrew's
+# git ahead of /usr/bin when it exists, which is fine because this uses the real
+# git either way.
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
+export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
+git_home="$temp_root/git-home"
+mkdir -p "$git_home"
+
+commit_file() {
+  printf '%s\n' "$2" > "$1/$2"
+  git -C "$1" add "$2"
+  git -C "$1" commit --quiet -m "add $2"
+}
+
+# Builds the fixture under $1 and leaves the clone checked out on
+# closed-branch, whose pull request was closed without merging, so git-sync
+# also has to move the clone off a remote-deleted branch.
+make_git_sync_fixture() {
+  local root="$1"
+  local work="$root/work"
+  local branch
+
+  git init --quiet --bare -b main "$root/origin.git"
+  git clone --quiet "$root/origin.git" "$work" 2>/dev/null
+  git -C "$work" symbolic-ref HEAD refs/heads/main
+  commit_file "$work" base
+  git -C "$work" push --quiet -u origin main
+  git -C "$work" remote set-head origin main
+
+  for branch in ff-merged squash-merged closed-branch clean-worktree dirty-worktree live-branch; do
+    git -C "$work" switch --quiet -c "$branch" main
+    commit_file "$work" "$branch-1"
+    commit_file "$work" "$branch-2"
+    git -C "$work" push --quiet -u origin "$branch"
+  done
+  git -C "$work" switch --quiet main
+  git -C "$work" switch --quiet -c local-only
+  git -C "$work" switch --quiet main
+  # A branch tracking a deleted local branch is [gone] too, but was never on
+  # the remote, so git-sync must keep it.
+  git -C "$work" branch --quiet local-base main
+  git -C "$work" branch --quiet --track stacked local-base
+  git -C "$work" branch --quiet -d local-base
+
+  git -C "$work" merge --quiet --ff-only ff-merged
+  for branch in squash-merged clean-worktree dirty-worktree; do
+    git -C "$work" merge --quiet --squash "$branch" >/dev/null 2>&1
+    git -C "$work" commit --quiet -m "squash $branch"
+  done
+  git -C "$work" push --quiet origin main
+
+  git -C "$work" worktree add --quiet "$root/clean-wt" clean-worktree
+  git -C "$work" worktree add --quiet "$root/dirty-wt" dirty-worktree
+  printf 'unsaved\n' > "$root/dirty-wt/notes.txt"
+  git -C "$work" switch --quiet closed-branch
+
+  for branch in ff-merged squash-merged closed-branch clean-worktree dirty-worktree; do
+    git -C "$work" push --quiet origin --delete "$branch"
+  done
+  # Reset the clone's main so git-sync has a fast-forward to pull.
+  git -C "$work" branch --quiet -f main main~3
+}
+
+assert_git_sync() {
+  local label="$1"
+  local root="$2"
+  local out="$3"
+  local work="$root/work"
+  local branch
+
+  for branch in ff-merged squash-merged closed-branch clean-worktree; do
+    git -C "$work" show-ref --verify --quiet "refs/heads/$branch" &&
+      fail "git-sync under $label kept remote-deleted branch $branch"
+  done
+  for branch in dirty-worktree live-branch local-only stacked; do
+    git -C "$work" show-ref --verify --quiet "refs/heads/$branch" ||
+      fail "git-sync under $label deleted $branch"
+  done
+  [[ ! -e "$root/clean-wt" ]] || fail "git-sync under $label kept a clean worktree"
+  [[ -f "$root/dirty-wt/notes.txt" ]] || fail "git-sync under $label removed a dirty worktree"
+  [[ "$(git -C "$work" symbolic-ref --short HEAD)" == main ]] ||
+    fail "git-sync under $label did not move the clone to main"
+  [[ "$(git -C "$work" rev-parse main)" == "$(git -C "$work" rev-parse origin/main)" ]] ||
+    fail "git-sync under $label did not fast-forward main"
+  assert_line 'Deleting merged branch: ff-merged' "$out"
+  assert_line 'Deleting squash-merged branch: squash-merged' "$out"
+  assert_line 'Deleting squash-merged branch: clean-worktree' "$out"
+  assert_line 'Deleting unmerged branch: closed-branch' "$out"
+  assert_line "Keeping dirty-worktree: its worktree at $root/dirty-wt has uncommitted or untracked changes." "$out"
+  printf 'git-sync works under %s\n' "$label"
+}
+
+# Runs git-sync from $3 under shell $1, sourcing managed rc file $2.
+run_git_sync() {
+  local shell="$1"
+  local rc_file="$2"
+  local dir="$3"
+  local out="$4"
+
+  (
+    cd "$dir"
+    HOME="$git_home" NVM_DIR="$git_home/.nvm" PATH="/usr/bin:/bin" "$shell" -c "
+      . '$repo_root/shell/$rc_file'
+      git-sync --unexpected >/dev/null 2>&1 && exit 1
+      git-sync
+    "
+  ) > "$out" 2>&1 ||
+    fail "$shell git-sync failed or accepted an unexpected argument: $(cat "$out")"
+}
+
+# Run from a linked worktree, git-sync keeps a remote-deleted branch that is
+# checked out in the main worktree, and the dirty current worktree's branch,
+# instead of failing on them.
+assert_git_sync_from_linked_worktree() {
+  local shell="$1"
+  local rc_file="$2"
+  local root="$3"
+  local out="$root/linked.out"
+  local work="$root/work"
+  local branch
+
+  git -C "$work" switch --quiet -c primary-gone main
+  git -C "$work" push --quiet -u origin primary-gone
+  git -C "$work" push --quiet origin --delete primary-gone
+  run_git_sync "$shell" "$rc_file" "$root/dirty-wt" "$out"
+  for branch in primary-gone dirty-worktree; do
+    git -C "$work" show-ref --verify --quiet "refs/heads/$branch" ||
+      fail "git-sync under $shell deleted $branch from a linked worktree"
+  done
+  assert_line 'Keeping dirty-worktree: this worktree has uncommitted or untracked changes.' "$out"
+  assert_line "Keeping primary-gone: it is checked out in the main worktree at $work. Run git-sync there." "$out"
+  printf 'git-sync keeps other checkouts'"'"' branches under %s\n' "$shell"
+}
+
+# zsh is the macOS default login shell, so the zsh snippet gets the same test
+# wherever zsh is available.
+for git_sync_shell in bash zsh; do
+  if ! command -v "$git_sync_shell" >/dev/null 2>&1; then
+    printf 'skipping %s git-sync test: %s is not installed\n' "$git_sync_shell" "$git_sync_shell"
+    continue
+  fi
+  git_root="$temp_root/git-sync-$git_sync_shell"
+  make_git_sync_fixture "$git_root"
+  run_git_sync "$git_sync_shell" "${git_sync_shell}rc.custom" "$git_root/work" "$git_root/sync.out"
+  assert_git_sync "$git_sync_shell" "$git_root" "$git_root/sync.out"
+  assert_git_sync_from_linked_worktree "$git_sync_shell" "${git_sync_shell}rc.custom" "$git_root"
+done
+
+# --- installer entrypoints ---------------------------------------------------
+
+for installer in install.sh install-macos.sh; do
+  "$repo_root/scripts/$installer" --check >/dev/null
+  if "$repo_root/scripts/$installer" --check unexpected >/dev/null 2>&1; then
+    fail "$installer check mode accepted unexpected arguments"
+  fi
+  if "$repo_root/scripts/$installer" unexpected >/dev/null 2>&1; then
+    fail "$installer accepted unexpected arguments"
+  fi
+done
+
+# Each installer must refuse the other platform rather than running apt or brew
+# on a host that has neither. A fake `uname` drives require_platform without
+# reaching any install step.
+uname_stub_dir="$temp_root/uname-stub"
+mkdir -p "$uname_stub_dir"
+write_uname_stub() {
+  {
+    printf '%s\n' '#!/usr/bin/env bash'
+    printf '%s\n' 'if [[ "${1:-}" == "-s" ]]; then'
+    printf '%s\n' "  printf '%s\\n' \"$1\""
+    printf '%s\n' '  exit 0'
+    printf '%s\n' 'fi'
+    printf '%s\n' "exec '$real_uname' \"\$@\""
+  } > "$uname_stub_dir/uname"
+  chmod +x "$uname_stub_dir/uname"
+}
+
+assert_platform_refusal() {
+  local installer="$1"
+  local reported_kernel="$2"
+
+  write_uname_stub "$reported_kernel"
+  if PATH="$uname_stub_dir:$PATH" bash -c "
+    set -euo pipefail
+    source '$repo_root/scripts/$installer'
+    require_platform
+  " >/dev/null 2>&1; then
+    fail "$installer must refuse to run on $reported_kernel"
+  fi
+}
+
+assert_platform_refusal install.sh Darwin
+assert_platform_refusal install-macos.sh Linux
+assert_platform_refusal install.sh SunOS
+assert_platform_refusal install-macos.sh SunOS
+
+# install_homebrew must be a no-op when Homebrew is already present: it must not
+# download or run the upstream installer. A brew stub satisfies detection, and a
+# curl stub records any invocation so the test can prove none happened.
+brew_stub_dir="$temp_root/brew-stub"
+mkdir -p "$brew_stub_dir"
+{
+  printf '%s\n' '#!/usr/bin/env bash'
+  printf '%s\n' 'exit 0'
+} > "$brew_stub_dir/brew"
+chmod +x "$brew_stub_dir/brew"
+
+curl_sentinel="$temp_root/curl-was-called"
+{
+  printf '%s\n' '#!/usr/bin/env bash'
+  printf '%s\n' "printf 'called' > '$curl_sentinel'"
+  printf '%s\n' 'exit 0'
+} > "$brew_stub_dir/curl"
+chmod +x "$brew_stub_dir/curl"
+
+if ! PATH="$brew_stub_dir:$PATH" bash -c "
+  set -euo pipefail
+  source '$repo_root/scripts/install-macos.sh'
+  install_homebrew
+"; then
+  fail "install_homebrew must succeed when Homebrew is already present"
+fi
+if [[ -e "$curl_sentinel" ]]; then
+  fail "install_homebrew downloaded the installer even though brew was present"
+fi
+
+printf 'installer behavior checks passed.\n'

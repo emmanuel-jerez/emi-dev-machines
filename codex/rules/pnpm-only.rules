@@ -1,0 +1,59 @@
+# emi-dev-machines: keep Codex on pnpm.
+#
+# Installed to ~/.codex/rules/pnpm-only.rules. Codex refuses a "forbidden"
+# command under every approval policy. Codex also checks each plain command
+# inside `bash -lc "a && b"`, but not scripts that use redirection,
+# substitution, variables, or control flow, and a prefix rule cannot match an
+# option placed before the subcommand (`npm --prefix app install`); the
+# npm-guard.mjs hook covers those.
+#
+# Codex refuses to load this file if a `match` example does not match, so the
+# examples double as tests: `codex execpolicy check --rules <this file> -- npx x`.
+
+prefix_rule(
+    pattern = ["npm", [
+        "install", "i", "in", "ins", "inst", "insta", "instal", "isnt", "isnta",
+        "isntal", "isntall", "add",
+        "ci", "clean-install", "ic", "install-clean", "isntall-clean",
+        "install-test", "it", "install-ci-test", "cit", "clean-install-test", "sit",
+        "update", "up", "upgrade", "udpate",
+        "uninstall", "unlink", "remove", "rm", "r", "un",
+        "link", "ln",
+        "exec", "x", "init", "create", "innit",
+        "dedupe", "ddp", "prune", "rebuild", "rb",
+    ]],
+    decision = "forbidden",
+    justification = "Agents use pnpm on this machine: pnpm install, pnpm add, pnpm remove, pnpm update, pnpm dlx, or pnpm exec.",
+    match = [
+        ["npm", "install"],
+        ["npm", "i", "lodash"],
+        ["npm", "ci"],
+        ["npm", "exec", "vite"],
+    ],
+    not_match = [
+        ["npm", "run", "build"],
+        ["npm", "view", "lodash"],
+        ["npm", "--version"],
+    ],
+)
+
+prefix_rule(
+    pattern = ["npm", "audit", "fix"],
+    decision = "forbidden",
+    justification = "npm audit fix installs packages and rewrites the lockfile. Agents use pnpm on this machine: pnpm audit --fix, then pnpm install.",
+    match = [["npm", "audit", "fix"]],
+    not_match = [["npm", "audit"]],
+)
+
+prefix_rule(
+    pattern = ["npx"],
+    decision = "forbidden",
+    justification = "Agents do not run npx on this machine. Use `pnpm dlx <package>` for a one-off package, or `pnpm exec <bin>` for a project dependency.",
+    match = [
+        ["npx", "create-vite"],
+        ["npx", "--yes", "prettier"],
+    ],
+    not_match = [
+        ["pnpm", "dlx", "prettier"],
+    ],
+)

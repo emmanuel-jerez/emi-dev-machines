@@ -1,0 +1,7 @@
+interface:
+  display_name: "Git Proceed"
+  short_description: "Worktree-to-PR repository workflow"
+  default_prompt: "Use $git-proceed to complete this repository change with an isolated worktree, logical commits, push, PR creation, review, a merge-ready handoff, and cleanup."
+
+policy:
+  allow_implicit_invocation: true

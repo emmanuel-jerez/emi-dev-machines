@@ -1,0 +1,21 @@
+@~/.codex/AGENTS.md
+
+The import above holds the instructions shared with Codex. Everything below is Claude Code only.
+
+# Second opinion
+
+- **Second opinion:** Before committing to a plan or finishing a change, have a fresh Claude subagent review the plan or diff. Only the session the user sees runs this step; subagents don't spawn their own reviewers. Launch the reviewer with the Agent tool (`general-purpose`), in the background with status ticks per [Monitoring](#monitoring) when the review may run long, and ask it to propose alternatives where a real design choice exists. Weigh its feedback and tell the user where you disagree.
+  - The reviewer starts clean and sees none of this conversation, so give it a self-contained brief: the goal, the constraints, the plan text or the paths and diff range to inspect, and the specific questions. Leave out your own assessment of the work so the review stays independent.
+  - Cap the answer length (for example, under 250 words). On small tasks, skip the request for alternatives; they are generic noise there. This is the second-opinion step, not a replacement for a repository's independent review.
+
+# Monitoring
+
+- **Scope.** These rules apply to the session the user sees. A subagent's text never reaches the user, so a subagent runs long work in the foreground (Bash timeout up to 600000), posts no status ticks, and returns its result when done; the session that launched it owns the updates. Work that may take longer than 10 minutes belongs in the user's session, not in a subagent.
+- **Keep the user informed.** Whenever you monitor a background command, a background subagent, a Monitor watch, a CI pipeline, a deploy, a long test run, a `/loop`, or other ongoing work, post a brief status update about every 5 minutes. Say what you are watching, its current state or progress, and anything that needs the user. Do not wait silently until the end.
+- **Never block on long work.** Run anything that may take more than about 5 minutes in the background, never as a foreground call: subagents (Agent with `run_in_background: true`), long test suites, builds, and deploys. A foreground call blocks you until it returns, so you cannot post updates while it runs. Arm the updates before you start waiting.
+- **Schedule the updates.** Background Bash and background subagents only notify you when they finish, so they report completion, not progress. In normal sessions, use Monitor to emit a tick about every 300 seconds; load it with ToolSearch when it is deferred. Set `timeout_ms` to `1800000`. The Monitor expiry notice counts as a tick: post the visible status, then re-arm immediately while the work continues. Only in `/loop` dynamic mode, you may instead use ScheduleWakeup of about 300 seconds, re-armed after each update. This preference overrides the default advice to use long (1200s+) fallback wakeups, but only for status updates: do not add extra polling just to detect completion.
+- **Make every tick visible.** In the session the user sees, every tick owes the user a visible one- or two-line status: what is running, elapsed time or progress, and anything that needs them. A tool call or silent re-wait alone does not count. While actively working rather than waiting, still post a line at least every 5 minutes.
+- **Tick while waiting.** For subagents, CI, deploys, and other work with no process of yours to watch, arm Monitor with `n=0; while :; do sleep 300; n=$((n + 5)); echo "still waiting: $n minutes"; done` and `timeout_ms: 1800000`, and stop it with TaskStop once the work finishes. A subagent's text does not count as an update to the user.
+- **Stop when monitoring is done.** As soon as the watched work finishes, fails, or no longer needs monitoring, stop the monitoring you started: kill the watcher, poller, or monitoring process and end any loop. Stopping the monitor does not mean cancelling the watched work; cancel that only when the user asks. Use TaskStop, kill the PID, CronDelete, or ScheduleWakeup with stop as appropriate.
+- **Respect process ownership.** Only kill processes you started for monitoring. Never kill unrelated user processes.
+- **Confirm cleanup.** Do not leave idle watchers, pollers, or sleep loops running. Tell the user the outcome and confirm that monitoring was stopped.

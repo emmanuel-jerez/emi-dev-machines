@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+codex_skill_path="$HOME/.codex/skills/git-proceed/SKILL.md"
+claude_skill_path="$HOME/.claude/skills/git-proceed/SKILL.md"
+
+cat <<'EOF'
+git-proceed is an agent skill, not a standalone implementation command.
+
+Use it inside Codex by asking:
+
+  $git-proceed
+
+or inside Claude Code by asking:
+
+  /git-proceed
+
+or include it with a task, for example:
+
+  $git-proceed update the README and open a pull request
+EOF
+
+found=0
+for skill_path in "$codex_skill_path" "$claude_skill_path"; do
+  if [[ -f "$skill_path" ]]; then
+    printf '\nInstalled skill: %s\n' "$skill_path"
+    found=1
+  fi
+done
+
+if [[ "$found" -eq 0 ]]; then
+  printf '\nSkill not found at: %s or %s\n' "$codex_skill_path" "$claude_skill_path" >&2
+  printf 'Run emi-dev-machines/scripts/install.sh to install local agent skills.\n' >&2
+  exit 1
+fi

@@ -1,0 +1,1360 @@
+# Emi Dev Machines
+
+Portable setup files for a fresh Ubuntu VM or a macOS developer machine.
+
+This repo stores shared agent skills for Codex and Claude Code and reusable
+shell commands. The Bitwarden Secrets Manager workflow (the `bws` CLI,
+`bws-secret-run`, the bws guard hook, and the `bws-env` skill) lives in the
+separate bws-agent project, which the installers run. See
+[BWS Agent](#bws-agent). GitHub access goes through gh-agent, another separate
+project, whose token also lives in Bitwarden Secrets Manager. A new machine
+installs bws-agent and gh-agent from downloaded zips before it clones this
+repository; see [Install On A New Machine](#install-on-a-new-machine).
+
+Both platforms install the same skills, hooks, config seeds, shell commands,
+and `~/.local/bin` wrappers. They differ only where
+the operating system forces a difference:
+
+| Concern | Ubuntu | macOS |
+| --- | --- | --- |
+| Prerequisites | [`scripts/prerequisites.sh`](scripts/prerequisites.sh) | [`scripts/prerequisites-macos.sh`](scripts/prerequisites-macos.sh) |
+| Installer | [`scripts/install.sh`](scripts/install.sh) | [`scripts/install-macos.sh`](scripts/install-macos.sh) |
+| Packages | apt (including Go, jq, and Python 3) | Homebrew (installed if missing) + Go, jq, and uv |
+| Node.js 24 | NodeSource apt repository | nvm, pinned by commit |
+| uv | uv's installer, pinned by checksum | Homebrew `uv` |
+| Python | system `python3` from apt, plus uv-managed 3.14 | uv-managed 3.14 |
+| Login shell | bash, `~/.bashrc` | zsh, `~/.zshrc` |
+| Package removal | `destroy` runs `apt purge` | `destroy` runs `brew uninstall` |
+| OS security updates | `unattended-upgrades`, configured | left to the user, documented only |
+
+Each installer refuses to run on the other platform, so running the wrong one
+prints a pointer instead of invoking the wrong package manager.
+
+## Contents
+
+- `AGENTS.md`, `CLAUDE.md`, and `.agents/skills/emi-dev-machines/`:
+  repository-local agent guidance for bootstrap safety, documentation,
+  verification, and GitHub pull requests. `AGENTS.md` is the primary guidance
+  for every agent; `CLAUDE.md` imports it with `@AGENTS.md` and adds only
+  Claude Code-specific notes.
+- `docs/agents/issue-tracker.md`: how the imported `code-review` skill reads
+  this repository's pull requests.
+- `skills/`: client-neutral agent skills copied into both `~/.codex/skills` and
+  `~/.claude/skills`, including guidance for current documentation lookup, git
+  workflows, pull request descriptions, GitHub pull requests through gh-agent,
+  documentation maintenance, test-value audits (`test-audit`), pnpm-only
+  package management, Slack message and canvas formatting
+  (`slack-formatting`), Slack Block Kit layouts for messages, modals, and Home
+  tabs (`slack-block-kit`), and the imported engineering skills described in
+  [Imported Engineering Skills](#imported-engineering-skills).
+- `hooks/npm-guard.mjs`: client-neutral `PreToolUse` guard that keeps Claude
+  Code and Codex agents on pnpm. It is the one hook the config seeds enable. See
+  [pnpm Only](#pnpm-only).
+- `claude/hooks/`: Claude Code `PreToolUse` guards copied into `~/.claude/hooks`
+  and left disabled. See [Claude Code Guard Hooks](#claude-code-guard-hooks).
+- `codex/rules/pnpm-only.rules`: Codex execpolicy rules that forbid npm package
+  commands and npx for Codex agents.
+- `claude/config/settings.json`: seed for `~/.claude/settings.json`, installed
+  when missing and merged on every full install, with backups for changes.
+- `codex/config/AGENTS.md`: seed for `~/.codex/AGENTS.md`, the global
+  instructions every agent shares. Codex loads it directly and Claude Code
+  imports it.
+- `claude/config/CLAUDE.md`: seed for `~/.claude/CLAUDE.md`, which imports
+  `~/.codex/AGENTS.md` and adds only Claude Code workflows.
+- Both instruction seeds are installed on a fresh machine and refreshed on every
+  full installer run. A differing file is backed up next to it as
+  `AGENTS.md.backup-<timestamp>` or `CLAUDE.md.backup-<timestamp>` before
+  replacement, with a notice naming the backup; identical files and symlinks
+  are left alone.
+- `shell/common.sh`: shell commands shared by bash and zsh, including
+  `git-sync`, the interactive `npm` function, and the managed `PATH` order. Both per-shell files source it so the
+  two cannot drift.
+- `shell/bashrc.custom`: bash entrypoint for the custom command block, sourced
+  from `~/.bashrc`.
+- `shell/zshrc.custom`: zsh entrypoint for the same commands, sourced from
+  `~/.zshrc`. This is the macOS default.
+- `bin/destroy`: package removal helper that purges named packages with
+  `apt purge` on Ubuntu and `brew uninstall` on macOS; its broader orphan and
+  cache cleanup is explicit.
+- `bin/git-proceed`: discovery shim for the `git-proceed` skill.
+- `bin/codex-update`, `bin/claude-update`, `bin/pnpm-update`,
+  `bin/uv-update`, and `bin/machine-update`: explicit update commands
+  installed into `~/.local/bin`
+  (see Terminal Update Commands).
+- `scripts/prerequisites.sh`: Ubuntu first-boot helper for base apt packages,
+  including the `git`, `curl`, `unzip`, and Go that bws-agent and gh-agent need
+  before this repository is cloned. GitHub access comes from gh-agent, so no
+  SSH key is needed.
+- `scripts/prerequisites-macos.sh`: the macOS equivalent. It verifies the Xcode
+  Command Line Tools and reports whether Homebrew is installed. Neither script installs
+  the `bws` CLI or creates the BWS env file; bws-agent's installer does.
+- `scripts/install.sh`: safe installer for a new Ubuntu machine.
+- `scripts/install-macos.sh`: safe installer for a macOS machine.
+- `scripts/lib/common.sh`: the platform-neutral installer functions both
+  installers source, so shared behavior is written once.
+- `scripts/check.sh`: non-privileged validation for repository assets and
+  installer defaults. It runs locally on Ubuntu, macOS, and Alpine; there is no
+  CI.
+
+Bundled Codex system skills from `~/.codex/skills/.system` are intentionally not
+included.
+
+## Maintaining Bootstrap Changes
+
+The shared `git-proceed` skill treats delivery as a bounded branch-to-PR
+workflow: isolate the work, keep one requested outcome per review unit, verify
+saved-plan assumptions, stabilize the branch and description before review,
+classify reviewer feedback without growing scope, record the lesson each review
+fix teaches in the repository's agent guidance, and finish with explicit
+`Before merge:` and `After merge:` instructions. It runs independent reads,
+checks, and reviews in parallel by default, and keeps edits, Git writes,
+external writes, and the publication chain in order. Agents never merge: gh-agent
+has no merge command, so every pull request waits for a human to merge it.
+Before handing a pull request over, the agent runs every pre-merge check the
+repository's agent guidance requires, such as verifying the merge result, and
+reports any check that fails or cannot run. Repository-local Git,
+description, and review workflows supply forge-specific formats and safety
+limits.
+
+The companion `mr-pr-description` and `github-pr` skills turn the
+stable branch into a reviewer-facing record: repository templates win, and a
+repository without one gets this bootstrap's own pull request template, so
+every machine produces the same headings and closing `Before merge:` and
+`After merge:` lines. `./scripts/check.sh` fails if
+`.github/pull_request_template.md` and the skill's template drift apart. Titles
+cover the complete scope, descriptions explain observable outcomes and limits,
+verification claims match commands that actually ran, and follow-up commits
+update an existing pull request instead of creating or overwriting one blindly.
+`git-proceed` and `github-pr` require loading and following
+`mr-pr-description` before drafting or updating titles or descriptions. Its
+pre-publish self-check covers required headings and their order, the closing
+`Before merge:` and `After merge:` lines, verification checkboxes,
+behavior-focused content, attribution, and title scope. These client-neutral files are installed
+byte-for-byte into both Codex and Claude Code; installer tests fail if either
+client misses or alters one.
+
+For a pull request that changes an installer, a privilege or credential
+boundary, machine-wide configuration, reusable agent guidance, or the checks
+that protect those areas, follow the repository's pull request review iterator.
+When the current agent runner can launch internal reviewers, it repeats fresh,
+independent, read-only reviews, each running the imported `code-review` skill
+against the target branch with the originating request as the spec, until the
+newest review reports no issues. An issue is a bug, a complete contradiction,
+or a failure of a requirement, including a request carried out only partly.
+Documentation that still describes behavior from before the pull request is
+stale and waits for the staleness cleanup. Everything else is a note, recorded
+in the description and never acted on. The loop never stops to ask the
+maintainer anything. Decisions a finding needs are made with the repository's
+conflict policy and kept in a decision log the reviewers also see. Each issue
+fix and redesign also records its lesson in the repository's agent guidance:
+the rule and, unless it is self-evident, why the accepted fix won over the
+alternatives. The lesson moves or goes with its fix when the pull request is
+narrowed or the design is replaced, and later reviews read that guidance as
+standards. An issue that keeps coming back is handled automatically:
+
+- A finding whose fix would undo an earlier fix is an unclear requirement: the
+  agent records both readings in the description and does not change the text
+  again.
+- When two consecutive reviews report the same issue, the agent redesigns and
+  reviews the new design from a fresh count: with the `codebase-design`
+  skill's design-it-twice pattern for code, or by rewriting the passage a
+  different way for documentation and guidance. Each design gets at most 5
+  reviews; a design whose 5th review still reports an issue is redesigned the
+  same way.
+- When the issue survives 3 redesigns, the agent narrows the pull request: it
+  moves the part the issue belongs to onto its own branch and draft pull
+  request, fixes whatever left would break without it, links it under
+  `## What was broken out`, and starts the narrowed pull request over with
+  fresh review and redesign counts.
+- After 3 narrowings, an issue that still survives ends the loop and is
+  written into the description as a persistent concern, with its most likely
+  cause.
+- However the loop ends, a staleness cleanup runs once on the final state and
+  on each break-out: a fresh reviewer finds documentation that still describes
+  behavior as it was before the pull request, and the agent updates it, with
+  at most three sweeps in all. Stale documentation found during review waits
+  for this cleanup, unless it breaks a check or script. The loop also skips any
+  step in a skill it runs that would stop for the user.
+
+The iterator never opens user-visible reviewer tasks unless the user asks for
+them. If the runner is unavailable, the pull request remains review pending
+and the maintainer must report that fact instead of claiming a review.
+
+## Imported Engineering Skills
+
+Seven skills in `skills/` are imported from the `skills/engineering` directory
+of [mattpocock/skills](https://github.com/mattpocock/skills), at commit
+`c55ee46`:
+
+- `code-review`: two-axis review of a diff since a fixed point, Standards and
+  Spec, run as parallel sub-agents.
+- `codebase-design`: shared vocabulary for designing deep modules, seams, and
+  adapters.
+- `diagnosing-bugs`: a feedback-loop-first diagnosis discipline for hard bugs
+  and performance regressions.
+- `improve-codebase-architecture`: user-invoked scan for deepening
+  opportunities, presented as an HTML report in the OS temp directory, then
+  worked through for the top recommendation.
+- `prototype`: throwaway prototypes that answer a logic or UI design question.
+- `research`: background research against primary sources, captured as a cited
+  Markdown file.
+- `tdd`: test-driven development in vertical red-green slices at seams chosen
+  up front.
+
+They stay as upstream wrote them, even where they use client-specific wording,
+apart from four kinds of edit:
+
+- References to skills this bootstrap does not ship are removed:
+  `setup-matt-pocock-skills` from `code-review`, and `grilling` and
+  `domain-modeling` from `improve-codebase-architecture`.
+- GitLab references are removed, since this bootstrap uses GitHub only:
+  `code-review`'s GitLab `!67` issue-reference example.
+- Steps that ask the user something, wait on their input, make them do
+  something, or interrupt them are removed, so every imported skill runs
+  without stopping for the user. Where such a step made a decision, the agent
+  now makes it: `code-review` defaults its fixed point to the merge-base with
+  the default branch, `tdd` writes its seams down instead of confirming them,
+  design-it-twice chooses its own design, `improve-codebase-architecture` works
+  through its top recommendation, `prototype` judges its own walkthroughs and
+  variants, and `diagnosing-bugs` drops its human-in-the-loop script and
+  reports what it would need instead of asking for it.
+- `research` counts Context7 as a primary source and looks there first,
+  through `find-docs`.
+
+Where an imported skill covers the same task as a bootstrap skill or rule, the
+imported skill wins, and the bootstrap guidance defers to it:
+
+- Pull request review, in both `git-proceed` and the repository's review
+  iterator, runs `code-review`. Its Standards and Spec report replaces the
+  earlier bootstrap-specific review checklist. The iterator fixes only issues,
+  with `diagnosing-bugs` and `tdd`, and redesigns code with `codebase-design`'s
+  design-it-twice pattern.
+- Tests written during `git-proceed` follow `tdd`. The bootstrap's
+  `test-audit` skill adds a value check and an audit workflow for existing
+  tests, and defers to `tdd` wherever both describe how to write a test.
+- `docs-maintenance` steps aside for the artifacts `research`,
+  `improve-codebase-architecture`, and `prototype` define.
+
+The bootstrap's own `find-docs` skill stays the inline documentation lookup.
+Context7, which it queries, counts as a primary source, and `research` looks
+there first as well. Anything Context7 cannot answer spills over to web search,
+other tools, and local primary sources such as installed package source and
+`--help` output. A question that needs a lasting, cited write-up goes to
+`research` rather than `find-docs`.
+
+Do not otherwise edit an imported skill to reconcile it with local guidance. To
+refresh them, copy the upstream directories over the local ones, reapply the
+four kinds of edit above, and run `scripts/check.sh`: it fails if an imported
+skill still uses a known wording for a removed skill or user step. That list is
+best-effort, so a reviewer still reads new upstream text.
+
+`docs/agents/issue-tracker.md` tells `code-review` how to read this
+repository's pull requests when it looks for a change's spec. The skills'
+other file references, such as `CONTEXT.md` and ADRs, are files the skills
+create or read in the project they run in.
+
+## Install On A New Machine
+
+A new machine gets its GitHub access before it gets this repository. This
+repository, bws-agent, and gh-agent are private GitHub repositories, and the
+only GitHub credential a machine keeps is gh-agent's token, which lives in
+Bitwarden Secrets Manager. bws-agent and gh-agent therefore arrive as downloaded
+zips, and git clones everything once gh-agent works:
+
+1. The prerequisites script installs base packages.
+2. bws-agent, installed from a zip, provides the `bws` CLI and
+   `~/.config/bws`.
+3. gh-agent, installed from a zip and given its BWS access token, becomes git's
+   credential for `https://github.com`.
+4. git clones this repository, and bws-agent and gh-agent again, so all three
+   can be updated with `git pull`.
+5. This repository's installer installs and refreshes the repo-managed tools,
+   skills, shell commands, and config templates.
+
+Before starting, have:
+
+- a browser signed in to GitHub with access to bws-agent and gh-agent, to
+  download their zips, and a way to copy files to the machine, such as `scp`;
+- gh-agent's project and machine account in Bitwarden Secrets Manager, set up
+  as gh-agent's README describes, and an access token for this machine. Its
+  GitHub token must be able to read this repository, bws-agent, and gh-agent.
+
+The per-project BWS accounts that `bws-secret-run` uses are added after the
+installer has run. The installer itself needs no token.
+
+macOS additionally needs the Xcode Command Line Tools, a one-time GUI install
+that this bootstrap verifies but does not perform, and Homebrew before Step 3,
+which builds gh-agent with Go. See
+[macOS Manual Prerequisites](#macos-manual-prerequisites).
+
+### Step 1: Prerequisites
+
+On Ubuntu, copy and paste the contents of
+[`scripts/prerequisites.sh`](scripts/prerequisites.sh) into Bash. On macOS use
+[`scripts/prerequisites-macos.sh`](scripts/prerequisites-macos.sh), which can be
+pasted into the default zsh as well as Bash. Either script executes immediately
+when pasted and runs in a subshell, so it does not leave strict shell options
+enabled in the current terminal.
+
+If the file is already on the machine, run it directly. On Ubuntu:
+
+```sh
+./scripts/prerequisites.sh
+```
+
+On macOS:
+
+```sh
+./scripts/prerequisites-macos.sh
+```
+
+Both helpers print the next steps. Ubuntu installs base apt packages: `git`,
+`nano`, the `curl` and `unzip` that bws-agent's installer needs, and
+`golang-go`, which builds gh-agent. macOS already ships `curl`, `unzip`, and
+`nano`, and the Command Line Tools provide `git`, so it installs no packages.
+No SSH key is needed: GitHub access comes from gh-agent in Step 3.
+
+### Step 2: Install bws-agent from a zip
+
+On a computer signed in to GitHub, download bws-agent as a zip (Code, then
+Download ZIP) and copy it to the machine. Unpack it where this bootstrap's
+installer looks for it, and run its installer:
+
+```sh
+mkdir -p ~/projects
+unzip bws-agent-main.zip -d ~/projects
+mv ~/projects/bws-agent-main ~/projects/bws-agent
+~/projects/bws-agent/scripts/install.sh
+```
+
+It installs the pinned `bws` CLI, creates `~/.config/bws`, and installs
+`bws-secret-run`, the bws guard, and the `bws-env` skill; bws-agent's README
+describes each. On Ubuntu `bws` goes to `/usr/local/bin` with `sudo`; on macOS it
+goes to `~/.local/bin`, which a fresh shell does not have on `PATH` yet:
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+`bws-secret-run` needs Node.js, which Step 6 installs. Nothing before then uses
+it. See [BWS Agent](#bws-agent) for how the installer runs bws-agent later.
+
+### Step 3: Install gh-agent from a zip
+
+Store this machine's access token for gh-agent's BWS machine account:
+
+```sh
+install -m 600 /dev/null ~/.config/bws/gh-agent.env
+nano ~/.config/bws/gh-agent.env   # export BWS_ACCESS_TOKEN=...
+```
+
+Download gh-agent as a zip the same way, copy it to the machine, then build and
+install it:
+
+```sh
+mkdir -p ~/tools
+unzip gh-agent-main.zip -d ~/tools
+mv ~/tools/gh-agent-main ~/tools/gh-agent
+~/tools/gh-agent/install.sh
+export PATH="$HOME/.local/bin:$PATH"
+gh-agent auth status
+gh-agent auth setup-git
+```
+
+The build needs the Go version named in gh-agent's `go.mod`. Ubuntu's
+`golang-go` is older (Go 1.22 on Noble), and with Go's default
+`GOTOOLCHAIN=auto` it downloads the required toolchain on the first build, so
+allow network access. On macOS, install Go first with `brew install go`; the
+macOS installer would install it later anyway.
+
+`gh-agent auth status` should name your GitHub account and say the token comes
+from Bitwarden Secrets Manager. `gh-agent auth setup-git` makes git ask gh-agent
+for that token whenever it talks to `https://github.com`. See
+[gh-agent](#gh-agent).
+
+### Step 4: Clone the repositories
+
+Clone this repository over HTTPS from its GitHub repository:
+
+```sh
+git clone https://github.com/emmanuel-jerez/emi-dev-machines.git ~/projects/emi-dev-machines
+cd ~/projects/emi-dev-machines
+```
+
+Then replace the unpacked zips with clones, so bws-agent and gh-agent can be
+updated with `git pull`, and delete the zips:
+
+```sh
+rm -rf ~/projects/bws-agent ~/tools/gh-agent
+git clone https://github.com/emmanuel-jerez/bws-agent.git ~/projects/bws-agent
+git clone https://github.com/emmanuel-jerez/gh-agent.git ~/tools/gh-agent
+rm bws-agent-main.zip gh-agent-main.zip
+```
+
+### Step 5: Validate the checkout
+
+Review the checkout and validate the bootstrap source without changing the
+machine. This command is the same on every platform and never installs anything:
+
+```sh
+./scripts/check.sh
+```
+
+### Step 6: Install
+
+On Ubuntu:
+
+```sh
+./scripts/install.sh
+```
+
+On macOS:
+
+```sh
+./scripts/install-macos.sh
+```
+
+To refresh only the shared Codex and Claude skills on an existing machine,
+without changing packages, package-manager policy, configuration, hooks,
+commands, or shell integration, use the platform's installer with
+`--skills-only`:
+
+```sh
+# Ubuntu
+./scripts/install.sh --skills-only
+
+# macOS
+./scripts/install-macos.sh --skills-only
+```
+
+The narrow mode validates the repository and then refreshes every package under
+`skills/` in both `~/.codex/skills` and `~/.claude/skills`. It does not refresh
+the `bws-env` skill, which bws-agent owns; run that project's
+`scripts/install.sh --skills-only` for it. Changed installed
+packages are backed up under `~/.codex/skills-backup` and
+`~/.claude/skills-backup`; unrelated installed skills are left alone.
+
+Both installers:
+
+- report the current account using `id -un` when `USER` is unset or empty;
+- update Corepack to the latest release, install the latest `pnpm` 11 release
+  through Corepack, remove stale npm-installed pnpm packages when needed, and
+  disable npm lifecycle scripts for the bootstrap's Corepack and Codex installs;
+- configure user-level pnpm supply-chain hardening defaults that delay newly
+  published dependency versions, block exotic transitive dependency sources,
+  and fail on unapproved dependency build scripts;
+- install the OpenAI Codex CLI (`codex`);
+- install the native Claude Code CLI (`claude`) if absent, using the pinned
+  release and integrity checks described below;
+- install Go (`golang-go` on Ubuntu, Homebrew `go` on macOS), which rebuilds
+  gh-agent when it is updated (see [gh-agent](#gh-agent));
+- install uv if it is absent (see [Python And uv](#python-and-uv)) and run
+  `uv python install 3.14`, which leaves an installed 3.14 alone; the
+  uv-managed Python is not made the default `python3`;
+- remove the `~/.local/bin/npm` wrapper earlier releases installed, but only
+  when it is an unmodified copy; a changed copy is left in place with a notice;
+- install a `destroy` command in `~/.local/bin` for package purge cleanup;
+- create `~/.codex/skills`, `~/.codex/hooks`, `~/.codex/rules`,
+  `~/.claude/skills`, `~/.claude/hooks`, `~/.local/bin`, and
+  `~/.config/emi-dev-machines`;
+- create `~/.codex/config.toml` if it is missing, with medium reasoning,
+  on-request approvals, workspace-write sandboxing without network access, a
+  three-agent concurrency limit, fast mode opted out, low output verbosity, and
+  memory disabled; on reinstall, re-apply only verbosity and memory settings
+  for supported TOML syntax, preserving other user keys and backing up changed
+  files (see [Codex CLI](#codex-cli));
+- create `~/.codex/hooks.json` if it is missing, enabling the npm guard for
+  Codex, and install `~/.codex/hooks/npm-guard.mjs` and
+  `~/.codex/rules/pnpm-only.rules`;
+- create `~/.claude/settings.json` if it is missing, with sessions starting in
+  bypass-permissions mode (full machine access, no prompts), an inspection
+  command allowlist, deny rules for env and secret files and for agent npm and
+  npx package commands, the npm guard as its only enabled hook, automatic
+  memory and background memory consolidation disabled, and concise output; on
+  reinstall, merge the seed into existing settings, preserving user-only keys
+  and backing up changed files;
+- install `~/.codex/AGENTS.md` on a fresh machine and refresh it from the seed
+  on every full installer run, with the instructions every agent shares: the
+  required `mr-pr-description` skill and no attribution footer for pull request
+  descriptions; fetching origin and fast-forwarding the default branch before
+  starting work in a Git repository; deleting the Python environments an agent
+  created once it no longer needs them or the work is complete, while keeping
+  environments it did not create or the user asked to keep; when writing or
+  setting up database tests, running them in parallel against a local,
+  throwaway database, with a run against the hosted database kept as a
+  pre-merge check where behavior depends on it; recording what each audit or
+  review fix teaches, and why the accepted fix won, in the
+  repository's agent guidance; and the tools
+  inventory (connected services, Codex local tools, what is not available, and
+  confirming before any write to an external service); back up a differing file next
+  to it as `AGENTS.md.backup-<timestamp>` before replacement, leaving identical
+  files and symlinks alone;
+- install `~/.claude/CLAUDE.md` the same way, importing `~/.codex/AGENTS.md` and
+  adding the Claude Code-only workflows: second-opinion reviews by a fresh
+  Claude subagent and monitoring updates about every 5 minutes with cleanup when monitoring
+  ends; back up a differing file as `CLAUDE.md.backup-<timestamp>`;
+- copy every skill in `skills/` into both `~/.codex/skills` and
+  `~/.claude/skills`;
+- copy the Claude Code git guard and the npm guard into `~/.claude/hooks`;
+  only the settings seed enables a hook, and only the npm guard;
+- run bws-agent's installer, which installs the pinned `bws` CLI, creates the
+  private `~/.config/bws` directory, installs `bws-secret-run` and its helper
+  into `~/.local/bin`, copies the bws guard hook into `~/.claude/hooks` without
+  enabling it, installs the `bws-env` skill, and removes the `project-devctl`
+  earlier releases installed; see [BWS Agent](#bws-agent);
+- install a `git-proceed` discovery shim into `~/.local/bin/git-proceed`;
+- copy `shell/common.sh`, `shell/bashrc.custom`, and `shell/zshrc.custom` into
+  `~/.config/emi-dev-machines`;
+- migrate a machine set up before the project was renamed from
+  machine-bootstrap: the old `# machine-bootstrap custom commands` source block
+  in `~/.bashrc` or `~/.zshrc` is replaced in place with the
+  `emi-dev-machines` block, after a timestamped backup of the rc file, and the
+  installer prints the backup path. A start marker without its end marker is
+  left unchanged with a warning. The old `~/.config/machine-bootstrap`
+  directory is reported but never removed, since it may hold your edits;
+- prepend `~/.local/bin`, `$PNPM_HOME/bin`, and `$PNPM_HOME` to `PATH` so local
+  shims (such as Corepack's pnpm), bootstrap commands, and pnpm global package
+  binaries take precedence;
+- define an `npm` shell function in shells that load the managed rc block
+  (normally interactive shells) that refuses hand-typed
+  `npm install`, `npm i`, `npm add`, `npm ci`, and `npm update`;
+- back up existing overwritten files with a timestamped suffix, and back up
+  replaced skill directories into `~/.codex/skills-backup` and
+  `~/.claude/skills-backup` so a backup copy is never loaded as a duplicate
+  skill.
+
+The Ubuntu installer also:
+
+- updates the apt package index and installs only the required packages,
+  including `golang-go`, `jq`, and the system Python packages `python3`,
+  `python3-dev`, `python3-pip`, `python3-venv`, and `python-is-python3`; it
+  does not perform a full system upgrade;
+- installs uv 0.13.7 into `~/.local/bin` when no `uv` is on `PATH` or there,
+  by downloading uv's official installer to a file, verifying it against the
+  checked-in SHA-256, and running it with `UV_NO_MODIFY_PATH=1` so it does not
+  edit rc files; the installer verifies the uv archive it downloads and writes
+  the receipt `uv self update` needs;
+- installs `unattended-upgrades`;
+- enables unattended Ubuntu security updates for post-bootstrap maintenance,
+  limited to the Noble security pocket with automatic reboots disabled;
+- adds the NodeSource signed apt source only after verifying its expected
+  signing-key fingerprint, then installs Node.js 24.x LTS, including npm;
+- links `/usr/local/bin/claude` to `~/.local/bin/claude` with `sudo`, so
+  `claude` runs in the shell that ran the installer, as `codex` does; see
+  [Claude Code](#claude-code);
+- appends a guarded source block to `~/.bashrc` if it is missing.
+
+The macOS installer also:
+
+- verifies the Xcode Command Line Tools are present and stops with instructions
+  if they are missing, since they provide the `git` used to clone this repo;
+- installs Homebrew when it is missing, by downloading Homebrew's official
+  installer to a file and running it non-interactively (never piping it into a
+  shell); this step is privileged and may prompt once for the sudo password;
+- installs the Go toolchain with Homebrew when `go` is not already installed;
+- installs `jq` with Homebrew when its formula is not already installed;
+- installs `uv` with Homebrew when neither a `uv` on `PATH` nor the formula is
+  present;
+- clones nvm at a pinned tag into `$NVM_DIR` (`~/.nvm` by default) and rejects
+  the clone unless its commit matches the checked-in commit, then installs
+  Node.js 24 through nvm and makes it the `default` alias;
+- leaves an existing nvm installation alone, since that directory is user-owned
+  state a developer may have updated deliberately;
+- appends a guarded source block to `~/.zshrc`, and to `~/.bashrc` only when a
+  `~/.bashrc` already exists;
+- leaves macOS Software Update settings untouched. See
+  [macOS Security Updates](#macos-security-updates).
+
+### Step 7: Reload and verify
+
+Reload the shell after installation so the managed `PATH` order, `git-sync`,
+and the other shell commands load. On Ubuntu, `claude` and `codex` already run
+before the reload. Reload on Ubuntu:
+
+```sh
+source ~/.bashrc
+```
+
+On macOS:
+
+```sh
+source ~/.zshrc
+```
+
+Verify the runtime tools:
+
+```sh
+node -v
+go version
+jq --version
+npm -v
+pnpm -v
+bws --version
+gh-agent auth status
+codex --version
+uv --version
+uv python list --only-installed
+```
+
+On Ubuntu, `python3 --version` should report the system Python 3.12 and
+`python` should run the same interpreter.
+
+`type npm` should report a shell function; `npm -v` still reaches the real npm.
+On macOS, `node -v` should report a 24.x release. The managed shell block loads
+nvm before it prepends `~/.local/bin`, so the bootstrap's shims, such as
+Corepack's pnpm, win over the copies inside the active Node version. It also
+moves nvm's
+active Node ahead of Homebrew's bin directory, so a `node` formula that Homebrew
+installs as a dependency of another formula (for example `shopify-cli`) does not
+replace nvm's Node in new shells.
+
+Verify the pnpm security defaults:
+
+```sh
+pnpm config get minimumReleaseAge
+pnpm config get minimumReleaseAgeStrict
+pnpm config get blockExoticSubdeps
+pnpm config get strictDepBuilds
+```
+
+On Ubuntu, verify unattended security updates:
+
+```sh
+systemctl is-enabled apt-daily-upgrade.timer
+```
+
+```sh
+apt-config dump | grep -E 'APT::Periodic::(Update-Package-Lists|Unattended-Upgrade)|Unattended-Upgrade::(Allowed-Origins|Automatic-Reboot)'
+```
+
+## Manual Setup After Install
+
+Some machine state cannot be safely automated because it requires browser
+login, a GUI installer, or project-specific remote URLs.
+
+### macOS Manual Prerequisites
+
+The Xcode Command Line Tools are required and deliberately not automated. They
+provide `git`, which is needed to clone this repo at all, and installing them
+opens a GUI installer that cannot be driven safely from a script. The installer
+checks for them and stops with this instruction when they are missing:
+
+```sh
+xcode-select --install
+```
+
+Step 3 builds gh-agent with Go before this repository is cloned, so on a new
+Mac install Homebrew from its official `.pkg`
+(<https://github.com/Homebrew/brew/releases/latest>) and run `brew install go`
+first. The installer then finds both and leaves them alone.
+
+The installer still installs Homebrew when it is missing. Homebrew has no
+version-pinned, signed artifact that stays valid — it updates itself the first
+time it runs — so its official installer is the only supported path. The
+installer downloads that script to a file and runs it non-interactively rather
+than piping it into a shell, and gates the whole step on Homebrew being absent.
+Installing Homebrew is privileged, so the run may prompt once for the sudo
+password. The managed shell block then adds Homebrew to `PATH` for future
+shells, so `brew` and the `go` toolchain it installs stay available. If you ever
+need it on `PATH` in a shell that predates the install, run:
+
+```sh
+eval "$(/opt/homebrew/bin/brew shellenv)"
+```
+
+### macOS Security Updates
+
+The Ubuntu installer enables `unattended-upgrades` for the security pocket. The
+macOS installer deliberately configures nothing equivalent: Software Update
+policy is owned by the user or by an MDM profile, and a bootstrap script should
+not quietly take it over.
+
+Set it in System Settings > General > Software Update > Automatic Updates.
+Enabling "Install Security Responses and system files" is the closest match to
+the Ubuntu policy, because it takes security patches and XProtect data without
+installing macOS version upgrades.
+
+Confirm the current settings without changing them:
+
+```sh
+defaults read /Library/Preferences/com.apple.SoftwareUpdate
+```
+
+### macOS Node Versions
+
+macOS manages Node with nvm instead of a system package, so a developer can
+switch versions per project. The installer sets Node 24 as the `default` alias
+and does not pin any project.
+
+The managed shell block loads nvm on every new shell, so `nvm use` works as
+usual:
+
+```sh
+nvm install 22
+```
+
+```sh
+nvm use 22
+```
+
+Switching the active version does not bypass the pnpm guards: the interactive
+`npm` function and the agent npm guard both apply to whichever npm is active.
+
+An existing `~/.nvm` is never modified. If nvm is already installed, the
+installer keeps that copy and only installs Node 24 through it, so the pinned nvm
+commit applies to fresh machines rather than overwriting a developer's own nvm.
+
+### BWS Agent
+
+The Bitwarden Secrets Manager workflow is not part of this repository. The
+bws-agent project owns the pinned `bws` CLI install, the `~/.config/bws`
+directory, `bws-secret-run`, the Claude Code bws guard, and the `bws-env`
+skill. Its README is the contract for all of them, including how accounts are
+added and how humans and agents run BWS-backed commands.
+
+Each full install runs bws-agent's `scripts/install.sh` from a checkout chosen
+in this order:
+
+1. the directory named by `BWS_AGENT_DIR`, when that variable is set;
+2. a fresh clone of `BWS_AGENT_REPO` at exactly `BWS_AGENT_COMMIT`, when
+   `scripts/lib/common.sh` sets them;
+3. `~/projects/bws-agent`.
+
+bws-agent has a GitHub repository, but `BWS_AGENT_REPO` and `BWS_AGENT_COMMIT`
+are still empty, so the installer uses the local checkout, which
+[Step 4](#step-4-clone-the-repositories) makes a git clone. A local checkout is
+not pinned: the installer runs whatever that directory holds. Set both values
+together; a pinned clone goes over HTTPS
+through gh-agent's git credential helper. A missing checkout or a failing
+bws-agent installer stops the full install.
+
+The installer creates no BWS account. gh-agent's account file is added in
+[Step 3](#step-3-install-gh-agent-from-a-zip). After the first install, add each
+project account's access token as `~/.config/bws/<account>.env` and map its directory
+in `~/.config/bws/directories`, as bws-agent's README describes under
+"Accounts". `bws-secret-run` refuses every directory until then. A machine set
+up by an earlier release keeps its `~/.config/bws/project.env`; give it a map
+with the one line `project /` to keep using that account everywhere.
+
+Then check that `bws` itself runs:
+
+```sh
+bws --version
+```
+
+On macOS, bws-agent puts `bws` in `~/.local/bin`. The managed shell block adds
+that directory to `PATH` after a shell reload.
+
+### gh-agent
+
+gh-agent is the GitHub CLI agents use on this machine, and the machine's only
+GitHub credential. It is a separate project, installed by hand in
+[Step 3](#step-3-install-gh-agent-from-a-zip) because it is what gives git access
+to the private repositories, this one included. This bootstrap neither installs
+nor updates it. gh-agent's README is the contract for its setup, token
+permissions, policy, and the guardrails it adds to repositories.
+
+This bootstrap relies on three things:
+
+- `~/.config/bws/gh-agent.env` holds the access token of gh-agent's BWS machine
+  account. gh-agent reads it itself and fetches its GitHub token on every run,
+  from any directory, so it needs no line in `~/.config/bws/directories` and no
+  `bws-secret-run`. The Claude Code settings seed denies reads of
+  `~/.config/bws/**`, which covers this file.
+- `gh-agent auth setup-git` makes git ask gh-agent for the token whenever it
+  talks to `https://github.com`. Cloning and pulling this repository, bws-agent,
+  and gh-agent depend on it, so the token needs Contents read access to all
+  three.
+- Agents open and update GitHub pull requests with gh-agent through the
+  `github-pr` skill. The `gh` CLI is not installed.
+
+To update gh-agent, pull its checkout and rebuild:
+
+```sh
+git -C ~/tools/gh-agent pull
+~/tools/gh-agent/install.sh
+```
+
+### Python And uv
+
+uv manages Python versions and project environments on both platforms. Both
+installers run `uv python install 3.14`; uv verifies the download against
+checksums built into uv. The uv-managed Python is not the default `python3`, so
+select it per project with `uv python pin 3.14`, a `.python-version` file, or
+`uv run --python 3.14`.
+
+Ubuntu installs uv with uv's own installer, pinned to one release by the
+installer script's checksum (`UV_VERSION` and `UV_INSTALLER_SHA256` in
+`scripts/install.sh`; bump them together). Ubuntu also keeps the system
+`python3` from apt, with `pip`, `venv`, development headers, and the `python`
+command, because Ubuntu tools and other system packages expect it.
+
+macOS installs uv from Homebrew instead. uv's installer does not check the
+binary's Apple code signature, and the bootstrap requires that check for
+downloaded macOS binaries. Homebrew verifies its own bottles, as it does for Go
+and jq. macOS deliberately installs no Homebrew `python`: the uv-managed
+Python covers development, and the Command Line Tools keep `/usr/bin/python3`
+for system use.
+
+Either installer leaves an existing `uv` alone, whether it came from uv's
+installer, Homebrew, or another source. Update uv with `uv-update`.
+
+### Codex CLI
+
+The installer installs the `codex` command, but authentication is interactive
+and remains a manual step:
+
+```sh
+codex
+```
+
+Follow the login prompts in the CLI.
+
+If `~/.codex/config.toml` is missing, the installer seeds these Codex defaults:
+
+```toml
+model_reasoning_effort = "medium"
+model_verbosity = "low"
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[features]
+memories = false
+
+[agents]
+max_concurrent_threads_per_session = 3
+
+[sandbox_workspace_write]
+network_access = false
+
+[notice]
+fast_default_opt_out = true
+```
+
+On every full install on Ubuntu and macOS, existing regular Codex config files
+have only `model_verbosity = "low"` and `[features]`'s `memories = false`
+re-applied. The top-level dotted form `features.memories` is updated in place
+when present. Other keys, including the model, approval policy, and sandbox
+mode, remain user-owned. Changed files are backed up next to the original as
+`config.toml.backup-<timestamp>` and retain their file mode. Unchanged files,
+symlinks (including dangling ones), and non-regular files are left alone.
+Review other defaults manually if an existing config needs to adopt them.
+
+The Codex config editor is conservative: it warns with the file path and leaves
+the entire file untouched, without a backup, if it contains triple-quote
+delimiters (`"""` or `'''`), quoted forms of `model_verbosity`, `features`, or
+`memories`, or a `model_verbosity` assignment whose value is not a simple
+single-line basic or literal string. These quote checks also apply to comments
+and other string content. Only a plain `[features]` table or a root-level
+`features.memories = true|false` assignment is supported; other `features`
+dotted keys, inline tables, and subtable or array-table headers also trigger
+the skip. Apply the two managed settings manually in these files.
+
+Reinstalling re-applies the managed memory and concise-output values for both
+Codex (when its syntax is supported) and Claude Code. If you re-enable memory or
+change the managed output style, the next full install resets those values,
+with a backup. A `--skills-only` refresh does not change these settings.
+
+Every full install also writes `~/.codex/AGENTS.md`, the global instructions
+every agent on the machine shares. Codex loads it directly, and the Claude Code
+seed imports it. It is installed with mode 644 on a fresh machine and refreshed
+from `codex/config/AGENTS.md` on every full installer run. A differing file is
+backed up next to it as `AGENTS.md.backup-<timestamp>`, and the installer prints
+the backup path. Identical files create no backup, and symlinks, including
+dangling ones, are left alone. To keep custom Codex instructions, keep them in a
+separate file and make `~/.codex/AGENTS.md` a symlink to it. Claude Code imports
+whatever that symlink points to. The import always reads `~/.codex/AGENTS.md`,
+so with a custom `CODEX_HOME` or an `AGENTS.override.md`, Codex and Claude Code
+read different files.
+
+The shared instructions require the `mr-pr-description` skill before writing or
+updating pull request titles or descriptions and override any client's default PR
+attribution footer, without changing commit-message trailers. Before starting a
+task in a Git repository, every agent fetches origin and fast-forwards its
+detected default branch, pulling when on that branch or updating it without
+switching an existing task branch, worktree, or detached HEAD. This includes
+Codex runs that Claude Code launches and Claude Code subagents. It never forces
+updates: failures leave the branch unchanged and work continues on the current
+state unless the user says otherwise. Missing origin or an undetectable default
+branch skips the step. Under the seeded workspace-write sandbox, which has no
+network access, Codex's fetch fails or asks for approval. A failed or declined
+fetch is handled like any other fetch failure. Every agent also deletes each
+Python environment it created, explicitly or as a side effect of tools such as
+`uv sync`, `uv run`, Poetry, tox, or nox, once it no longer needs it and at the
+latest before its final report. Environments that existed before the task, that
+the user created, or that the user asked to keep stay in place, as do tool
+caches, `uvx` and `uv run --with` environments, and `pipx` installs. The final
+report names what the agent removed or kept. Agents that write database tests,
+or set up or change how a project runs them, point the tests at a database on
+the local machine that the test run creates and deletes, so they need no
+secrets and can run after every change. A project's existing local setup stays.
+A new setup can bring its own database, such as PGlite in process or
+PostgreSQL in a container, or use a PostgreSQL server installed on the
+machine; PGlite serves only tests without concurrent connections. The
+bootstrap does not install PostgreSQL. An agent installs it only from apt on
+Ubuntu or Homebrew on macOS, after asking the user, preferring the production
+major version when those packages provide it, and never adds a package
+repository or signing key to get another version. Only a server started for
+the run alone, such as a container or one initialized in a temporary
+directory, may turn off `fsync`; on a server shared with other databases, the
+run creates and drops its own database. Each test or test file gets its own
+data so the runner can run them in parallel, and concurrent agents and
+worktrees use separate databases. Where
+behavior depends on the hosted database, a run against it stays as a pre-merge
+check, using the one the repository names or reporting that it names none.
+Agents add new tests to a project whose database tests run only remotely, and
+move that setup to a local database only when the task covers test setup or
+speed; otherwise they propose the move in their report. When an agent fixes
+what an audit found, such as a performance or security sweep, or an issue a
+code review reported, it adds or sharpens the rule in the repository's agent
+guidance that would have prevented the mistake, in the same change. Unless the
+reason is self-evident, the rule says why the accepted fix won and which obvious
+alternative was rejected, so a later agent neither undoes the fix nor retries
+an approach that already failed. Lessons go in the repository's `AGENTS.md` or
+the files it points to, with `CLAUDE.md` kept for Claude Code-only lessons and
+an architectural rationale going into the repository's decision records when
+it keeps them. A repository without agent guidance gets an `AGENTS.md`; a
+third-party project gets the rule proposed in the report instead. One-off slips
+such as typos are skipped, an existing rule is sharpened rather than repeated,
+an audit that only reports proposes the rule with each finding, and the final
+report and pull request description name the guidance that changed. The file
+also carries the tools inventory: connected services, Codex local tools, what is
+not available, and the rule to confirm before any write to an external service.
+
+The installer also seeds `~/.codex/hooks.json` when it is missing and refreshes
+`~/.codex/rules/pnpm-only.rules` on every run. Both keep Codex agents on pnpm;
+see [pnpm Only](#pnpm-only), including the one-time `/hooks` trust step.
+
+### Skill Backup Cleanup On An Upgraded Machine
+
+Older versions of the installer backed a replaced skill up to
+`~/.codex/skills/<name>.backup-<timestamp>`, inside the directory the client
+scans. Those siblings are still loaded as duplicate skills with the same name as
+the live one. The installer no longer creates them and does not delete
+user-owned files, so remove any left over from an earlier install:
+
+```sh
+ls -d ~/.codex/skills/*.backup-* 2>/dev/null
+```
+
+Review that list, then delete the entries you no longer need. New backups go to
+`~/.codex/skills-backup` and `~/.claude/skills-backup`, outside the scanned
+roots.
+
+### Claude Code
+
+Both full installers (Ubuntu and macOS) install Claude Code 2.1.282 when
+`claude` is absent from PATH and `~/.local/bin/claude`. The verified binary is a
+regular file with mode 755 at `~/.local/share/claude/versions/2.1.282`, or
+`$XDG_DATA_HOME/claude/versions/2.1.282` when `XDG_DATA_HOME` is set.
+The launcher at `~/.local/bin/claude` is an absolute symlink to that file,
+matching the native installer's layout so Claude Code's updater can replace it.
+Existing installations are preserved; a directory, non-executable file, or
+broken symlink at the launcher location stops installation rather than being
+overwritten. An existing destination version file is also preserved with an
+error. The binary is staged on the versions filesystem and verified before
+publication, so a failed download, verification, or copy leaves neither a
+partial version file nor a launcher blocking a retry. `--skills-only` does not
+install it.
+
+The installer runs as a child process and cannot add `~/.local/bin` to the
+`PATH` of the shell that started it, so on Ubuntu every full install also
+creates a root-owned symlink `/usr/local/bin/claude` pointing at
+`~/.local/bin/claude`. `/usr/local/bin` is already on the default `PATH`, so
+`claude` runs right after the installer finishes, as `codex` does. The link
+follows the launcher, so Claude Code's updater keeps it current. Re-runs leave
+a correct link alone. An existing `/usr/local/bin/claude` of any other kind is
+never replaced; the installer prints a notice and you reach Claude with
+`source ~/.bashrc` or a new shell instead. The link makes a file in your home
+directory runnable from a system path, including for root under `sudo`, so on
+a machine shared with other accounts remove it with
+`sudo rm /usr/local/bin/claude`. The macOS installer does not use `sudo` and
+creates no link, so reload the shell there as Step 7 describes.
+
+The native binaries come from Anthropic's
+[release service](https://downloads.claude.ai/claude-code-releases/2.1.282/manifest.json)
+for Linux and macOS on x64 and arm64. The bootstrap checks their SHA-256 hashes
+against pins in `scripts/lib/common.sh` before installation. On macOS it also
+verifies the Apple code signature and Anthropic Developer Team ID `Q6L2SF6YDW`.
+The checked-in pin sets the initial version; `claude update` or `claude-update`
+moves the machine forward afterwards. Updating the bootstrap pin requires
+updating the version and all four hashes in `scripts/lib/common.sh` from a
+verified release manifest. See Anthropic's
+[binary integrity documentation](https://code.claude.com/docs/en/setup#binary-integrity-and-code-signing).
+
+For machines set up by the earlier bootstrap, install the updated wrappers as
+shown under [Terminal Update Commands](#terminal-update-commands), then run
+`claude-update` once. It reads the old regular-file launcher's version, stages
+a copy at `~/.local/share/claude/versions/<version>` (respecting
+`XDG_DATA_HOME`), and atomically replaces the launcher with a staged symlink
+before running `claude update` via PATH. If that version file already exists,
+it keeps it only if it is a regular executable file; otherwise it refuses and
+leaves the launcher alone. Failed publication preserves the flat launcher for
+a retry. It never deletes versions or uses sudo. Later runs just invoke the
+updater. The installer preserves old flat installs; it does not migrate them.
+
+For a missing launcher, run the platform installer. If the launcher was removed
+by hand but its version file remains, the installer refuses that existing file:
+remove the version file before reinstalling, or restore the symlink manually
+(replace `2.1.282` with the retained version):
+
+```sh
+ln -s "${XDG_DATA_HOME:-$HOME/.local/share}/claude/versions/2.1.282" "$HOME/.local/bin/claude"
+```
+
+Relocate an unusable launcher first because installers preserve existing paths.
+Run `claude` afterward to authenticate; bootstrap does not sign in for you.
+It also manages these machine-level assets in `~/.claude`:
+
+- `~/.claude/skills/`: the same skills installed for Codex, refreshed from
+  `skills/` on every install.
+- `~/.claude/hooks/`: the guard hooks described below, installed but not
+  enabled, and the npm guard, which the settings seed enables.
+- `~/.claude/settings.json`: seeded with mode 600 when missing, with an
+  inspection command allowlist, deny rules for `.env` and its private variants,
+  `*.secret` and `*.token` files, `~/.config/bws/`, and agent npm and npx
+  package commands, and the npm guard hook. The seed sets
+  `permissions.defaultMode: "bypassPermissions"`, so every session starts with
+  full machine access and no permission prompts instead of Claude Code's
+  built-in auto mode, and `skipDangerousModePermissionPrompt: true`, so the
+  one-time bypass-mode warning does not block the first session. Deny rules and
+  the npm guard hook still apply in this mode; allow rules have no effect.
+  Claude Code refuses this mode when run as root or under `sudo`. Every full
+  install sets both keys again, so to start in another mode, pass
+  `--permission-mode` for that session or make `~/.claude/settings.json` a
+  symlink, which the installer leaves alone. The seed also sets
+  `autoMemoryEnabled: false`, `autoDreamEnabled: false` (background memory
+  consolidation), and `outputStyle: "Concise"`. Concise requires Claude Code
+  **2.1.237+**. The installer leaves an already-installed `claude` executable
+  at its current version; update it manually if it is older. Every full install
+  merges the seed into existing regular settings files using Node: objects merge
+  recursively, seed scalar values win, and arrays retain existing entries and
+  append seed entries not already present by JSON equality. User-only keys
+  remain. Changed files are backed up as `settings.json.backup-<timestamp>`
+  and written with mode 600. Semantically unchanged files are untouched and
+  create no backup. Symlinks and non-regular files are left alone; invalid JSON,
+  a non-object JSON document, or unavailable Node leaves the file unchanged
+  with a warning. [pnpm Only](#pnpm-only) lists the npm settings.
+- `~/.claude/CLAUDE.md`: installed with mode 644 on a fresh machine and
+  refreshed from the seed on every full installer run. A differing file is
+  backed up next to it as `CLAUDE.md.backup-<timestamp>` before replacement
+  with mode 644, and the installer prints the backup path. Identical files
+  create no backup. Symlinks, including dangling ones, are left alone. The seed
+  starts with `@~/.codex/AGENTS.md`, so Claude Code follows the shared
+  instructions described under [Codex CLI](#codex-cli), and adds only Claude
+  Code workflows: second-opinion reviews by a fresh Claude subagent and status
+  updates about every 5 minutes while monitoring long work. To keep custom instructions across full installer
+  runs, keep them in a separate file and make `~/.claude/CLAUDE.md` a symlink to
+  it.
+
+Every path rule in the settings seed is anchored with `//` or `~/`. A single
+leading slash would anchor the rule at the settings source — `~/.claude` for
+user settings — so an unanchored rule would not apply inside projects at all.
+
+The deny rules name specific private env filenames rather than a broad `.env.*`
+glob, so committed `.env.example` templates stay readable. A deny at user scope
+beats every allow rule and cannot be relaxed by a project's own
+`.claude/settings.json`, which is why the list stays narrow.
+
+Know the boundary: these rules constrain the file tools, not the shell. In
+bypass-permissions mode every Bash command runs without a prompt, so
+`cat` on a file in `~/.config/bws` still prints a BWS access token unless the
+session is sandboxed. The seed reduces accidental reads; it is not a containment
+boundary for a determined or careless session. Treat the `bws-env` skill and
+`bws-secret-run` as the operative protection, and enable `bws-guard.mjs` in
+projects that use BWS through an agent. bws-agent installs all three.
+
+Skills are client-neutral on purpose. Keep them in `skills/` and let both
+clients read the same text rather than maintaining per-client copies. The
+imported engineering skills keep upstream's wording even where it is
+client-specific, as [Imported Engineering Skills](#imported-engineering-skills)
+describes; they still ship as one copy for both clients. The
+`codex/skills` to `skills` rename is repository-internal: installed Codex skills
+still land in `~/.codex/skills/<name>`, so existing machines see no path change.
+
+The seeded `~/.claude/settings.json` allowlist is intentionally machine-wide.
+Bypass-permissions mode ignores allow rules, so the allowlist only matters in a
+session started in another mode, such as with `--permission-mode manual`.
+Entries are inspection commands, except that `git fetch origin` also refreshes
+refs, including the fast-forward-only default-branch update the `AGENTS.md` seed
+asks for, which Git refuses when it is not a fast-forward or the branch is
+checked out in a worktree. The prefix rule also permits forced refspecs,
+`--force`, and `--prune`. The allowlist permits named commands, unlike a hook, which executes
+arbitrary code in whatever repository the session happens to be in. The npm
+guard is the one hook the seed enables machine-wide: it reads only the proposed
+command and refuses npm and npx package commands, so the pnpm policy holds in
+every repository.
+
+### Claude Code Guard Hooks
+
+`claude/hooks/` holds one deterministic `PreToolUse` guard for the `Bash` tool:
+
+- `git-guard.mjs` blocks hook bypasses (`--no-verify`, `-n`), commits on `main`,
+  and pushes that would land on `origin/main`, including the implicit `git push`
+  from a `main` checkout.
+
+The bws guard, `bws-guard.mjs`, moved to the bws-agent project, whose installer
+copies it to the same directory and whose README documents enabling it.
+
+The installer copies the git guard to `~/.claude/hooks` but never enables it,
+because a hook registered in `~/.claude/settings.json` runs in every repository
+on the machine. The client-neutral npm guard is the exception described in
+[pnpm Only](#pnpm-only). Opt in per project by adding this to the project's
+`.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.claude/hooks/git-guard.mjs\""
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+The guard is a backstop, not a security boundary: it can be evaded with exotic
+quoting and may over-block shell text that merely mentions a guarded command.
+Over-blocking is the accepted failure direction. `claude/hooks/README.md`
+documents the details, and `./scripts/check.sh` runs its tests when Node.js is
+available.
+
+### Cursor
+
+Cursor is not supported by this bootstrap. It provides no Cursor settings,
+rules, or skills, and it deliberately leaves any existing user-owned Cursor
+configuration untouched.
+
+### pnpm Only
+
+This machine uses pnpm for every package operation:
+
+```sh
+pnpm add <package>
+pnpm install
+pnpm dlx <package>
+```
+
+The pnpm policy is enforced where the caller is known, never on `PATH`:
+
+| Who runs npm | What happens |
+| --- | --- |
+| You, typing in an interactive shell | The managed shell block defines an `npm` function that refuses `npm install`, `npm i`, `npm add`, `npm ci`, and `npm update` and points at pnpm. Other npm commands, and `npx`, pass through. `command npm install` bypasses the function deliberately. |
+| A Claude Code or Codex agent | The `npm-guard.mjs` `PreToolUse` hook refuses every npm subcommand that installs, removes, updates, links, or runs packages (including `npm exec`, `npm init`, `npm create`, and `npm audit fix`) and every `npx` call, and tells the agent to use `pnpm dlx` or `pnpm exec`. Read-only calls such as `npm view` and `npm run` pass. Claude Code deny rules and Codex `forbidden` rules repeat the common cases, and the `pnpm-only` skill explains the policy to agents. |
+| A program that runs npm itself | Nothing is blocked. T3 Code's remote launcher, node-gyp, and similar tools reach the real npm. |
+
+Earlier releases installed an npm wrapper into `~/.local/bin`. Being first on
+`PATH`, it refused npm for every program, which broke T3 Code's remote install,
+while an agent could still bypass it with `/usr/bin/npm` or `npx`. The installer
+now removes that wrapper when it is an unmodified copy. A changed copy is left
+in place with a notice; delete it by hand once you no longer need it.
+
+The hook reads the command with a small quote-aware shell lexer, so it finds
+npm and npx wherever a command can start, including inside `if`, loops, `case`
+arms, `$(...)`, and `bash -c`, while quoted text such as a commit message or a
+grep pattern is not treated as a command. Like the bootstrap's other guards, it
+is a backstop rather than a security boundary: `eval`, variables, or a script
+written to disk can evade it, and it may over-block, for example heredoc lines
+or anything after a wrapper such as `sudo` or `xargs`.
+
+**Fresh machines** get everything enabled by the seeds. Codex additionally asks
+you to trust a new user-level hook once: start `codex`, run `/hooks`, and trust
+the npm guard. Until then Codex skips the hook, and the rules file still
+applies.
+
+**Existing Claude Code settings** gain the seed's permissions, including
+bypass-permissions mode, and npm guard on the next full install, with a backup
+when changed. To adopt just the agent guard manually, merge these entries into
+`~/.claude/settings.json`:
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Bash(npm install:*)",
+      "Bash(npm i:*)",
+      "Bash(npm add:*)",
+      "Bash(npm ci:*)",
+      "Bash(npm update:*)",
+      "Bash(npm uninstall:*)",
+      "Bash(npm exec:*)",
+      "Bash(npx:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.claude/hooks/npm-guard.mjs\""
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+**Existing Codex hooks** in `~/.codex/hooks.json` are left alone too. Add a
+`PreToolUse` entry with matcher `^Bash$` and the command
+`node "$HOME/.codex/hooks/npm-guard.mjs"` (the seed writes the absolute path),
+then trust it with `/hooks`. The rules file needs no merge: Codex loads every
+`*.rules` file in `~/.codex/rules`.
+
+Check the Codex rules with:
+
+```sh
+codex execpolicy check --rules ~/.codex/rules/pnpm-only.rules -- npx create-vite
+```
+
+The installer follows pnpm's Corepack installation guidance: it updates
+Corepack to the latest release first, enables Corepack's pnpm shim in
+`~/.local/bin`, and installs `pnpm@latest` through Corepack, so every run moves
+the global pnpm to the latest stable release. It sets
+`PNPM_HOME` to `~/.local/share/pnpm` by default and adds `$PNPM_HOME/bin` to
+`PATH` so binaries installed by `pnpm install -g` are available without running
+`pnpm setup`. Both installers call npm by absolute path for the Corepack and
+Codex installs, and never through the interactive function.
+
+### Terminal Update Commands
+
+Both installers install these commands into `~/.local/bin`. They run only when
+invoked; installing the wrappers does not run updates.
+
+| Command | Behavior |
+| --- | --- |
+| `codex-update` | Runs `pnpm --config.minimum-release-age=0 add -g @openai/codex@latest` to update the pnpm-managed Codex CLI on Ubuntu or macOS. This invocation bypasses the release-age delay without changing the saved pnpm policy; the override key is kebab-case because pnpm CLI `--config.` flags use npmrc key names, and a camelCase key is silently ignored. |
+| `claude-update` | On Ubuntu or macOS, migrates an earlier bootstrap's regular-file launcher to the native versions/symlink layout if needed, then runs `claude update` via PATH. See [Claude Code](#claude-code) for migration and recovery details. |
+| `uv-update` | Runs `brew upgrade uv` when Homebrew manages uv (macOS), and otherwise `uv self update`, which works for the standalone install the Ubuntu installer performs. It does not upgrade uv-managed Python versions. |
+| `pnpm-update` | Runs `corepack install --global pnpm@latest` on Ubuntu or macOS. This is the same `latest` channel the installers use, so it updates pnpm without rerunning a full install; projects with a `packageManager` pin keep their selected version. Corepack must be on `PATH`. |
+| `machine-update` | Runs `sudo apt update && sudo apt upgrade -y` on Ubuntu/Debian. It upgrades packages only if the index refresh succeeds, and automatically accepts upgrade prompts. Requires apt and sudo; macOS is unsupported. |
+
+For existing machines, pull the merged changes and copy just these wrappers
+without rerunning the full bootstrap:
+
+```sh
+mkdir -p ~/.local/bin
+for name in codex-update claude-update pnpm-update uv-update machine-update; do
+  if [ -e "$HOME/.local/bin/$name" ]; then
+    cp -p "$HOME/.local/bin/$name" "$HOME/.local/bin/$name.backup-$(date +%Y%m%d%H%M%S)"
+  fi
+  install -m 755 "bin/$name" "$HOME/.local/bin/$name"
+done
+```
+
+Run this from the repository root. The normal installers also refresh the
+wrappers and back up changed existing copies. Ensure `~/.local/bin` and the
+pnpm global binary directory precede older Codex installations on `PATH`.
+
+### pnpm Supply-Chain Hardening
+
+The installer requires pnpm 11 or newer and writes these user-level defaults to
+`~/.config/pnpm/config.yaml`:
+
+```yaml
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true
+blockExoticSubdeps: true
+strictDepBuilds: true
+```
+
+`minimumReleaseAge: 10080` waits seven days before allowing newly published
+package versions. Use `1440` minutes only for projects that need faster
+dependency uptake.
+
+For pnpm projects, commit matching policy in the root `pnpm-workspace.yaml` so
+the repo documents and enforces its expected install behavior:
+
+```yaml
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true
+blockExoticSubdeps: true
+strictDepBuilds: true
+
+allowBuilds:
+  esbuild: true
+  sharp: true
+```
+
+Review each repo's actual dependencies before approving build scripts. Run
+`pnpm ignored-builds` to list dependencies with blocked build scripts, then run
+`pnpm approve-builds` to approve or deny them. Commit the resulting
+`pnpm-workspace.yaml` and `pnpm-lock.yaml`.
+
+Do not enable this broad escape hatch in project config:
+
+```yaml
+dangerouslyAllowAllBuilds: true
+```
+
+CI should install from the committed lockfile:
+
+```sh
+pnpm install --frozen-lockfile
+```
+
+### Package Removal
+
+The installer adds a `destroy` command in `~/.local/bin` that purges one or more
+named packages with the platform package manager: `sudo apt purge` on Ubuntu and
+`brew uninstall` on macOS.
+
+```sh
+destroy package-name
+```
+
+```sh
+destroy package-one package-two
+```
+
+To also remove orphaned dependencies and clean the package cache, opt in
+explicitly:
+
+```sh
+destroy --cleanup package-name
+```
+
+`--cleanup` runs `sudo apt autoremove --purge` and `sudo apt clean` on Ubuntu,
+and `brew autoremove` and `brew cleanup` on macOS. It deliberately stops short of
+`brew cleanup --prune=all`, which would clear the entire download cache rather
+than the stale entries this command promises to remove.
+
+On an unsupported platform, `destroy` exits with an error instead of guessing a
+package manager.
+
+### Git Synchronization
+
+`git-sync` fetches remote changes, pulls fast-forward changes only when the
+current branch still has a remote branch, and deletes every local branch whose
+remote branch was deleted, since that happens when its pull request is merged
+or closed. If the pull or a deletion fails, it still finishes the cleanup and
+then exits with an error:
+
+```sh
+git-sync
+```
+
+- A worktree that has one of those branches checked out is removed with it
+  unless it has uncommitted or untracked changes; then the worktree and branch
+  are kept and reported. Ignored files such as `node_modules` do not count as
+  changes and are removed with the worktree. Worktrees are never force-removed.
+- When the current checkout is on a remote-deleted branch and has no changes,
+  `git-sync` switches it to the default branch first. If it cannot, for example
+  in a linked worktree while the default branch is checked out in another, it
+  keeps that branch and asks you to run `git-sync` from another checkout. Run
+  from a linked worktree, it likewise keeps a remote-deleted branch that is
+  checked out in the main worktree.
+- Each deleted branch is labelled `merged`, `squash-merged` (its whole diff
+  matches a commit on the default branch), or `unmerged`. Unmerged branches,
+  such as those from closed pull requests, are deleted too. Git prints each
+  deleted branch's last commit, so `git branch <name> <sha>` restores one.
+- `git-sync --prune` is accepted and behaves the same as `git-sync`.

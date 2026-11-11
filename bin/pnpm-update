@@ -1,0 +1,11 @@
+#!/bin/sh
+# Update the global pnpm default managed by Corepack.
+set -eu
+
+if ! command -v corepack >/dev/null 2>&1; then
+    echo 'pnpm-update: corepack is not installed or is not on PATH.' >&2
+    exit 1
+fi
+
+corepack install --global pnpm@latest
+echo 'Global pnpm updated successfully. Projects with a pinned version keep using that version.'

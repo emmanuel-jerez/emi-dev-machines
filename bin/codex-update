@@ -1,0 +1,2 @@
+#!/bin/sh
+exec pnpm --config.minimum-release-age=0 add -g @openai/codex@latest

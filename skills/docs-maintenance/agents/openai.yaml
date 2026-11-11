@@ -1,0 +1,4 @@
+interface:
+  display_name: "Docs Maintenance"
+  short_description: "Keep README and docs aligned with project changes."
+  default_prompt: "Review the current change and update README or docs when behavior, setup, commands, configuration, or workflows have changed."

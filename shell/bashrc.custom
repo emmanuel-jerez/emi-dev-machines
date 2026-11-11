@@ -1,0 +1,17 @@
+# custom commands
+# bash entrypoint for the emi-dev-machines shell commands. Shared commands
+# live in common.sh next to this file so bash and zsh cannot drift.
+#
+# The shared commands are called inside the guard so a missing common.sh cannot
+# break every new shell with an undefined function.
+emi_dev_machines_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "$emi_dev_machines_dir/common.sh" ]; then
+  . "$emi_dev_machines_dir/common.sh"
+  emi_dev_machines_load_nvm
+  emi_dev_machines_load_brew
+  emi_dev_machines_prepend_paths
+fi
+unset emi_dev_machines_dir
+
+export PS1="\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[33m\]\$(parse_git_branch)\[\033[00m\]\$ "
+# custom commands end

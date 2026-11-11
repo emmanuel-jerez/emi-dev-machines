@@ -1,0 +1,395 @@
+#!/usr/bin/env bash
+# Non-privileged validation. Safe to run on Ubuntu, on Alpine in CI, and on
+# macOS; it never installs anything or changes machine state.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+fail() {
+  printf 'check failed: %s\n' "$1" >&2
+  exit 1
+}
+
+shell_files=(
+  scripts/check.sh
+  scripts/install.sh
+  scripts/install-macos.sh
+  scripts/prerequisites.sh
+  scripts/prerequisites-macos.sh
+  scripts/lib/common.sh
+  shell/common.sh
+  shell/bashrc.custom
+  tests/test-install.sh
+  bin/destroy
+  bin/codex-update
+  bin/claude-update
+  bin/pnpm-update
+  bin/uv-update
+  bin/machine-update
+  bin/git-proceed
+)
+
+installer_files=(
+  scripts/install.sh
+  scripts/install-macos.sh
+  scripts/lib/common.sh
+)
+
+# Everything that gets installed onto a machine or sourced by a shell has to
+# stay portable across GNU, busybox, and BSD userland.
+#
+# Two files are exempt because they name the non-portable constructs rather
+# than depending on them: check.sh, which never runs on a bootstrapped machine,
+# and scripts/lib/common.sh, which implements and documents the portable
+# helpers and runs `sha256sum` only on its Linux checksum branch. common.sh gets
+# the positive assertions further down instead.
+portable_files=(
+  scripts/install.sh
+  scripts/install-macos.sh
+  scripts/prerequisites.sh
+  scripts/prerequisites-macos.sh
+  shell/common.sh
+  shell/bashrc.custom
+  shell/zshrc.custom
+  tests/test-install.sh
+  bin/destroy
+  bin/codex-update
+  bin/claude-update
+  bin/pnpm-update
+  bin/uv-update
+  bin/machine-update
+  bin/git-proceed
+)
+
+prerequisite_files=(
+  scripts/prerequisites.sh
+  scripts/prerequisites-macos.sh
+)
+
+required_paths=(
+  "AGENTS.md"
+  "CLAUDE.md"
+  ".github/pull_request_template.md"
+  ".agents/skills/emi-dev-machines/SKILL.md"
+  ".agents/skills/emi-dev-machines/rules/git.md"
+  ".agents/skills/emi-dev-machines/rules/security-env.md"
+  ".agents/skills/emi-dev-machines/rules/docs.md"
+  ".agents/skills/emi-dev-machines/rules/verification.md"
+  ".agents/skills/emi-dev-machines/workflows/agent-guidance-audit.md"
+  ".agents/skills/emi-dev-machines/workflows/durable-execution.md"
+  ".agents/skills/emi-dev-machines/workflows/mr-review-loop.md"
+  ".agents/skills/emi-dev-machines/workflows/system-mr-review.md"
+  "skills/find-docs/SKILL.md"
+  "claude/config/settings.json"
+  "codex/config/AGENTS.md"
+  "claude/hooks/git-guard.mjs"
+  "claude/hooks/git-guard.test.mjs"
+  "claude/hooks/README.md"
+  "hooks/npm-guard.mjs"
+  "hooks/npm-guard.test.mjs"
+  "codex/rules/pnpm-only.rules"
+  "skills/pnpm-only/SKILL.md"
+  "shell/common.sh"
+  "shell/bashrc.custom"
+  "shell/zshrc.custom"
+  "tests/test-install.sh"
+)
+
+for required_path in "${required_paths[@]}" "${shell_files[@]}"; do
+  [[ -f "$repo_root/$required_path" ]] || fail "missing $required_path"
+done
+
+[[ ! -e "$repo_root/cursor" ]] || fail "Cursor assets are no longer supported"
+[[ ! -e "$repo_root/codex/skills" ]] || fail "skills are shared; use skills/ instead of codex/skills"
+
+# The npm guard is the one hook the seed may enable machine-wide. Every other
+# guard stays a per-project opt-in.
+if grep -oE 'hooks/[[:alnum:]_.-]+' "$repo_root/claude/config/settings.json" |
+  grep -vqx 'hooks/npm-guard.mjs'; then
+  fail "the seeded Claude settings may enable only the npm guard machine-wide"
+fi
+grep -Fq 'hooks/npm-guard.mjs' "$repo_root/claude/config/settings.json" ||
+  fail "the seeded Claude settings must enable the npm guard"
+for managed_setting in '"autoMemoryEnabled": false' '"autoDreamEnabled": false' '"outputStyle": "Concise"' \
+  '"defaultMode": "bypassPermissions"' '"skipDangerousModePermissionPrompt": true'; do
+  grep -Fq "$managed_setting" "$repo_root/claude/config/settings.json" ||
+    fail "the seeded Claude settings must contain $managed_setting"
+done
+
+# A single leading slash anchors a path rule at the settings source, so a
+# user-scope deny rule only applies in every project when it is written as a
+# `//` filesystem path or a `~/` home path.
+if grep -E '"(Read|Edit|Write)\(' "$repo_root/claude/config/settings.json" |
+  grep -qvE '"(Read|Edit|Write)\((//|~/)'; then
+  fail "user-scope path rules must be anchored with // or ~/"
+fi
+
+for claude_skill_copy in "$repo_root"/claude/skills/*; do
+  [[ ! -e "$claude_skill_copy" ]] ||
+    fail "skills must stay client-neutral in skills/, not duplicated per client"
+done
+
+# Every MR/PR entrypoint must route to the shared description skill.
+for description_entrypoint in skills/github-pr/SKILL.md \
+  skills/git-proceed/SKILL.md codex/config/AGENTS.md; do
+  grep -Fq 'mr-pr-description' "$repo_root/$description_entrypoint" ||
+    fail "$description_entrypoint must reference mr-pr-description"
+done
+
+# The shared skill is the cross-machine default; this repo's template is its
+# copy, so their headings and ordered closing lines must stay in sync.
+shared_description_headings="$(awk '
+  /^```markdown$/ { in_template = 1; next }
+  in_template && /^```$/ { exit }
+  !in_template { next }
+  /^## / { print; before_merge = 0; after_merge = 0 }
+  /^Before merge:/ { before_merge = 1 }
+  /^After merge:/ && before_merge { after_merge = 1 }
+  END { exit !(before_merge && after_merge) }
+' "$repo_root/skills/mr-pr-description/SKILL.md")" ||
+  fail "the shared mr-pr-description template must have Before merge: followed by After merge: after the last heading"
+
+repo_description_headings="$(awk '
+  /^## / { print; before_merge = 0; after_merge = 0 }
+  /^Before merge:/ { before_merge = 1 }
+  /^After merge:/ && before_merge { after_merge = 1 }
+  END { exit !(before_merge && after_merge) }
+' "$repo_root/.github/pull_request_template.md")" ||
+  fail ".github/pull_request_template.md must have Before merge: followed by After merge: after the last heading"
+
+[[ "$repo_description_headings" == "$shared_description_headings" ]] ||
+  fail ".github/pull_request_template.md headings must match the shared mr-pr-description template"
+
+[[ "$(head -n 1 "$repo_root/CLAUDE.md")" == '@AGENTS.md' ]] ||
+  fail "CLAUDE.md must start with @AGENTS.md"
+[[ "$(head -n 1 "$repo_root/claude/config/CLAUDE.md")" == '@~/.codex/AGENTS.md' ]] ||
+  fail "claude/config/CLAUDE.md must start with @~/.codex/AGENTS.md"
+
+if grep -Fxq -e '# MR/PR titles and descriptions' -e '# Git repositories' \
+  -e '# Tools and data sources' "$repo_root/claude/config/CLAUDE.md"; then
+  fail "shared instruction sections belong in codex/config/AGENTS.md"
+fi
+
+for shell_file in "${shell_files[@]}"; do
+  bash -n "$repo_root/$shell_file"
+  case "$shell_file" in
+    bin/*) [[ -x "$repo_root/$shell_file" ]] || fail "$shell_file is not executable" ;;
+  esac
+done
+
+# zshrc.custom uses zsh-only syntax, so it needs the zsh parser rather than
+# bash -n. prerequisites-macos.sh is checked with zsh too because it is meant to
+# be pasted into a terminal on macOS, where zsh is the default login shell.
+# Skipped where zsh is unavailable, such as the Alpine CI image.
+if command -v zsh >/dev/null 2>&1; then
+  zsh -n "$repo_root/shell/zshrc.custom"
+  zsh -n "$repo_root/scripts/prerequisites-macos.sh"
+else
+  printf 'skipping zsh syntax checks: zsh is not installed\n'
+fi
+
+if grep -Eq '(^|[^[:alnum:]_])(npm|npx)([^[:alnum:]_]|$)' "$repo_root/skills/find-docs/SKILL.md"; then
+  fail "the bundled find-docs skill must use pnpm"
+fi
+
+for portable_file in "${portable_files[@]}"; do
+  if grep -nE '(^|[^[:alnum:]_-])stat[[:blank:]]+-c' "$repo_root/$portable_file"; then
+    fail "$portable_file reads modes with a GNU-only stat flag; use the file_mode helper"
+  fi
+  if grep -nE '(^|[^[:alnum:]_-])sed[[:blank:]]+-i' "$repo_root/$portable_file"; then
+    fail "$portable_file edits in place with a BSD-incompatible flag; rewrite through a temp file"
+  fi
+done
+
+for prerequisite_file in "${prerequisite_files[@]}" "${installer_files[@]}"; do
+  if grep -Eq 'curl[^[:cntrl:]]*\|[^[:cntrl:]]*(bash|sh)' "$repo_root/$prerequisite_file"; then
+    fail "downloaded content must not be piped into a shell in $prerequisite_file"
+  fi
+done
+
+for installer_file in "${installer_files[@]}"; do
+  if grep -Fq 'danger-full-access' "$repo_root/$installer_file"; then
+    fail "new Codex configs must use least-privilege defaults"
+  fi
+  if grep -Fq 'git config --global --unset' "$repo_root/$installer_file"; then
+    fail "the installer must not silently change the user's Git identity"
+  fi
+done
+
+for shell_file in shell/common.sh shell/bashrc.custom shell/zshrc.custom; do
+  if grep -Eq 'git worktree remove (--force|-f)' "$repo_root/$shell_file"; then
+    fail "git-sync must not force-remove worktrees"
+  fi
+done
+
+if grep -Eq 'apt (upgrade|full-upgrade)' "$repo_root/scripts/install.sh"; then
+  fail "the installer must not perform a full system upgrade"
+fi
+
+# The macOS installer must not take over machine-wide software update policy.
+if grep -Eq 'defaults write /Library|softwareupdate' "$repo_root/scripts/install-macos.sh"; then
+  fail "the macOS installer must leave Software Update settings to the user"
+fi
+
+# Homebrew publishes no pinned, signed artifact that stays valid (brew updates
+# itself on first use), so the macOS installer runs Homebrew's official
+# installer. It must detect an existing Homebrew before installing, and run the
+# installer non-interactively from a file -- the generic curl|shell guard above
+# forbids piping the download into a shell.
+grep -Fq 'command -v brew' "$repo_root/scripts/install-macos.sh" ||
+  fail "the macOS installer must detect an existing Homebrew before installing"
+grep -Fq 'NONINTERACTIVE=1' "$repo_root/scripts/install-macos.sh" ||
+  fail "the macOS installer must run Homebrew's installer non-interactively"
+grep -Fq 'xcode-select -p' "$repo_root/scripts/install-macos.sh" ||
+  fail "the macOS installer must verify the Xcode Command Line Tools"
+
+# The Ubuntu installer runs uv's installer only from a downloaded file whose
+# checked-in checksum matched, and keeps it away from rc files, which the
+# managed shell block owns.
+grep -Eq '^UV_INSTALLER_SHA256="[0-9a-f]{64}"$' "$repo_root/scripts/install.sh" ||
+  fail "scripts/install.sh must pin uv's installer by SHA-256"
+grep -Fq 'UV_NO_MODIFY_PATH=1' "$repo_root/scripts/install.sh" ||
+  fail "uv's installer must not modify shell rc files"
+
+# Both installers track pnpm's latest stable release, the same channel as
+# pnpm-update, so re-running an installer never moves a machine back to an
+# older pnpm major.
+for installer_file in scripts/install.sh scripts/install-macos.sh; do
+  grep -Eq 'install -g pnpm@latest$' "$repo_root/$installer_file" ||
+    fail "$installer_file must install pnpm@latest through Corepack"
+  if grep -Eq 'pnpm@(latest-)?[0-9]' "$repo_root/$installer_file"; then
+    fail "$installer_file must not pin a pnpm major"
+  fi
+done
+
+# The imported engineering skills drop references to skills this bootstrap does
+# not ship and every step that stops for the user, as the README's Imported
+# Engineering Skills section describes. The pattern list is best-effort: it
+# catches known wordings, not every paraphrase.
+imported_skills=(code-review codebase-design diagnosing-bugs
+  improve-codebase-architecture prototype research tdd)
+removed_concept_patterns='grill|domain-modeling|setup-matt-pocock|ask the user|which of these|once the user picks|want me to|offer an adr|open it for the user|open it for them'
+for imported_skill in "${imported_skills[@]}"; do
+  if grep -rniE "$removed_concept_patterns" "$repo_root/skills/$imported_skill"; then
+    fail "imported skill $imported_skill still names a removed skill or user step"
+  fi
+done
+
+for review_workflow in "$repo_root/.agents/skills/emi-dev-machines/workflows/mr-review-loop.md" "$repo_root/.agents/skills/emi-dev-machines/workflows/system-mr-review.md"; do
+  grep -Fqi 'read-only' "$review_workflow" || fail "reviewers must remain read-only"
+  grep -Fq 'Do not create, update, or remove worktrees' "$review_workflow" ||
+    fail "reviewers must not manage worktrees"
+  grep -Fqi 'do not checkout, reset, or edit files' "$review_workflow" ||
+    fail "reviewers must not change the checkout"
+done
+
+review_iterator="$repo_root/.agents/skills/emi-dev-machines/workflows/mr-review-loop.md"
+grep -Fq 'fresh independent reviewer' "$review_iterator" ||
+  fail "missing fresh-reviewer iterator contract"
+grep -Fq 'at most 5 review iterations per design' "$review_iterator" ||
+  fail "missing bounded review-iteration limit"
+grep -Fq 'at most 3 redesigns per round' "$review_iterator" ||
+  fail "missing bounded redesign limit"
+grep -Fq 'at most 3 narrowings' "$review_iterator" ||
+  fail "missing bounded narrowing limit"
+grep -Fq 'would undo an earlier fix' "$review_iterator" ||
+  fail "missing flip-flop rule for unclear requirements"
+grep -Fq '## Staleness cleanup' "$review_iterator" ||
+  fail "missing end-of-loop staleness cleanup"
+grep -Fq 'Only issues are actionable' "$review_iterator" ||
+  fail "missing issue threshold for the review loop"
+grep -Fq 'ACTIONABLE_FEEDBACK' "$review_iterator" ||
+  fail "missing actionable-review verdict"
+grep -Fq 'NO_ACTIONABLE_FEEDBACK' "$review_iterator" ||
+  fail "missing clean-review verdict"
+
+# The one place allowed to spell platform-specific stat flags must still cover
+# both userlands, since the installer tests read file modes on all of them.
+grep -Fq "stat -f '%Lp'" "$repo_root/scripts/lib/common.sh" ||
+  fail "file_mode is missing the BSD branch"
+grep -Fq "stat -c '%a'" "$repo_root/scripts/lib/common.sh" ||
+  fail "file_mode is missing the GNU and busybox branch"
+
+grep -Fq 'approval_policy = "on-request"' "$repo_root/scripts/lib/common.sh" ||
+  fail "missing Codex approval default"
+grep -Fq 'sandbox_mode = "workspace-write"' "$repo_root/scripts/lib/common.sh" ||
+  fail "missing Codex sandbox default"
+grep -Fq 'expected_fingerprint=' "$repo_root/scripts/install.sh" ||
+  fail "missing NodeSource signing-key verification"
+grep -Fq 'NVM_COMMIT=' "$repo_root/scripts/install-macos.sh" ||
+  fail "missing pinned nvm commit for the macOS Node toolchain"
+
+# This project is hosted on GitHub only. GitLab assets, the GitLab-hosted
+# read-only CLIs, and their skills were removed and must not come back.
+for removed_asset in .gitlab-ci.yml .gitlab .gitlab-mr.toml skills/gitlab-mr \
+  bin/gitlab-ssh-key-rotate skills/vercel-read-only skills/shopify-read-only \
+  skills/neon-read-only; do
+  [[ ! -e "$repo_root/$removed_asset" ]] ||
+    fail "$removed_asset was removed with GitLab and must not come back"
+done
+if grep -Eq 'READ_ONLY_(REPO|COMMIT)=|install_read_only_cli|install_gitlab_mr_config|install_github_pr_config' \
+  "$repo_root/scripts/lib/common.sh" "$repo_root/scripts/install.sh" "$repo_root/scripts/install-macos.sh"; then
+  fail "the read-only CLIs and the gitlab-mr and github-pr configs were removed"
+fi
+
+# The BWS workflow lives in the bws-agent project. It is either not pinned yet
+# (both values empty, local checkout) or pinned to a repository and a full
+# commit.
+grep -Eq '^BWS_AGENT_COMMIT="([0-9a-f]{40})?"$' "$repo_root/scripts/lib/common.sh" ||
+  fail "bws-agent must be unpinned or pinned to a full commit"
+bws_agent_repo="$(sed -n 's/^BWS_AGENT_REPO="\(.*\)"$/\1/p' "$repo_root/scripts/lib/common.sh")"
+bws_agent_commit="$(sed -n 's/^BWS_AGENT_COMMIT="\(.*\)"$/\1/p' "$repo_root/scripts/lib/common.sh")"
+if [[ -n "$bws_agent_repo" && -z "$bws_agent_commit" ]] ||
+  [[ -z "$bws_agent_repo" && -n "$bws_agent_commit" ]]; then
+  fail "set BWS_AGENT_REPO and BWS_AGENT_COMMIT together"
+fi
+for moved_asset in bin/bws-secret-run bin/project-devctl claude/hooks/bws-guard.mjs \
+  skills/bws-env tests/bws-secret-run.test.mjs; do
+  [[ ! -e "$repo_root/$moved_asset" ]] ||
+    fail "$moved_asset belongs in the bws-agent project, not this bootstrap"
+done
+for prerequisite_file in "${prerequisite_files[@]}"; do
+  if grep -Eq 'BWS_VERSION=|install_bws|seed_bws_env' "$repo_root/$prerequisite_file"; then
+    fail "$prerequisite_file must leave the bws CLI and env file to bws-agent"
+  fi
+done
+
+"$repo_root/scripts/install.sh" --check
+"$repo_root/scripts/install-macos.sh" --check
+"$repo_root/tests/test-install.sh"
+
+if command -v node >/dev/null 2>&1; then
+  node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' \
+    "$repo_root/claude/config/settings.json" ||
+    fail "the seeded Claude settings must be valid JSON"
+  node --test "$repo_root"/claude/hooks/*.test.mjs "$repo_root"/hooks/*.test.mjs
+else
+  printf 'skipping Node.js hook tests: node is not installed\n'
+fi
+
+# Codex refuses to load a rules file whose match examples fail, so loading it
+# is itself a test. Skipped where the Codex CLI is not installed, such as CI.
+if command -v codex >/dev/null 2>&1; then
+  codex_rules="$repo_root/codex/rules/pnpm-only.rules"
+  for forbidden in "npm install" "npm ci" "npx create-vite"; do
+    # shellcheck disable=SC2086 # split the sample into command tokens
+    codex execpolicy check --rules "$codex_rules" -- $forbidden |
+      grep -Fq '"decision":"forbidden"' ||
+      fail "Codex rules must forbid $forbidden"
+  done
+  if codex execpolicy check --rules "$codex_rules" -- npm run build |
+    grep -Fq '"decision"'; then
+    fail "Codex rules must allow npm run build"
+  fi
+else
+  printf 'skipping Codex rules check: codex is not installed\n'
+fi
+
+if git -C "$repo_root" grep -nE '[[:blank:]]+$'; then
+  fail "tracked files contain trailing whitespace"
+fi
+
+git -C "$repo_root" diff --check
+git -C "$repo_root" diff --check --cached
+
+printf 'emi-dev-machines checks passed.\n'

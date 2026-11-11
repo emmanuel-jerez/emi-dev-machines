@@ -1,0 +1,34 @@
+# Security and environment rules
+
+- Do not read or print BWS environment files, secret values, or access tokens.
+  Agents run BWS-backed commands only through `bws-secret-run`, as the
+  `bws-env` skill describes, and never call `bws run` or `bws secret`
+  directly.
+- The BWS workflow code lives in the bws-agent project: the `bws` CLI install,
+  `bws-secret-run`, the bws guard hook, and the `bws-env` skill. Change them there. This repository only references
+  bws-agent through `install_bws_agent` and must not carry copies.
+- gh-agent, the GitHub CLI agents use, is also a separate project. A new machine
+  installs it by hand, from a zip, before it can clone this repository, and
+  this repository neither installs nor updates it. The README and the
+  `github-pr` skill document how it is used; change gh-agent itself in its own
+  project, and never add a `gh` login or a GitHub token file here.
+- Do not pipe downloaded content into `sh`, `bash`, `sudo`, or another
+  interpreter. Download version-pinned artifacts to a temporary location and
+  verify a checked-in checksum or signature before installing them.
+- Treat package repositories and signing keys as security boundaries: document
+  the source, scope it to the needed package, and verify the expected key before
+  adding it. On macOS that includes verifying a downloaded binary's Apple code
+  signature and expected Developer Team ID, not only its checksum.
+- A third-party tool whose only supported install path pipes a script into a
+  shell stays a documented manual prerequisite. Homebrew is the reference case:
+  verify it is present and stop with instructions rather than installing it.
+- Prefer an unprivileged install location. macOS puts the managed wrappers,
+  and through bws-agent `bws`, in `~/.local/bin`, so the macOS path needs no `sudo` at all; do not
+  add privileged steps it does not need.
+- Existing user configuration is user-owned. Back it up before replacing it, or
+  preserve it and document the manual migration path.
+- Commands that delete packages, branches, worktrees, or caches must make the
+  destructive scope explicit and never fall back to force deletion. A branch
+  may be force-deleted only when that is the command's documented scope, as
+  `git-sync` does for branches whose remote branch is gone. Worktrees are never
+  force-removed.

@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+if ! command -v apt >/dev/null 2>&1; then
+    echo 'machine-update requires apt (Ubuntu/Debian); macOS is not supported.' >&2
+    exit 1
+fi
+
+sudo apt update && sudo apt upgrade -y

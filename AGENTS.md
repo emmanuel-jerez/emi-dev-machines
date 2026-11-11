@@ -1,0 +1,97 @@
+# AGENTS.md — emi-dev-machines entrypoint
+
+This is the primary agent guidance for this repository and applies to every
+agent. Claude Code loads it through the `@AGENTS.md` import in `CLAUDE.md`,
+which adds only Claude-specific workflow notes.
+
+## Required Context
+
+1. Apply the repository-local skill at
+   `.agents/skills/emi-dev-machines/SKILL.md`.
+2. Read only the task-relevant rule files named by that skill.
+3. Treat `README.md` as the user-facing contract for bootstrap behavior.
+
+## Safety Defaults
+
+- This repository manages fresh-machine and user-global configuration. Do not
+  run any installer or prerequisites script as a verification shortcut
+  (`scripts/install.sh`, `scripts/install-macos.sh`, `scripts/prerequisites.sh`,
+  `scripts/prerequisites-macos.sh`); they can change packages, system
+  configuration, credentials, and the caller's home directory.
+- Never read, print, commit, or pass `BWS_ACCESS_TOKEN` as a command argument,
+  and never read, print, or commit secret values or BWS environment files. Use
+  the documented BWS environment workflow and only trusted, bounded child
+  commands.
+- Do not pipe downloaded content into a shell, especially a privileged shell.
+  Remote artifacts need an intentional source, version, and integrity check.
+  The one allowed exception is Homebrew on macOS: it self-updates on first use,
+  so no artifact can be pinned or checksummed, and its official installer is the
+  only supported path. Download that installer to a file and run it
+  non-interactively -- never pipe it -- and gate the step on Homebrew's absence.
+- Preserve user-owned configuration. Installer migrations must back up or leave
+  existing files alone unless the user explicitly requests replacement.
+- Do not reintroduce Cursor assets. Cursor is not supported by this bootstrap.
+- Keep skills in `skills/` client-neutral and installed to every supported
+  client. Only genuinely client-specific assets, such as Claude Code hooks and
+  settings, belong in a client directory.
+- The imported engineering skills listed in the README stay as upstream wrote
+  them, even where they use client-specific wording, apart from the edits the
+  README names. Where one covers the same task as a bootstrap skill or rule,
+  the imported skill wins; do not edit it to match.
+- Do not enable agent hooks in user-global configuration. Ship them disabled and
+  document the per-project opt-in. The one exception is `hooks/npm-guard.mjs`,
+  which the Claude Code settings seed and the Codex hooks seed enable because it
+  only refuses agent npm and npx package commands. Keep pnpm enforcement scoped
+  to agents and interactive shells; never put an npm blocker on `PATH`, where it
+  breaks programs that run npm themselves.
+- This bootstrap supports Ubuntu and macOS. Keep platform-neutral installer
+  logic in `scripts/lib/common.sh` and put only genuinely platform-specific work
+  in the platform entrypoint. Do not duplicate shared behavior per platform.
+- Installed and sourced code must stay portable across GNU, busybox, and BSD
+  userland. `stat -c`, `sed -i`, and `sha256sum` are not portable; use the
+  `file_mode` helper, rewrite through a temporary file, and use the platform's
+  checksum tool.
+- Do not add a macOS step that takes over machine-wide Apple settings such as
+  Software Update policy. Verify and document those instead.
+- Never commit directly on `main`, push to `origin/main`, force-push, or bypass
+  Git hooks.
+- Keep the user-global instruction seeds split by audience.
+  `codex/config/AGENTS.md` holds instructions every agent shares; Claude Code
+  imports it. `claude/config/CLAUDE.md` holds only Claude Code workflows, such as
+  second-opinion reviews and monitoring updates.
+
+## Repository Layout For Agents
+
+- `skills/` - client-neutral skills installed to both `~/.codex/skills` and
+  `~/.claude/skills`.
+- `hooks/` - client-neutral `PreToolUse` guards for Claude Code and Codex. The
+  npm guard is the one hook the config seeds enable.
+- `claude/hooks/` - Claude Code `PreToolUse` guards, installed but not enabled.
+- The Bitwarden Secrets Manager workflow is not in this repository. The
+  bws-agent project owns it, and `install_bws_agent` in `scripts/lib/common.sh`
+  runs that project's installer.
+- gh-agent, the GitHub CLI agents use, is a separate project too. A new machine
+  installs bws-agent and gh-agent from zips before it clones this repository;
+  the README's install section owns that order.
+- `claude/config/settings.json` - seed for `~/.claude/settings.json`, installed
+  when missing and merged on every full install. Managed values win, user-only
+  keys remain, and changed files are backed up before writing with mode 600.
+- `codex/config/AGENTS.md` - seed for `~/.codex/AGENTS.md`, the global
+  instructions shared by Codex and Claude Code.
+- `claude/config/CLAUDE.md` - seed for `~/.claude/CLAUDE.md`, which imports
+  `~/.codex/AGENTS.md` and adds the Claude-only workflows.
+- Both instruction seeds are installed on a fresh machine and refreshed on every
+  full installer run. A differing file is backed up next to it as
+  `<name>.backup-<timestamp>` before replacement; identical files and symlinks
+  are left alone.
+- `codex/rules/` - Codex execpolicy rules installed to `~/.codex/rules`.
+- `.agents/skills/emi-dev-machines/` - repository-local rules and workflows.
+- `scripts/lib/common.sh` - platform-neutral installer functions shared by
+  `scripts/install.sh` (Ubuntu) and `scripts/install-macos.sh` (macOS).
+- `shell/common.sh` - shell commands shared by `shell/bashrc.custom` and
+  `shell/zshrc.custom`.
+
+## Verification
+
+Run `./scripts/check.sh` for repository changes. Update the README whenever
+installation behavior, safety defaults, or managed commands change.
