@@ -535,24 +535,35 @@ configure_git_rebase() {
   fi
 }
 
-# Each platform's install_node_runtime makes a default Node, puts its bin first
-# on PATH, and records that directory in node_bin_dir: nvm's on macOS, fnm's on
-# Ubuntu. Both are user-owned, so the Codex install needs no sudo.
-install_node_tooling() {
-  : "${node_bin_dir:?install_node_runtime must set node_bin_dir first}"
-  local npm_bin="$node_bin_dir/npm"
-
+# Put pnpm's home and global bin directory on PATH behind ~/.local/bin, in the
+# managed shell block's order, so the standalone pnpm, and the commands it
+# installs globally, are found by the steps that follow.
+prepare_pnpm_path() {
   export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
   mkdir -p "$HOME/.local/bin" "$PNPM_HOME/bin"
   prepend_path "$PNPM_HOME"
   prepend_path "$PNPM_HOME/bin"
   prepend_path "$HOME/.local/bin"
+}
 
-  # Call npm by absolute path so the install uses the default Node, whatever
-  # else is on PATH.
-  if ! command -v codex >/dev/null 2>&1; then
-    "$npm_bin" install --global --ignore-scripts @openai/codex@latest
+# Install Codex with pnpm, running the same command as codex-update, so it
+# lives in pnpm's global bin directory outside every Node version: switching
+# or uninstalling a Node leaves it in place, and codex-update moves this copy
+# forward. Its launcher runs whichever `node` is on PATH. Only a codex already
+# in pnpm's global bin skips the install; a codex elsewhere on PATH, such as one
+# npm put inside a Node version, would vanish with that Node. pnpm runs from /
+# so no project's packageManager field or settings apply. The release-age
+# override bypasses the saved delay for this one install, which would otherwise
+# refuse a Codex release under a week old. Codex ships no install scripts, so
+# strictDepBuilds lets it through without an approval.
+install_codex() {
+  local global_bin
+
+  global_bin="$(cd / && pnpm bin -g)" || return 1
+  if [[ -f "$global_bin/codex" && -x "$global_bin/codex" ]]; then
+    return 0
   fi
+  (cd / && pnpm --config.minimum-release-age=0 add -g @openai/codex@latest)
 }
 
 # Earlier releases installed an npm wrapper into ~/.local/bin. Being first on

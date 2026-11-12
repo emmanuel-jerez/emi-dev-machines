@@ -104,7 +104,7 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
       install_codex_instructions_link install_claude_instructions \
       install_system_packages install_go install_uv install_python_runtime install_pnpm configure_pnpm_security configure_git_rebase \
       install_homebrew install_homebrew_packages install_fnm install_nvm install_node_runtime \
-      install_node_tooling install_agent_skills install_claude_hooks \
+      prepare_pnpm_path install_codex install_agent_skills install_claude_hooks \
       install_codex_hooks install_codex_rules install_local_bin_commands \
       install_shell_integration install_claude_system_link; do
       eval "$step() { printf '%s\n' '$step' >> \"\$installer_trace\"; }"
@@ -146,8 +146,9 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
     elif grep -Fxq install_go "$installer_trace"; then
       fail 'macOS must install Go with Homebrew, not the go.dev archive'
     fi
-    # Each platform installs its Node manager, then the default Node, then the
-    # shared tooling, all before pnpm is installed and configured.
+    # Each platform installs its Node manager and the default Node, then puts
+    # pnpm on PATH, installs and configures it, and only then installs Codex
+    # with it, so the hardening defaults apply to that install.
     if [[ "$installer" == "$repo_root/scripts/install.sh" ]]; then
       node_manager=install_fnm
       grep -Fxq install_nvm "$installer_trace" && fail 'Ubuntu must not install nvm'
@@ -155,9 +156,9 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
       node_manager=install_nvm
       grep -Fxq install_fnm "$installer_trace" && fail 'macOS must not install fnm'
     fi
-    [[ "$(grep -Fx -A 4 "$node_manager" "$installer_trace" | tr '\n' ' ')" == \
-      "$node_manager install_node_runtime install_node_tooling install_pnpm configure_pnpm_security " ]] ||
-      fail "$(basename "$installer") must install $node_manager, Node, and its tooling before pnpm"
+    [[ "$(grep -Fx -A 5 "$node_manager" "$installer_trace" | tr '\n' ' ')" == \
+      "$node_manager install_node_runtime prepare_pnpm_path install_pnpm configure_pnpm_security install_codex " ]] ||
+      fail "$(basename "$installer") must install $node_manager and Node, then pnpm, then Codex with pnpm"
     if [[ "$installer" == "$repo_root/scripts/install.sh" ]]; then
       [[ "$(awk '/^install_claude_cli$/ { getline; print; exit }' "$installer_trace")" == install_claude_system_link ]] ||
         fail 'Ubuntu must publish the system link immediately after installing Claude CLI'
@@ -478,29 +479,70 @@ EOF
   if (set -e; install_node_runtime) 2>/dev/null; then fail "accepted a failed fnm Node install"; fi
 )
 
-# The shared tooling step installs Codex with the default Node's own npm, never
-# with sudo. pnpm is installed separately, as a standalone executable.
+# pnpm's home and global bin directory go on PATH behind ~/.local/bin, the
+# order the managed shell block uses, so the pnpm steps that follow find the
+# standalone pnpm. This needs no Node.
 (
-  export HOME="$temp_root/node-tooling-home"
-  export NODE_TOOLING_LOG="$temp_root/node-tooling.log"
-  node_bin_dir="$temp_root/node-tooling-bin"
-  mkdir -p "$HOME" "$node_bin_dir"
+  export HOME="$temp_root/pnpm-path-home"
+  unset PNPM_HOME node_bin_dir
+  mkdir -p "$HOME"
+  prepare_pnpm_path
+  [[ "$PNPM_HOME" == "$HOME/.local/share/pnpm" ]] || fail "PNPM_HOME defaulted to $PNPM_HOME"
+  [[ -d "$PNPM_HOME/bin" && -d "$HOME/.local/bin" ]] || fail "prepare_pnpm_path did not create its directories"
+  [[ "$PATH" == "$HOME/.local/bin:$PNPM_HOME/bin:$PNPM_HOME:"* ]] ||
+    fail "~/.local/bin, then pnpm's bin, then PNPM_HOME must lead PATH"
+)
+
+# Codex is installed with pnpm exactly as codex-update installs it, from / so no
+# project applies, and never with npm or sudo. Only a codex in pnpm's global bin
+# skips the install; a codex elsewhere on PATH, such as one npm put inside a
+# Node version, does not count.
+(
+  export HOME="$temp_root/codex-install-home"
+  export CODEX_INSTALL_LOG="$temp_root/codex-install.log"
+  export CODEX_GLOBAL_BIN="$temp_root/codex-install-global-bin"
+  stub_dir="$temp_root/codex-install-stubs"
+  other_bin="$temp_root/codex-install-other-bin"
+  mkdir -p "$HOME" "$stub_dir" "$CODEX_GLOBAL_BIN" "$other_bin"
+  cat > "$stub_dir/pnpm" <<'EOF'
+#!/usr/bin/env bash
+if [[ "$*" == "bin -g" ]]; then
+  [[ -z "${PNPM_BIN_FAIL:-}" ]] || exit 1
+  printf '%s\n' "$CODEX_GLOBAL_BIN"
+  exit 0
+fi
+printf '%s pnpm %s\n' "$PWD" "$*" >> "$CODEX_INSTALL_LOG"
+[[ -z "${PNPM_ADD_FAIL:-}" ]]
+EOF
   for tool in npm sudo; do
-    printf '#!/usr/bin/env bash\nprintf "%%s %%s\\n" %s "$*" >> "$NODE_TOOLING_LOG"\n' "$tool" > "$node_bin_dir/$tool"
-    chmod 755 "$node_bin_dir/$tool"
+    printf '#!/usr/bin/env bash\nprintf "%%s %%s\\n" %s "$*" >> "$CODEX_INSTALL_LOG"\n' "$tool" > "$stub_dir/$tool"
   done
-  command() {
-    if [[ "${1:-}" == -v && "${2:-}" == codex ]]; then return 1; fi
-    builtin command "$@"
-  }
-  : > "$NODE_TOOLING_LOG"
-  install_node_tooling
-  assert_line 'npm install --global --ignore-scripts @openai/codex@latest' "$NODE_TOOLING_LOG"
-  [[ "$(wc -l < "$NODE_TOOLING_LOG")" -eq 1 ]] || fail "install_node_tooling ran more than the Codex install"
-  if grep -q '^sudo ' "$NODE_TOOLING_LOG"; then fail "install_node_tooling used sudo"; fi
-  [[ "${PATH%%:*}" == "$HOME/.local/bin" ]] || fail "~/.local/bin is not first on PATH after tooling"
-  unset node_bin_dir
-  if (install_node_tooling) 2>/dev/null; then fail "ran tooling without a default Node"; fi
+  printf '#!/bin/sh\nexit 0\n' > "$other_bin/codex"
+  chmod 755 "$stub_dir"/* "$other_bin/codex"
+  PATH="$stub_dir:$other_bin:$PATH"
+
+  : > "$CODEX_INSTALL_LOG"
+  install_codex || fail "install_codex failed"
+  assert_line '/ pnpm --config.minimum-release-age=0 add -g @openai/codex@latest' "$CODEX_INSTALL_LOG"
+  [[ "$(wc -l < "$CODEX_INSTALL_LOG")" -eq 1 ]] || fail "install_codex ran more than the pnpm install"
+  [[ "$(sed -n 2p "$repo_root/bin/codex-update")" == \
+    'exec pnpm --config.minimum-release-age=0 add -g @openai/codex@latest' ]] ||
+    fail "install_codex must run the same pnpm command as codex-update"
+
+  # A non-executable codex in pnpm's global bin is not an installed Codex.
+  printf 'not a program\n' > "$CODEX_GLOBAL_BIN/codex"
+  : > "$CODEX_INSTALL_LOG"
+  install_codex || fail "install_codex failed over a non-executable codex"
+  [[ "$(wc -l < "$CODEX_INSTALL_LOG")" -eq 1 ]] || fail "skipped Codex over a non-executable codex"
+
+  chmod 755 "$CODEX_GLOBAL_BIN/codex"
+  : > "$CODEX_INSTALL_LOG"
+  install_codex || fail "install_codex failed with Codex already installed"
+  [[ ! -s "$CODEX_INSTALL_LOG" ]] || fail "reinstalled a Codex pnpm already has"
+
+  rm "$CODEX_GLOBAL_BIN/codex"
+  if PNPM_ADD_FAIL=1 install_codex 2>/dev/null; then fail "accepted a failed Codex install"; fi
+  if PNPM_BIN_FAIL=1 install_codex 2>/dev/null; then fail "ignored a failed pnpm global bin lookup"; fi
 )
 
 # Exercise the Ubuntu uv installer with bounded download and checksum stubs.

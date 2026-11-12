@@ -158,7 +158,6 @@ install_node_runtime() {
   nvm alias default "$NODE_MAJOR"
   nvm use default
   : "${NVM_BIN:?nvm did not report an active Node bin directory}"
-  node_bin_dir="$NVM_BIN"
 }
 
 install_shell_integration() {
@@ -214,9 +213,10 @@ main() {
   install_python_runtime
   install_nvm
   install_node_runtime
-  install_node_tooling
+  prepare_pnpm_path
   install_pnpm
   configure_pnpm_security
+  install_codex
   configure_git_rebase
   install_claude_cli
 
