@@ -401,9 +401,10 @@ main() {
   install_python_runtime
   install_fnm
   install_node_runtime
-  install_node_tooling
+  prepare_pnpm_path
   install_pnpm
   configure_pnpm_security
+  install_codex
   configure_git_rebase
   install_claude_cli
   install_claude_system_link

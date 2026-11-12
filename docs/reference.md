@@ -450,15 +450,15 @@ Both installers:
   pinned release archive checked against a SHA-256 pin, and remove the Corepack
   pnpm shims earlier releases put in `~/.local/bin`; see
   [Standalone pnpm](#standalone-pnpm);
-- disable npm lifecycle scripts for the bootstrap's Codex install, which uses
-  the default Node's own npm and never `sudo`;
 - configure user-level pnpm supply-chain hardening defaults that delay newly
   published dependency versions, block exotic transitive dependency sources,
   and fail on unapproved dependency build scripts;
 - set `git config --global pull.rebase true` so `git pull` rebases local
   commits instead of creating a merge commit; a `pull.rebase` value already in
   the global Git config is left alone with a notice;
-- install the OpenAI Codex CLI (`codex`);
+- install the OpenAI Codex CLI (`codex`) with pnpm, under those hardening
+  defaults, unless pnpm's global bin directory already has it; it never uses
+  npm or `sudo` (see [Codex CLI](#codex-cli));
 - install the native Claude Code CLI (`claude`) if absent, using the pinned
   release and integrity checks described below;
 - install the latest stable Go, and update it on every run (see [Go](#go)),
@@ -611,7 +611,8 @@ The macOS installer also:
 
 Reload the shell after installation so the managed `PATH` order, `git-sync`,
 and the other shell commands load. On Ubuntu, `claude` already runs before the
-reload, while `node`, `npm`, and `codex` come from fnm and need it. The agent
+reload, while `node` and `npm` come from fnm and need it, and so does `codex`,
+which comes from pnpm's global bin directory and runs `node`. The agent
 npm guard hook runs `node` too, so reload before relying on it. Reload on
 Ubuntu:
 
@@ -765,9 +766,10 @@ fnm use 24
 An existing fnm, wherever it is installed, is never replaced, and an existing
 `default` alias is never changed, so re-running the installer does not move a
 machine to a newer LTS. To move it, run `fnm install --lts`, point `default` at
-the new version with `fnm default`, then open a new shell. Codex lives inside
-the Node it was installed into, so if `codex` is no longer found there, re-run
-the installer, which installs Codex only when none is on `PATH`.
+the new version with `fnm default`, then open a new shell. Codex is installed
+with pnpm, outside every Node version, so switching or uninstalling a Node
+leaves it in place; it runs with whichever `node` is active (see
+[Codex CLI](#codex-cli)).
 
 Trade-offs against the NodeSource package earlier releases installed:
 
@@ -783,16 +785,14 @@ Trade-offs against the NodeSource package earlier releases installed:
 
 A machine set up by an earlier release keeps its NodeSource `nodejs` package,
 its apt source, and the Codex package installed with `sudo npm`; the installer
-no longer manages them and does not remove them. fnm's Node wins
-in new shells, but the old `codex` is still on `PATH`, so the installer does not
-install Codex into fnm's Node. To remove the old copies, then let the installer
-reinstall Codex:
+no longer manages them and does not remove them. fnm's Node wins in new shells,
+and the installer adds its own Codex with pnpm, which comes ahead of the old
+one on `PATH`. To remove the old copies:
 
 ```sh
 sudo npm uninstall --global @openai/codex
 sudo apt remove nodejs
 sudo rm /etc/apt/sources.list.d/nodesource.sources /usr/share/keyrings/nodesource.gpg
-./scripts/install.sh
 ```
 
 ### macOS Node Versions
@@ -959,8 +959,38 @@ installer, Homebrew, or another source. Update a standalone uv with
 
 ### Codex CLI
 
-The installer installs the `codex` command, but authentication is interactive
-and remains a manual step:
+Both installers install the `codex` command with pnpm, into pnpm's global bin
+directory (`$PNPM_HOME/bin`), by running the same command as `codex-update`:
+
+```sh
+pnpm --config.minimum-release-age=0 add -g @openai/codex@latest
+```
+
+They run it from `/`, so no project's `packageManager` field or pnpm settings
+apply, and only after the [pnpm supply-chain hardening](#pnpm-supply-chain-hardening)
+defaults are written. The release-age override lifts the 7-day delay for this
+one install, as it does for `codex-update`, so a Codex release under a week old
+is not refused. Codex ships no install scripts, so `strictDepBuilds` lets it
+through without an approval. An executable `codex` already in pnpm's global
+bin directory is kept, because `codex-update` moves it forward. A `codex`
+elsewhere on `PATH` does not count, so the installer adds the pnpm copy, which
+the managed shell block puts ahead of it.
+
+Because it lives outside every Node version, Codex stays installed when you
+switch Node with fnm or nvm, when a project's `.nvmrc` or `.node-version`
+switches it for you, and when you uninstall a Node. Its launcher is a Node
+script, so it runs with whichever `node` is active and needs one on `PATH`.
+
+Earlier releases installed Codex with npm inside the default Node, fnm's on
+Ubuntu and nvm's on macOS, where it disappeared whenever another Node was
+active. The installer leaves that copy alone. To remove it, run this with that
+Node active, which is the default one unless you changed it:
+
+```sh
+npm uninstall --global @openai/codex
+```
+
+Authentication is interactive and remains a manual step:
 
 ```sh
 codex
@@ -1423,8 +1453,8 @@ the installer warns that it shadows the standalone pnpm. The `corepack` command
 stays installed where the Node ships it: nvm's Node 24 on macOS and NodeSource's
 Node 24 on an older Ubuntu machine. fnm's latest LTS on Ubuntu does not ship it.
 
-Both installers call npm by absolute path for the Codex install, and never
-through the interactive function.
+Neither installer runs npm: both install Codex with pnpm (see
+[Codex CLI](#codex-cli)).
 
 ### Terminal Update Commands
 
