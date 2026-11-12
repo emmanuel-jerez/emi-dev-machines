@@ -57,3 +57,17 @@
   may be force-deleted only when that is the command's documented scope, as
   `git-sync` does for branches whose remote branch is gone. Worktrees are never
   force-removed.
+- Treat Claude Code permission deny rules as a backstop, never as a boundary.
+  A `Read` rule stops the file tools and shell readers that name the path, but
+  not interpreters, globs, `bash -c`, `eval`, or a dependency a command starts;
+  live tests showed `node -e` reading a denied `.env`. Do not document or rely
+  on deny rules as protecting a secret: real secrets go through bws-agent, and
+  `docs/reference.md` keeps the list of known gaps current when rules change.
+- List each secret filename in a seeded `Read` deny rule separately. A user-scope
+  deny beats every allow, so a broad `.env.*` deny with an allow for
+  `.env.example` blocks the template too, and Claude Code does not expand brace
+  patterns such as `.env.{dev,test}`, so such a rule matches nothing.
+- Keep Claude Code's sandbox out of the settings seed. On Linux it enforces only
+  concrete paths, so it does not protect glob-named secrets, and filesystem
+  isolation breaks `pnpm add` and gh-agent's BWS token lookup. Per-project
+  opt-in with concrete paths, as `docs/reference.md` shows, is the supported use.

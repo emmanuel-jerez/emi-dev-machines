@@ -1216,9 +1216,10 @@ It also manages these machine-level assets in `~/.claude`:
 - `~/.claude/hooks/`: the guard hooks described below, installed but not
   enabled, and the npm guard, which the settings seed enables.
 - `~/.claude/settings.json`: seeded with mode 600 when missing, with an
-  inspection command allowlist, deny rules for `.env` and its private variants,
-  `*.secret` and `*.token` files, `~/.config/bws/`, and agent npm and npx
-  package commands, and the npm guard hook. The seed sets
+  inspection command allowlist, deny rules for `.env`, its private variants,
+  and `.envrc`, `*.secret` and `*.token` files, `~/.config/bws/`, `~/.ssh/`,
+  git commands that discard uncommitted work or force-push, and agent npm and
+  npx package commands, and the npm guard hook. The seed sets
   `permissions.defaultMode: "bypassPermissions"`, so every session starts with
   full machine access and no permission prompts instead of Claude Code's
   built-in auto mode, and `skipDangerousModePermissionPrompt: true`, so the
@@ -1256,18 +1257,65 @@ Every path rule in the settings seed is anchored with `//` or `~/`. A single
 leading slash would anchor the rule at the settings source — `~/.claude` for
 user settings — so an unanchored rule would not apply inside projects at all.
 
-The deny rules name specific private env filenames rather than a broad `.env.*`
-glob, so committed `.env.example` templates stay readable. A deny at user scope
-beats every allow rule and cannot be relaxed by a project's own
-`.claude/settings.json`, which is why the list stays narrow.
+The deny rules name specific private env filenames (`.env`, `.env.local`,
+`.env.development`, `.env.production`, `.env.*.local`, `.env.staging`,
+`.env.test`, and `.envrc`) rather than a broad `.env.*` glob, so committed
+`.env.example` templates stay readable. A deny at user scope beats every allow
+rule, including an allow for `.env.example`, and cannot be relaxed by a
+project's own `.claude/settings.json`, which is why the list stays narrow.
+Claude Code does not expand brace patterns such as `.env.{dev,preview}`, so
+every name is listed separately; a name that is not listed, such as
+`.env.preview`, stays readable.
 
-Know the boundary: these rules constrain the file tools, not the shell. In
-bypass-permissions mode every Bash command runs without a prompt, so
-`cat` on a file in `~/.config/bws` still prints a BWS access token unless the
-session is sandboxed. The seed reduces accidental reads; it is not a containment
-boundary for a determined or careless session. Treat the `bws-env` skill and
-`bws-secret-run` as the operative protection, and enable `bws-guard.mjs` in
-projects that use BWS through an agent. bws-agent installs all three.
+The git rules deny `reset --hard`, path `checkout` (`checkout -- <path>`,
+`checkout <ref> -- <path>`, `checkout .`), working-tree `restore` (`restore .`,
+`--worktree`, `-W`), `clean -f` and `--force`, and force-pushes through
+`--force`, `-f`, or a `+refspec`, including the `git -C <dir>` and
+flag-after-argument forms. `git push --force-with-lease` stays allowed because
+the shared instructions require it after a rebase, and `git clean -n` and
+`git restore --staged` stay allowed. `git clean -n` is denied too when it is
+combined with `-f`, because the rule matches the flag. `git restore <file>`
+without `.` still runs, because a rule broad enough to catch it would also
+block `git restore --staged`.
+
+Know the boundary: deny rules are a backstop, not a containment boundary.
+`Read` rules block the file tools and common shell readers that name the path
+literally, such as `cat`, `head`, `grep`, `sed`, `awk`, `cp`, and `cat < .env`.
+They do not see reads by interpreters (`node -e`, `python3 -c`), shell globs
+(`cat .e?v`), `bash -c`, `eval`, command substitution, or `xargs`, and Bash
+deny rules miss the same wrapped forms of git commands. A dependency or script
+a command starts reads files without any check at all. Keep real secrets out of
+files agents can reach: treat the `bws-env` skill and `bws-secret-run` as the
+operative protection, and enable `bws-guard.mjs` in projects that use BWS
+through an agent. bws-agent installs all three. In projects that enable it,
+`git-guard.mjs` catches the shell-wrapped git commands.
+
+The seed does not enable Claude Code's sandbox. On Linux it enforces only
+concrete paths, not glob rules such as `//**/.env`, so it does not close the
+interpreter gap above, and with filesystem isolation on, `pnpm add` fails with
+a read-only store lock and piped `gh-agent` calls lose the BWS token that the
+`~/.config/bws` deny rule hides. A project can opt in with concrete paths in
+its own `.claude/settings.json`, which the OS enforces for every command and
+child process:
+
+```json
+{
+  "permissions": { "deny": ["Read(/.env)"] },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": { "denyRead": ["./.env.local"] }
+  }
+}
+```
+
+On Ubuntu the sandbox needs the `bubblewrap` and `socat` packages; without
+them Claude Code warns and runs every command unsandboxed unless
+`failIfUnavailable` is set. In bypass-permissions mode, keep
+`allowUnsandboxedCommands: false`, and set `network.strictAllowlist: true`
+when you restrict network hosts, because otherwise both retries outside the
+sandbox and hosts off the allowlist go through without a prompt.
 
 Skills are client-neutral on purpose. Keep them in `skills/` and let both
 clients read the same text rather than maintaining per-client copies. The

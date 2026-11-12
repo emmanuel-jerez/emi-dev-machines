@@ -112,6 +112,14 @@ for managed_setting in '"autoMemoryEnabled": false' '"autoDreamEnabled": false' 
   grep -Fq "$managed_setting" "$repo_root/claude/config/settings.json" ||
     fail "the seeded Claude settings must contain $managed_setting"
 done
+# Deny rules are the machine-wide backstop for secrets and irreversible git
+# commands; docs/reference.md lists the variants they still miss.
+for required_deny in 'Read(//**/.envrc)' 'Read(//**/.env.staging)' 'Read(//**/.env.test)' \
+  'Read(~/.ssh/**)' 'Bash(git push --force:*)' 'Bash(git push * +*)' 'Bash(git * reset --hard*)' \
+  'Bash(git checkout * -- *)' 'Bash(git restore .*)' 'Bash(git clean -*f*)'; do
+  grep -Fq "\"$required_deny\"" "$repo_root/claude/config/settings.json" ||
+    fail "the seeded Claude settings must deny $required_deny"
+done
 
 # A single leading slash anchors a path rule at the settings source, so a
 # user-scope deny rule only applies in every project when it is written as a
