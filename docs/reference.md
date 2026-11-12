@@ -1293,7 +1293,7 @@ Matching anywhere over-blocks, which is the accepted direction:
   argument, such as `-nf`, `--exclude=foo`, or a path such as `config/`.
 - A branch or path that contains a guarded subcommand's name can trigger a
   rule, such as `git diff feat/checkout-ui -- src/` or
-  `git commit -m "Clean up" -- file`.
+  `git commit -m "clean up" -- file`.
 - `git restore --staged .` and other commands whose last argument is `.` are
   denied even when they only touch the index.
 - A `git commit -m` message, `git log --grep`, or `git stash push -m` that
