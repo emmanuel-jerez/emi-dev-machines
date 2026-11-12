@@ -8,7 +8,7 @@
 # emi_dev_machines_load_brew before emi_dev_machines_prepend_paths on purpose:
 # both prepend their own bin directories, and emi_dev_machines_prepend_paths
 # then fixes the final order so nvm's active Node beats Homebrew's and this
-# bootstrap's ~/.local/bin shims (notably Corepack's pnpm) win over both.
+# bootstrap's ~/.local/bin commands and the standalone pnpm win over both.
 
 emi_dev_machines_load_nvm() {
   export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
@@ -41,8 +41,9 @@ emi_dev_machines_prepend_paths() {
   # first. A skip-if-already-present guard is not enough: the caller loads nvm
   # just before this, and nvm prepends its own Node bin. If the user's own rc
   # already had ~/.local/bin on PATH, a guard would leave nvm's bin ahead of it
-  # and its shims would be shadowed by nvm's bin. Iterating low-to-high
-  # priority leaves ~/.local/bin first so its shims always win.
+  # and its commands would be shadowed by nvm's bin. Iterating low-to-high
+  # priority leaves ~/.local/bin first, then $PNPM_HOME/bin, so the bootstrap's
+  # commands and the standalone pnpm always win.
   # The `${PATH//...}` removal is bash/zsh syntax, which is all this file needs.
   #
   # nvm's active bin ($NVM_BIN) goes in near the lowest priority, so it still

@@ -28,3 +28,6 @@
 - Record what a platform deliberately does not do, and why, when the other
   platform automates it. The macOS Software Update and Homebrew sections are the
   reference examples.
+- When a change makes an installed command depend on state that only a full
+  installer run creates, say which existing machines need that run before any
+  documented shortcut, such as copying the `~/.local/bin` wrappers, works.

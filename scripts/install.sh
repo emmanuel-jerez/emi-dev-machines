@@ -126,11 +126,6 @@ install_system_packages() {
   prepend_path "$PNPM_HOME/bin"
   prepend_path "$HOME/.local/bin"
 
-  sudo /usr/bin/npm install --global --ignore-scripts corepack@latest
-  sudo /usr/bin/npm uninstall -g pnpm || true
-  corepack enable --install-directory "$HOME/.local/bin" pnpm
-  corepack install -g pnpm@latest
-
   if ! command -v codex >/dev/null 2>&1; then
     sudo /usr/bin/npm install --global --ignore-scripts @openai/codex@latest
   fi
@@ -361,6 +356,7 @@ main() {
   install_go
   install_uv
   install_python_runtime
+  install_pnpm
   configure_pnpm_security
   install_claude_cli
   install_claude_system_link

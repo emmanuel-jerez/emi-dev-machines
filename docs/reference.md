@@ -442,9 +442,11 @@ packages are backed up under `~/.codex/skills-backup` and
 Both installers:
 
 - report the current account using `id -un` when `USER` is unset or empty;
-- update Corepack to the latest release, install the latest `pnpm` 11 release
-  through Corepack, remove stale npm-installed pnpm packages when needed, and
-  disable npm lifecycle scripts for the bootstrap's Corepack and Codex installs;
+- install pnpm's standalone executable into `$PNPM_HOME` if absent, from a
+  pinned release archive checked against a SHA-256 pin, and remove the Corepack
+  pnpm shims earlier releases put in `~/.local/bin`; see
+  [Standalone pnpm](#standalone-pnpm);
+- disable npm lifecycle scripts for the bootstrap's Codex install;
 - configure user-level pnpm supply-chain hardening defaults that delay newly
   published dependency versions, block exotic transitive dependency sources,
   and fail on unapproved dependency build scripts;
@@ -521,9 +523,9 @@ Both installers:
   installer prints the backup path. A start marker without its end marker is
   left unchanged with a warning. The old `~/.config/machine-bootstrap`
   directory is reported but never removed, since it may hold your edits;
-- prepend `~/.local/bin`, `$PNPM_HOME/bin`, and `$PNPM_HOME` to `PATH` so local
-  shims (such as Corepack's pnpm), bootstrap commands, and pnpm global package
-  binaries take precedence;
+- prepend `~/.local/bin`, `$PNPM_HOME/bin`, and `$PNPM_HOME` to `PATH` so
+  bootstrap commands, the standalone pnpm, and pnpm global package binaries
+  take precedence;
 - define an `npm` shell function in shells that load the managed rc block
   (normally interactive shells) that refuses hand-typed
   `npm install`, `npm i`, `npm add`, `npm ci`, and `npm update`;
@@ -614,8 +616,9 @@ On Ubuntu, `python3 --version` should report the system Python 3.12 and
 
 `type npm` should report a shell function; `npm -v` still reaches the real npm.
 On macOS, `node -v` should report a 24.x release. The managed shell block loads
-nvm before it prepends `~/.local/bin`, so the bootstrap's shims, such as
-Corepack's pnpm, win over the copies inside the active Node version. It also
+nvm before it prepends `~/.local/bin` and `$PNPM_HOME/bin`, so the bootstrap's
+commands and the standalone pnpm win over the copies inside the active Node
+version. It also
 moves nvm's
 active Node ahead of Homebrew's bin directory, so a `node` formula that Homebrew
 installs as a dependency of another formula (for example `shopify-cli`) does not
@@ -1270,14 +1273,39 @@ Check the Codex rules with:
 codex execpolicy check --rules ~/.codex/rules/pnpm-only.rules -- npx create-vite
 ```
 
-The installer follows pnpm's Corepack installation guidance: it updates
-Corepack to the latest release first, enables Corepack's pnpm shim in
-`~/.local/bin`, and installs `pnpm@latest` through Corepack, so every run moves
-the global pnpm to the latest stable release. It sets
-`PNPM_HOME` to `~/.local/share/pnpm` by default and adds `$PNPM_HOME/bin` to
-`PATH` so binaries installed by `pnpm install -g` are available without running
-`pnpm setup`. Both installers call npm by absolute path for the Corepack and
-Codex installs, and never through the interactive function.
+#### Standalone pnpm
+
+Both installers install pnpm the way pnpm's own installer
+(`get.pnpm.io/install.sh`) does, without piping it into a shell. They download
+the `pnpm-<platform>-<arch>.tar.gz` archive for one pinned release from pnpm's
+GitHub releases, check it against the SHA-256 pinned in `scripts/lib/common.sh`
+for Linux and macOS on x64 and arm64, unpack it, and run its built-in
+`pnpm pm setup --force --no-modify-path`. The result is a standalone executable
+that does not need Node.js, installed in `$PNPM_HOME/bin`. `PNPM_HOME` defaults
+to `~/.local/share/pnpm`, and the managed shell block adds `$PNPM_HOME/bin` to
+`PATH`, so setup leaves rc files alone.
+
+The pin only sets the first version. If `$PNPM_HOME/bin/pnpm` already exists,
+the installers keep it and download nothing, so a rerun never moves pnpm back
+to an older release; `pnpm-update` moves it forward. To bump the pin, change
+`PNPM_STANDALONE_VERSION` and all four hashes together, using the SHA-256 each
+asset shows on the release's GitHub page.
+
+On macOS the checksum is the only check. The installers don't verify an Apple
+code signature or Developer Team ID for pnpm, as they do for Claude Code,
+because pnpm doesn't sign its macOS builds with a Developer ID. The arm64
+binary has only an ad-hoc signature with no Team ID, and the x64 binary is
+unsigned. `codesign` would therefore prove nothing the pinned SHA-256 doesn't.
+
+Machines set up by an earlier release had pnpm from Corepack, with symlinks
+named `pnpm` and `pnpx` in `~/.local/bin`, ahead of `$PNPM_HOME/bin` on `PATH`.
+The installers remove each one while it is still Corepack's own symlink, and
+`corepack enable pnpm` recreates them. Any other `~/.local/bin/pnpm` stays, and
+the installer warns that it shadows the standalone pnpm. The `corepack` command
+stays installed, since Node.js 24 ships it.
+
+Both installers call npm by absolute path for the Codex install, and never
+through the interactive function.
 
 ### Terminal Update Commands
 
@@ -1287,11 +1315,14 @@ invoked; installing the wrappers does not run updates.
 | Command | Behavior |
 | --- | --- |
 | `codex-update` | Runs `pnpm --config.minimum-release-age=0 add -g @openai/codex@latest` to update the pnpm-managed Codex CLI on Ubuntu or macOS. This invocation bypasses the release-age delay without changing the saved pnpm policy; the override key is kebab-case because pnpm CLI `--config.` flags use npmrc key names, and a camelCase key is silently ignored. |
-| `pnpm-update` | Runs `corepack install --global pnpm@latest` on Ubuntu or macOS. This is the same `latest` channel the installers use, so it updates pnpm without rerunning a full install; projects with a `packageManager` pin keep their selected version. Corepack must be on `PATH`. |
+| `pnpm-update` | Runs `pnpm --config.minimum-release-age=0 self-update` from `/` on Ubuntu or macOS, which moves the standalone pnpm to the latest release and never downgrades it. It runs outside any project because inside one with a `packageManager` field, `self-update` changes that field instead; projects with a `packageManager` pin keep their selected version. Like `codex-update`, it bypasses the release-age delay for this one invocation without changing the saved pnpm policy. pnpm must be on `PATH`. |
 | `machine-update` | Runs `sudo apt update && sudo apt upgrade -y` on Ubuntu/Debian. It upgrades packages only if the index refresh succeeds, and automatically accepts upgrade prompts. Requires apt and sudo; macOS is unsupported. |
 
 For existing machines, pull the merged changes and copy just these wrappers
-without rerunning the full bootstrap:
+without rerunning the full bootstrap. A machine whose pnpm still comes from
+Corepack needs one platform installer run first, which switches it to the
+[standalone pnpm](#standalone-pnpm): pnpm refuses `self-update` under Corepack,
+so the new `pnpm-update` fails there.
 
 ```sh
 mkdir -p ~/.local/bin

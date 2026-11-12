@@ -29,6 +29,12 @@ BWS_AGENT_COMMIT=""
 # name, and projects select a version with `uv python pin` or `.python-version`.
 UV_PYTHON_VERSION="3.14"
 
+# pnpm's standalone executable for one release: the same GitHub release archive
+# pnpm's own installer (get.pnpm.io/install.sh) unpacks. It needs no Node.js.
+# Bump the version and all four hashes in install_pnpm together; the release's
+# GitHub page lists each asset's SHA-256.
+PNPM_STANDALONE_VERSION="12.18.0"
+
 # BSD `stat` spells the permission bits `-f '%Lp'`; GNU and busybox spell them
 # `-c '%a'`. GNU `stat -f` means `--file-system`, so this must branch on the
 # kernel rather than probing.
@@ -533,6 +539,90 @@ remove_legacy_npm_wrapper() {
       ;;
   esac
 }
+
+# Earlier releases enabled Corepack's pnpm and pnpx shims in ~/.local/bin, which
+# the managed shell block puts ahead of $PNPM_HOME/bin, so they would shadow the
+# standalone pnpm. Remove each one only while it is still Corepack's own
+# symlink; `corepack enable pnpm` recreates them. Anything else stays.
+remove_corepack_pnpm_shims() {
+  local name shim target
+
+  for name in pnpm pnpx; do
+    shim="$HOME/.local/bin/$name"
+    if [[ -L "$shim" ]]; then
+      target="$(readlink "$shim")"
+      case "$target" in
+        */corepack/dist/"$name".js)
+          rm -f -- "$shim"
+          printf 'Removed the Corepack %s shim from %s.\n' "$name" "$HOME/.local/bin"
+          continue
+          ;;
+      esac
+    fi
+    if [[ "$name" == pnpm && ( -e "$shim" || -L "$shim" ) ]]; then
+      printf 'Left %s in place: it is not the Corepack shim earlier releases installed, and it comes before %s on PATH.\n' \
+        "$shim" "${PNPM_HOME:-$HOME/.local/share/pnpm}/bin" >&2
+    fi
+  done
+}
+
+# Install pnpm's standalone executable into $PNPM_HOME/bin the way pnpm's own
+# installer does: unpack the release archive and run its built-in setup. An
+# executable already there is kept, because pnpm-update (`pnpm self-update`)
+# moves it forward and this pinned release may be older. The managed shell
+# block owns PATH, so setup must not edit rc files.
+install_pnpm() (
+  set -e
+  local pnpm_home="${PNPM_HOME:-$HOME/.local/share/pnpm}"
+  local platform architecture checksum actual temp_dir
+
+  if [[ ! -f "$pnpm_home/bin/pnpm" || ! -x "$pnpm_home/bin/pnpm" ]]; then
+    case "$(uname -s)" in
+      Linux) platform=linux ;;
+      Darwin) platform=darwin ;;
+      *) printf 'Unsupported pnpm operating system.\n' >&2; return 1 ;;
+    esac
+    case "$(uname -m)" in
+      x86_64|amd64) architecture=x64 ;;
+      aarch64|arm64) architecture=arm64 ;;
+      *) printf 'Unsupported pnpm architecture.\n' >&2; return 1 ;;
+    esac
+    platform="$platform-$architecture"
+    case "$platform" in
+      linux-x64) checksum="3726060e236c0db3e7124c0a5af123c840ba0cb76682149b63ea0baf290017c2" ;;
+      linux-arm64) checksum="700bd1aa4028465b80e62b7c5bec8455be60bbafaf53a3262a4ab8e2057712ac" ;;
+      darwin-x64) checksum="34cc90fbaa060c458b587fbdb1f3f9477e97e3fd3f8e9ffb2d43ca45c0c9b005" ;;
+      darwin-arm64) checksum="9b647f634d7e8f23162c9d3d1d0e0950d1152402ca0f4c331583ed7c75cd3706" ;;
+    esac
+
+    temp_dir="$(mktemp -d)" || return 1
+    trap 'rm -rf -- "$temp_dir"' EXIT
+    trap 'exit 1' HUP INT TERM
+    curl --fail --location --proto '=https' --tlsv1.2 \
+      --output "$temp_dir/pnpm.tar.gz" \
+      "https://github.com/pnpm/pnpm/releases/download/v$PNPM_STANDALONE_VERSION/pnpm-$platform.tar.gz" || return 1
+    if [[ "$platform" == darwin-* ]]; then
+      actual="$(shasum -a 256 "$temp_dir/pnpm.tar.gz" | awk '{print $1}')"
+    else
+      actual="$(sha256sum "$temp_dir/pnpm.tar.gz" | awk '{print $1}')"
+    fi
+    if [[ "$actual" != "$checksum" ]]; then
+      printf 'pnpm checksum verification failed for %s.\n' "$platform" >&2
+      return 1
+    fi
+    mkdir "$temp_dir/package" || return 1
+    tar -xzf "$temp_dir/pnpm.tar.gz" -C "$temp_dir/package" || return 1
+    # Run from the unpacked archive, outside any project. The `pm` prefix forces
+    # pnpm's built-in setup even where a project defines a `setup` script.
+    (cd "$temp_dir/package" && PNPM_HOME="$pnpm_home" ./pnpm pm setup --force --no-modify-path) || return 1
+    if [[ ! -f "$pnpm_home/bin/pnpm" || ! -x "$pnpm_home/bin/pnpm" ]]; then
+      printf 'pnpm setup did not install %s.\n' "$pnpm_home/bin/pnpm" >&2
+      return 1
+    fi
+  fi
+
+  remove_corepack_pnpm_shims
+)
 
 # The platform entrypoint installs uv first. `uv python install` leaves an
 # already-installed matching version alone, so re-running is cheap.

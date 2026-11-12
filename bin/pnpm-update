@@ -1,11 +1,16 @@
 #!/bin/sh
-# Update the global pnpm default managed by Corepack.
+# Update the standalone pnpm the installers put in $PNPM_HOME.
 set -eu
 
-if ! command -v corepack >/dev/null 2>&1; then
-    echo 'pnpm-update: corepack is not installed or is not on PATH.' >&2
+if ! command -v pnpm >/dev/null 2>&1; then
+    echo 'pnpm-update: pnpm is not installed or is not on PATH.' >&2
     exit 1
 fi
 
-corepack install --global pnpm@latest
+# Inside a project with a `packageManager` field, self-update changes that field
+# instead of the global pnpm, so run it outside any project.
+cd /
+# Bypass the release-age delay for this one invocation without changing the
+# saved policy. pnpm CLI `--config.` flags take npmrc (kebab-case) key names.
+pnpm --config.minimum-release-age=0 self-update
 echo 'Global pnpm updated successfully. Projects with a pinned version keep using that version.'

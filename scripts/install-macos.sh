@@ -162,7 +162,6 @@ install_node_runtime() {
 
 install_node_tooling() {
   local npm_bin="$NVM_BIN/npm"
-  local corepack_bin="$NVM_BIN/corepack"
 
   export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
   mkdir -p "$HOME/.local/bin" "$PNPM_HOME/bin"
@@ -170,13 +169,8 @@ install_node_tooling() {
   prepend_path "$PNPM_HOME/bin"
   prepend_path "$HOME/.local/bin"
 
-  # Call npm and corepack by absolute path so the installs use the Node that
-  # nvm just activated, whatever else is on PATH.
-  "$npm_bin" install --global --ignore-scripts corepack@latest
-  "$npm_bin" uninstall -g pnpm || true
-  "$corepack_bin" enable --install-directory "$HOME/.local/bin" pnpm
-  "$corepack_bin" install -g pnpm@latest
-
+  # Call npm by absolute path so the install uses the Node that nvm just
+  # activated, whatever else is on PATH.
   if ! command -v codex >/dev/null 2>&1; then
     "$npm_bin" install --global --ignore-scripts @openai/codex@latest
   fi
@@ -236,6 +230,7 @@ main() {
   install_nvm
   install_node_runtime
   install_node_tooling
+  install_pnpm
   configure_pnpm_security
   install_claude_cli
 

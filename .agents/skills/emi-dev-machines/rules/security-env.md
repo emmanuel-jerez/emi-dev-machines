@@ -25,7 +25,13 @@
 - Treat package repositories and signing keys as security boundaries: document
   the source, scope it to the needed package, and verify the expected key before
   adding it. On macOS that includes verifying a downloaded binary's Apple code
-  signature and expected Developer Team ID, not only its checksum.
+  signature and expected Developer Team ID, not only its checksum. When the
+  vendor ships no Developer ID signature (ad-hoc or unsigned, as pnpm does),
+  keep the checksum pin and record the exception and its reason in
+  `docs/reference.md`.
+- Before documenting a removal command for a package, check whether a system
+  package also owns it. NodeSource's Node.js package ships `corepack`, for
+  example, so `npm uninstall -g corepack` would delete files dpkg owns.
 - A third-party tool whose only supported install path pipes a script into a
   shell stays a documented manual prerequisite. Homebrew is the reference case:
   verify it is present and stop with instructions rather than installing it.
