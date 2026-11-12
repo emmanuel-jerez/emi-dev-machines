@@ -53,7 +53,12 @@ prints a pointer instead of invoking the wrong package manager.
   Code and Codex agents on pnpm. It is the one hook the config seeds enable. See
   [pnpm Only](#pnpm-only).
 - `claude/hooks/`: Claude Code `PreToolUse` guards copied into `~/.claude/hooks`
-  and left disabled. See [Claude Code Guard Hooks](#claude-code-guard-hooks).
+  and left disabled machine-wide. See
+  [Claude Code Guard Hooks](#claude-code-guard-hooks).
+- `.claude/`: this repository's own Claude Code project settings, which turn on
+  `git-guard` and the `.claude/hooks/` check hooks for sessions opened here.
+  The installer does not copy them. See
+  [Claude Code Guard Hooks](#claude-code-guard-hooks).
 - `codex/rules/pnpm-only.rules`: Codex execpolicy rules that forbid npm package
   commands and npx for Codex agents.
 - `claude/config/settings.json`: seed for `~/.claude/settings.json`, installed
@@ -482,7 +487,8 @@ Both installers:
   `~/.codex/rules/pnpm-only.rules`;
 - create `~/.claude/settings.json` if it is missing, with sessions starting in
   bypass-permissions mode (full machine access, no prompts), an inspection
-  command allowlist, deny rules for env and secret files and for agent npm and
+  command allowlist, deny rules for env and secret files, `.envrc`, `~/.ssh/`,
+  git commands that discard uncommitted work or force-push, and agent npm and
   npx package commands, the npm guard as its only enabled hook, automatic
   memory and background memory consolidation disabled, and concise output; on
   reinstall, merge the seed into existing settings, preserving user-only keys

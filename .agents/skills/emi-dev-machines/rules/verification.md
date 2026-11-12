@@ -1,7 +1,8 @@
 # Verification rules
 
 - Run `./scripts/check.sh` for changes to installers, shell commands, shared
-  skills, agent hooks (`claude/hooks/`, `hooks/`), Claude Code settings,
+  skills, agent hooks (`claude/hooks/`, `hooks/`, `.claude/hooks/`), Claude
+  Code settings, including this repository's `.claude/settings.json`,
   the `CLAUDE.md` and `AGENTS.md` instruction seeds, Codex rules, agent
   guidance, or docs. The repository has no CI, so this local check is the only
   automated one.
