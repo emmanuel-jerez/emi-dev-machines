@@ -511,9 +511,9 @@ Both installers:
   `AGENTS.md.backup-<timestamp>` before replacing it with the link, and leave
   any existing symlink alone (see [Codex CLI](#codex-cli));
 - install `~/.claude/CLAUDE.md` the same way as `~/.agents/AGENTS.md`,
-  importing `~/.agents/AGENTS.md` first and then adding the Claude Code-only workflows: second-opinion reviews by a fresh
-  Claude subagent and monitoring updates about every 5 minutes with cleanup when monitoring
-  ends; back up a differing file as `CLAUDE.md.backup-<timestamp>`;
+  importing `~/.agents/AGENTS.md` first and then adding the Claude Code-only
+  workflow: monitoring updates about every 5 minutes with cleanup when
+  monitoring ends; back up a differing file as `CLAUDE.md.backup-<timestamp>`;
 - copy every skill in `skills/` into both `~/.codex/skills` and
   `~/.claude/skills`;
 - copy the Claude Code git guard and the npm guard into `~/.claude/hooks`;
@@ -1217,8 +1217,8 @@ It also manages these machine-level assets in `~/.claude`:
   create no backup. Symlinks, including dangling ones, are left alone. The seed
   starts with `@~/.agents/AGENTS.md`, so Claude Code loads the shared
   instructions described under [Codex CLI](#codex-cli) first, then adds only Claude
-  Code workflows: second-opinion reviews by a fresh Claude subagent and status
-  updates about every 5 minutes while monitoring long work. To keep custom instructions across full installer
+  Code workflow: status updates about every 5 minutes while monitoring long
+  work. To keep custom instructions across full installer
   runs, keep them in a separate file and make `~/.claude/CLAUDE.md` a symlink to
   it.
 

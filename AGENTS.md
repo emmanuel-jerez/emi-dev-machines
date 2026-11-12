@@ -68,7 +68,7 @@ which adds only Claude-specific workflow notes.
   `agents/config/AGENTS.md` holds instructions every agent shares; it installs
   to `~/.agents/AGENTS.md`, which Codex reads through a `~/.codex/AGENTS.md`
   symlink and Claude Code imports. `claude/config/CLAUDE.md` holds only Claude
-  Code workflows, such as second-opinion reviews and monitoring updates.
+  Code workflows, such as monitoring updates.
 
 ## Repository Layout For Agents
 

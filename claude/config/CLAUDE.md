@@ -2,12 +2,6 @@
 
 The import above holds the instructions every agent on this machine shares, Codex included. Everything below is Claude Code only.
 
-# Second opinion
-
-- **Second opinion:** Before committing to a plan or finishing a change, have a fresh Claude subagent review the plan or diff. Only the session the user sees runs this step; subagents don't spawn their own reviewers. Launch the reviewer with the Agent tool (`general-purpose`), in the background with status ticks per [Monitoring](#monitoring) when the review may run long, and ask it to propose alternatives where a real design choice exists. Weigh its feedback and tell the user where you disagree.
-  - The reviewer starts clean and sees none of this conversation, so give it a self-contained brief: the goal, the constraints, the plan text or the paths and diff range to inspect, and the specific questions. Leave out your own assessment of the work so the review stays independent.
-  - Cap the answer length (for example, under 250 words). On small tasks, skip the request for alternatives; they are generic noise there. This is the second-opinion step, not a replacement for a repository's independent review.
-
 # Monitoring
 
 - **Scope.** These rules apply to the session the user sees. A subagent's text never reaches the user, so a subagent runs long work in the foreground (Bash timeout up to 600000), posts no status ticks, and returns its result when done; the session that launched it owns the updates. Work that may take longer than 10 minutes belongs in the user's session, not in a subagent.
