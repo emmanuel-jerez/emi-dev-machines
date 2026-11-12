@@ -1378,10 +1378,29 @@ on the machine. The client-neutral npm guard is the exception described in
 ```
 
 The guard is a backstop, not a security boundary: it can be evaded with exotic
-quoting and may over-block shell text that merely mentions a guarded command.
-Over-blocking is the accepted failure direction. `claude/hooks/README.md`
-documents the details, and `./scripts/check.sh` runs its tests when Node.js is
-available.
+quoting and over-blocks shell text that merely mentions a guarded command, such
+as `echo 'git reset --hard'` or a heredoc. Over-blocking is the accepted
+failure direction. `claude/hooks/README.md` documents the details, and
+`./scripts/check.sh` runs its tests when Node.js is available.
+
+This repository opts in through its own checked-in `.claude/settings.json`.
+That file runs the repository's copy of `git-guard.mjs` and two check hooks for
+Claude Code sessions opened in this repository only:
+
+- A `SessionStart` hook records whether `./scripts/check.sh` passes before
+  Claude changes anything.
+- A `Stop` hook runs `./scripts/check.sh` when Claude tries to finish. If the
+  check passed at session start and now fails, it exits `2`, which sends Claude
+  back with the failure. It stays quiet when the check already failed at
+  session start, so Claude is never pushed to revert work it did not make. After
+  three failed attempts in one stop sequence it exits `1`, a non-blocking notice
+  to you, so a check Claude cannot satisfy does not loop forever.
+
+The check adds about 3 seconds when a session starts and each time Claude
+finishes a turn. The hooks keep their per-session state in `$TMPDIR`, and a `SessionEnd` hook
+removes it. In
+interactive sessions Claude Code asks you to trust the repository before
+project hooks run.
 
 ### Cursor
 

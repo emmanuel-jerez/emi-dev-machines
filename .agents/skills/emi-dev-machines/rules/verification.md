@@ -27,10 +27,17 @@
 - `shell/zshrc.custom` needs `zsh -n`, not `bash -n`, and
   `scripts/prerequisites-macos.sh` needs both because it is pasted into the
   macOS default shell.
-- Agent hook changes need
-  `node --test claude/hooks/*.test.mjs hooks/*.test.mjs`. The
+- Agent hook changes, including this repository's own `.claude/hooks/`, need
+  `node --test claude/hooks/*.test.mjs hooks/*.test.mjs .claude/hooks/*.test.mjs`. The
   tests use only the Node.js test runner, so they must not gain third-party
   dependencies.
 - Keep `./scripts/check.sh` limited to non-privileged, reproducible
   validation. No BWS token, system mutation, or real installation belongs in
   it.
+- A hook that blocks must exit `2`; exit `1` is a non-blocking error, so the
+  action goes ahead and Claude never sees the message. A `Stop` hook that runs a
+  repository check must block only on failures the session caused, by comparing
+  against a result recorded at `SessionStart`, and must stop blocking after a
+  few attempts. Otherwise a check that was already failing, or one the user's
+  request makes unsatisfiable, sends Claude back every turn: in testing it
+  spent three extra turns on breakage it rightly refused to revert.

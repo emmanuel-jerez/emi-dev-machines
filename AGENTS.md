@@ -49,7 +49,9 @@ which adds only Claude-specific workflow notes.
   which the Claude Code settings seed and the Codex hooks seed enable because it
   only refuses agent npm and npx package commands. Keep pnpm enforcement scoped
   to agents and interactive shells; never put an npm blocker on `PATH`, where it
-  breaks programs that run npm themselves.
+  breaks programs that run npm themselves. This repository's own checked-in
+  `.claude/settings.json` is a per-project opt-in, not user-global
+  configuration.
 - This bootstrap supports Ubuntu and macOS. Keep platform-neutral installer
   logic in `scripts/lib/common.sh` and put only genuinely platform-specific work
   in the platform entrypoint. Do not duplicate shared behavior per platform.
