@@ -20,11 +20,8 @@ shell_files=(
   shell/common.sh
   shell/bashrc.custom
   tests/test-install.sh
-  bin/destroy
   bin/codex-update
-  bin/claude-update
   bin/pnpm-update
-  bin/uv-update
   bin/machine-update
   bin/git-proceed
 )
@@ -52,11 +49,8 @@ portable_files=(
   shell/bashrc.custom
   shell/zshrc.custom
   tests/test-install.sh
-  bin/destroy
   bin/codex-update
-  bin/claude-update
   bin/pnpm-update
-  bin/uv-update
   bin/machine-update
   bin/git-proceed
 )

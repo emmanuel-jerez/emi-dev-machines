@@ -505,7 +505,7 @@ FIXTURE
     printf 'user file\n' > "$HOME/.local/bin/claude"
     if (set -e; install_claude_cli) 2>/dev/null; then fail "replaced user file"; fi
     assert_line 'user file' "$HOME/.local/bin/claude"
-    # An executable flat install stays untouched; only claude-update migrates it.
+    # An executable flat install stays untouched.
     cp "$existing_dir/claude" "$HOME/.local/bin/claude"
     chmod 755 "$HOME/.local/bin/claude"
     install_claude_cli || fail "did not preserve flat Claude install"
@@ -1130,7 +1130,7 @@ fi
 mkdir -p "$HOME/.local/bin"
 cp "$repo_root/tests/fixtures/legacy-npm-wrapper" "$HOME/.local/bin/npm"
 install_local_bin_commands
-for command_name in git-proceed destroy codex-update claude-update pnpm-update uv-update machine-update; do
+for command_name in git-proceed codex-update pnpm-update machine-update; do
   [[ -x "$HOME/.local/bin/$command_name" ]] || fail "missing $command_name in ~/.local/bin"
 done
 [[ ! -e "$HOME/.local/bin/npm" ]] || fail "the legacy npm wrapper was not removed"
@@ -1141,147 +1141,6 @@ assert_line '# user-owned npm' "$HOME/.local/bin/npm"
 rm "$HOME/.local/bin/npm"
 
 # --- update commands (stubbed; no packages or machine state are changed) ------
-
-# A PATH shim verifies the wrapper invokes `claude update` after migration.
-(
-  export HOME="$temp_root/claude-update-home"
-  launcher="$HOME/.local/bin/claude"
-  shim_dir="$temp_root/claude-update-shim"
-  export CLAUDE_UPDATE_MARKER="$temp_root/claude-update-marker"
-  export CLAUDE_FAIL_ONCE="$temp_root/claude-update-fail-once"
-  export REAL_CLAUDE_MV="$(command -v mv)" REAL_CLAUDE_LN="$(command -v ln)"
-  mkdir -p "$HOME/.local/bin" "$shim_dir"
-  for tool in ln mv; do
-    cat > "$shim_dir/$tool" <<'STUB'
-#!/bin/sh
-set -eu
-name="${0##*/}"
-for last_arg in "$@"; do :; done
-if [ "$name" = ln ] || [ "$last_arg" = "$HOME/.local/bin/claude" ]; then
-    # The flat launcher must still be usable immediately before publication.
-    [ -f "$HOME/.local/bin/claude" ] && [ ! -L "$HOME/.local/bin/claude" ] || exit 99
-    [ "$("$HOME/.local/bin/claude" --version)" = '2.1.274 (Claude Code)' ] || exit 99
-    if [ "${CLAUDE_FAIL_STEP:-}" = "$name" ] && [ -f "$CLAUDE_FAIL_ONCE" ]; then
-        rm "$CLAUDE_FAIL_ONCE"
-        exit 1
-    fi
-fi
-case "$name" in
-    ln) exec "$REAL_CLAUDE_LN" "$@" ;;
-    mv) exec "$REAL_CLAUDE_MV" "$@" ;;
-esac
-STUB
-    chmod 755 "$shim_dir/$tool"
-  done
-  cat > "$shim_dir/claude" <<'STUB'
-#!/bin/sh
-set -eu
-[ "$#" -eq 1 ] && [ "$1" = update ]
-[ -L "$HOME/.local/bin/claude" ]
-[ "$(readlink "$HOME/.local/bin/claude")" = "$EXPECTED_CLAUDE_VERSION_FILE" ]
-printf 'update invoked\n' > "$CLAUDE_UPDATE_MARKER"
-exit "${CLAUDE_UPDATE_FAIL:-0}"
-STUB
-  chmod 755 "$shim_dir/claude"
-  export PATH="$shim_dir:$PATH"
-  write_flat_claude() {
-    cat > "$launcher" <<'STUB'
-#!/bin/sh
-[ "$#" -eq 1 ] && [ "$1" = --version ] || exit 1
-printf '%s (Claude Code)\n' "${FAKE_CLAUDE_VERSION:-2.1.274}"
-STUB
-    chmod 755 "$launcher"
-  }
-  for data_location in default custom; do
-    if [[ "$data_location" == custom ]]; then
-      export XDG_DATA_HOME="$HOME/custom data"
-    fi
-    export EXPECTED_CLAUDE_VERSION_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/claude/versions/2.1.274"
-    write_flat_claude
-    cp "$launcher" "$temp_root/flat-claude-original"
-    "$repo_root/bin/claude-update" > "$temp_root/claude-update-output"
-    assert_line "Migrated $launcher to a symlink to $EXPECTED_CLAUDE_VERSION_FILE." "$temp_root/claude-update-output"
-    [[ -f "$CLAUDE_UPDATE_MARKER" ]] || fail "migration did not invoke update"
-    [[ -f "$EXPECTED_CLAUDE_VERSION_FILE" && ! -L "$EXPECTED_CLAUDE_VERSION_FILE" ]] ||
-      fail "migration did not create a regular version file"
-    cmp "$temp_root/flat-claude-original" "$EXPECTED_CLAUDE_VERSION_FILE" ||
-      fail "migration changed launcher contents"
-
-    rm "$CLAUDE_UPDATE_MARKER"
-    "$repo_root/bin/claude-update" > "$temp_root/claude-update-output"
-    [[ ! -s "$temp_root/claude-update-output" ]] || fail "symlink was migrated again"
-    [[ -f "$CLAUDE_UPDATE_MARKER" ]] || fail "symlink update did not invoke update"
-
-    # Keep an existing version, even if the old flat launcher differs.
-    rm "$launcher" "$CLAUDE_UPDATE_MARKER"
-    write_flat_claude
-    printf '# existing version\n' >> "$EXPECTED_CLAUDE_VERSION_FILE"
-    chmod 644 "$EXPECTED_CLAUDE_VERSION_FILE"
-    if "$repo_root/bin/claude-update" > "$temp_root/claude-update-output" 2>&1; then
-      fail "migration accepted non-executable existing version"
-    fi
-    grep -Fq 'not a regular executable version file' "$temp_root/claude-update-output" ||
-      fail "migration did not explain existing version refusal"
-    [[ -f "$launcher" && ! -L "$launcher" ]] || fail "refusal replaced flat launcher"
-    cmp "$temp_root/flat-claude-original" "$launcher" || fail "refusal changed flat launcher"
-    [[ ! -e "$CLAUDE_UPDATE_MARKER" ]] || fail "refused migration invoked update"
-    chmod 755 "$EXPECTED_CLAUDE_VERSION_FILE"
-    "$repo_root/bin/claude-update" > "$temp_root/claude-update-output"
-    assert_line '# existing version' "$EXPECTED_CLAUDE_VERSION_FILE"
-    [[ -f "$CLAUDE_UPDATE_MARKER" ]] || fail "existing version prevented update"
-    if CLAUDE_UPDATE_FAIL=17 "$repo_root/bin/claude-update"; then
-      fail "claude-update swallowed update failure"
-    else
-      [[ "$?" -eq 17 ]] || fail "claude-update changed update exit status"
-    fi
-    rm "$launcher" "$CLAUDE_UPDATE_MARKER"
-  done
-
-  for existing_version in absent present; do
-    for failure_step in ln mv; do
-      if [[ "$existing_version" == absent ]]; then rm "$EXPECTED_CLAUDE_VERSION_FILE"; fi
-      write_flat_claude
-      touch "$CLAUDE_FAIL_ONCE"
-      if CLAUDE_FAIL_STEP="$failure_step" "$repo_root/bin/claude-update" > "$temp_root/claude-update-output" 2>&1; then
-        fail "migration accepted failed $failure_step"
-      fi
-      [[ ! -e "$CLAUDE_FAIL_ONCE" ]] || fail "migration failure was not exercised"
-      [[ -f "$launcher" && ! -L "$launcher" ]] || fail "failed migration lost flat launcher"
-      cmp "$temp_root/flat-claude-original" "$launcher" || fail "failed migration changed flat launcher"
-      [[ ! -e "$CLAUDE_UPDATE_MARKER" ]] || fail "failed migration invoked update"
-      "$repo_root/bin/claude-update" > "$temp_root/claude-update-output"
-      [[ -L "$launcher" && -f "$CLAUDE_UPDATE_MARKER" ]] || fail "migration retry failed"
-      rm "$launcher" "$CLAUDE_UPDATE_MARKER"
-    done
-  done
-
-  for invalid_path in missing directory dangling; do
-    case "$invalid_path" in
-      directory) mkdir "$launcher" ;;
-      dangling) "$REAL_CLAUDE_LN" -s "$HOME/missing" "$launcher" ;;
-    esac
-    if "$repo_root/bin/claude-update" > "$temp_root/claude-update-output" 2>&1; then
-      fail "claude-update accepted $invalid_path launcher"
-    else
-      [[ "$?" -eq 1 ]] || fail "invalid launcher did not exit 1"
-    fi
-    grep -Fq 'run your platform installer' "$temp_root/claude-update-output" ||
-      fail "missing installer recovery instructions"
-    [[ ! -e "$CLAUDE_UPDATE_MARKER" ]] || fail "invalid launcher invoked update"
-    case "$invalid_path" in
-      directory) rmdir "$launcher" ;;
-      dangling) rm "$launcher" ;;
-    esac
-  done
-  write_flat_claude
-  for invalid_version in invalid 2.1.274/../../../escape; do
-    if FAKE_CLAUDE_VERSION="$invalid_version" "$repo_root/bin/claude-update" > "$temp_root/claude-update-output" 2>&1; then
-      fail "claude-update accepted invalid version"
-    fi
-    [[ -f "$launcher" && ! -L "$launcher" ]] || fail "invalid version moved launcher"
-    [[ ! -e "$CLAUDE_UPDATE_MARKER" ]] || fail "invalid version invoked update"
-  done
-)
 
 update_stub_dir="$temp_root/update-stubs"
 mkdir -p "$update_stub_dir"
@@ -1347,56 +1206,6 @@ for name in machine-update pnpm-update; do
 done
 [[ ! -s "$UPDATE_LOG" ]] || fail "update ran with a missing dependency"
 
-
-# uv-update upgrades a Homebrew uv with brew and any other uv with
-# `uv self update`.
-uv_update_stub_dir="$temp_root/uv-update-stubs"
-mkdir -p "$uv_update_stub_dir"
-for tool in uv brew; do
-  cat > "$uv_update_stub_dir/$tool" <<'STUB'
-#!/bin/sh
-name="${0##*/}"
-printf '%s' "$name" >> "$UPDATE_LOG"
-for arg in "$@"; do printf ' <%s>' "$arg" >> "$UPDATE_LOG"; done
-printf '\n' >> "$UPDATE_LOG"
-if [ "$name" = brew ] && [ "${1:-}" = list ]; then
-  exit "${BREW_LIST_STATUS:-1}"
-fi
-exit "${TOOL_FAIL:-0}"
-STUB
-  chmod +x "$uv_update_stub_dir/$tool"
-done
-
-: > "$UPDATE_LOG"
-PATH="$uv_update_stub_dir" "$HOME/.local/bin/uv-update"
-printf 'brew <list> <--formula> <uv>\nuv <self> <update>\n' > "$temp_root/update-expected"
-cmp "$temp_root/update-expected" "$UPDATE_LOG" || fail "uv-update did not self-update a standalone uv"
-
-: > "$UPDATE_LOG"
-PATH="$uv_update_stub_dir" BREW_LIST_STATUS=0 "$HOME/.local/bin/uv-update"
-printf 'brew <list> <--formula> <uv>\nbrew <upgrade> <uv>\n' > "$temp_root/update-expected"
-cmp "$temp_root/update-expected" "$UPDATE_LOG" || fail "uv-update did not upgrade a Homebrew uv with brew"
-
-for brew_list_status in 0 1; do
-  if PATH="$uv_update_stub_dir" BREW_LIST_STATUS="$brew_list_status" TOOL_FAIL=17 \
-    "$HOME/.local/bin/uv-update" 2>/dev/null; then
-    fail "uv-update swallowed an update failure"
-  else
-    [[ "$?" -eq 17 ]] || fail "uv-update changed the failure exit status"
-  fi
-done
-
-rm "$uv_update_stub_dir/brew"
-: > "$UPDATE_LOG"
-PATH="$uv_update_stub_dir" "$HOME/.local/bin/uv-update"
-assert_line 'uv <self> <update>' "$UPDATE_LOG"
-
-rm "$uv_update_stub_dir/uv"
-: > "$UPDATE_LOG"
-if PATH="$uv_update_stub_dir" "$HOME/.local/bin/uv-update" 2>/dev/null; then
-  fail "uv-update accepted a missing uv"
-fi
-[[ ! -s "$UPDATE_LOG" ]] || fail "uv-update ran without uv"
 
 # --- shell integration -------------------------------------------------------
 
@@ -1606,13 +1415,6 @@ if command -v zsh >/dev/null 2>&1; then
   [[ "$resolved_node_zsh" == "$brew_node_nvm_bin/node" ]] ||
     fail "Homebrew node shadowed nvm node under zsh; resolved to: $resolved_node_zsh"
   printf 'nvm node wins over Homebrew node under zsh too\n'
-fi
-
-# --- destroy -----------------------------------------------------------------
-
-"$repo_root/bin/destroy" --help >/dev/null
-if "$repo_root/bin/destroy" >/dev/null 2>&1; then
-  fail "destroy must require an explicit package"
 fi
 
 # --- git-sync ----------------------------------------------------------------

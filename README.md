@@ -33,8 +33,8 @@ machine brings it up to date without overwriting your own changes.
     injected.
   - **gh-agent** gives git and agents GitHub access using a token fetched from
     Bitwarden, so the machine needs no SSH key or saved GitHub login.
-- **Shell conveniences**: `git-sync` for branch cleanup, `destroy` for removing
-  packages, and update commands such as `claude-update` and `machine-update`.
+- **Shell conveniences**: `git-sync` for branch cleanup and update commands
+  such as `codex-update` and `machine-update`.
 - **Safe re-runs**: the installer backs up any file it changes and leaves your
   own configuration alone.
 
@@ -162,8 +162,9 @@ To give a project access to its own secrets, add its Bitwarden access token as
 | Command | What it updates |
 | --- | --- |
 | `git pull && ./scripts/install.sh` (or `install-macos.sh`) | This setup |
-| `claude-update`, `codex-update` | The agent CLIs |
-| `pnpm-update`, `uv-update` | pnpm and uv |
+| `claude update`, `codex-update` | The agent CLIs |
+| `pnpm-update` | pnpm |
+| `uv self update` (Ubuntu), `brew upgrade uv` (macOS) | uv |
 | `machine-update` | Ubuntu system packages |
 | `git -C ~/tools/gh-agent pull && ~/tools/gh-agent/install.sh` | gh-agent |
 

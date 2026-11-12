@@ -8,7 +8,7 @@ timestamp="$(date +%Y%m%d%H%M%S)"
 # uv's official installer for one release, pinned by the checksum of the script
 # itself. The script names its release, embeds the SHA-256 of every uv archive
 # and verifies the one it downloads, and writes the receipt that
-# `uv self update` (run by uv-update) needs. Bump both values together: fetch
+# `uv self update` needs. Bump both values together: fetch
 # uv-installer.sh from the new release's GitHub assets and hash the saved file.
 UV_VERSION="0.13.7"
 UV_INSTALLER_SHA256="d263ee68314cf5bea36b08e6bd9e2c4563240d7adb73756cf33af5c199b92db4"

@@ -26,7 +26,6 @@ the operating system forces a difference:
 | uv | uv's installer, pinned by checksum | Homebrew `uv` |
 | Python | system `python3` from apt, plus uv-managed 3.14 | uv-managed 3.14 |
 | Login shell | bash, `~/.bashrc` | zsh, `~/.zshrc` |
-| Package removal | `destroy` runs `apt purge` | `destroy` runs `brew uninstall` |
 | OS security updates | `unattended-upgrades`, configured | left to the user, documented only |
 
 Each installer refuses to run on the other platform, so running the wrong one
@@ -75,12 +74,9 @@ prints a pointer instead of invoking the wrong package manager.
   from `~/.bashrc`.
 - `shell/zshrc.custom`: zsh entrypoint for the same commands, sourced from
   `~/.zshrc`. This is the macOS default.
-- `bin/destroy`: package removal helper that purges named packages with
-  `apt purge` on Ubuntu and `brew uninstall` on macOS; its broader orphan and
-  cache cleanup is explicit.
 - `bin/git-proceed`: discovery shim for the `git-proceed` skill.
-- `bin/codex-update`, `bin/claude-update`, `bin/pnpm-update`,
-  `bin/uv-update`, and `bin/machine-update`: explicit update commands
+- `bin/codex-update`, `bin/pnpm-update`, and `bin/machine-update`: explicit
+  update commands
   installed into `~/.local/bin`
   (see Terminal Update Commands).
 - `scripts/prerequisites.sh`: Ubuntu first-boot helper for base apt packages,
@@ -455,7 +451,6 @@ Both installers:
   uv-managed Python is not made the default `python3`;
 - remove the `~/.local/bin/npm` wrapper earlier releases installed, but only
   when it is an unmodified copy; a changed copy is left in place with a notice;
-- install a `destroy` command in `~/.local/bin` for package purge cleanup;
 - create `~/.codex/skills`, `~/.codex/hooks`, `~/.codex/rules`,
   `~/.claude/skills`, `~/.claude/hooks`, `~/.local/bin`, and
   `~/.config/emi-dev-machines`;
@@ -799,7 +794,8 @@ Python covers development, and the Command Line Tools keep `/usr/bin/python3`
 for system use.
 
 Either installer leaves an existing `uv` alone, whether it came from uv's
-installer, Homebrew, or another source. Update uv with `uv-update`.
+installer, Homebrew, or another source. Update a standalone uv with
+`uv self update` and a Homebrew uv with `brew upgrade uv`.
 
 ### Codex CLI
 
@@ -978,22 +974,15 @@ The native binaries come from Anthropic's
 for Linux and macOS on x64 and arm64. The bootstrap checks their SHA-256 hashes
 against pins in `scripts/lib/common.sh` before installation. On macOS it also
 verifies the Apple code signature and Anthropic Developer Team ID `Q6L2SF6YDW`.
-The checked-in pin sets the initial version; `claude update` or `claude-update`
-moves the machine forward afterwards. Updating the bootstrap pin requires
+The checked-in pin sets the initial version; `claude update` moves the machine forward afterwards. Updating the bootstrap pin requires
 updating the version and all four hashes in `scripts/lib/common.sh` from a
 verified release manifest. See Anthropic's
 [binary integrity documentation](https://code.claude.com/docs/en/setup#binary-integrity-and-code-signing).
 
-For machines set up by the earlier bootstrap, install the updated wrappers as
-shown under [Terminal Update Commands](#terminal-update-commands), then run
-`claude-update` once. It reads the old regular-file launcher's version, stages
-a copy at `~/.local/share/claude/versions/<version>` (respecting
-`XDG_DATA_HOME`), and atomically replaces the launcher with a staged symlink
-before running `claude update` via PATH. If that version file already exists,
-it keeps it only if it is a regular executable file; otherwise it refuses and
-leaves the launcher alone. Failed publication preserves the flat launcher for
-a retry. It never deletes versions or uses sudo. Later runs just invoke the
-updater. The installer preserves old flat installs; it does not migrate them.
+Machines set up by the earlier bootstrap may have a regular-file launcher at
+`~/.local/bin/claude` instead of a symlink. The installer preserves that file
+and does not migrate it. To move to the managed versions/symlink layout, move
+the old launcher aside and rerun the platform installer.
 
 For a missing launcher, run the platform installer. If the launcher was removed
 by hand but its version file remains, the installer refuses that existing file:
@@ -1235,8 +1224,6 @@ invoked; installing the wrappers does not run updates.
 | Command | Behavior |
 | --- | --- |
 | `codex-update` | Runs `pnpm --config.minimum-release-age=0 add -g @openai/codex@latest` to update the pnpm-managed Codex CLI on Ubuntu or macOS. This invocation bypasses the release-age delay without changing the saved pnpm policy; the override key is kebab-case because pnpm CLI `--config.` flags use npmrc key names, and a camelCase key is silently ignored. |
-| `claude-update` | On Ubuntu or macOS, migrates an earlier bootstrap's regular-file launcher to the native versions/symlink layout if needed, then runs `claude update` via PATH. See [Claude Code](#claude-code) for migration and recovery details. |
-| `uv-update` | Runs `brew upgrade uv` when Homebrew manages uv (macOS), and otherwise `uv self update`, which works for the standalone install the Ubuntu installer performs. It does not upgrade uv-managed Python versions. |
 | `pnpm-update` | Runs `corepack install --global pnpm@latest` on Ubuntu or macOS. This is the same `latest` channel the installers use, so it updates pnpm without rerunning a full install; projects with a `packageManager` pin keep their selected version. Corepack must be on `PATH`. |
 | `machine-update` | Runs `sudo apt update && sudo apt upgrade -y` on Ubuntu/Debian. It upgrades packages only if the index refresh succeeds, and automatically accepts upgrade prompts. Requires apt and sudo; macOS is unsupported. |
 
@@ -1245,7 +1232,7 @@ without rerunning the full bootstrap:
 
 ```sh
 mkdir -p ~/.local/bin
-for name in codex-update claude-update pnpm-update uv-update machine-update; do
+for name in codex-update pnpm-update machine-update; do
   if [ -e "$HOME/.local/bin/$name" ]; then
     cp -p "$HOME/.local/bin/$name" "$HOME/.local/bin/$name.backup-$(date +%Y%m%d%H%M%S)"
   fi
@@ -1254,7 +1241,12 @@ done
 ```
 
 Run this from the repository root. The normal installers also refresh the
-wrappers and back up changed existing copies. Ensure `~/.local/bin` and the
+wrappers and back up changed existing copies.
+
+Earlier releases also installed `claude-update`, `uv-update`, and `destroy`.
+The installers no longer install or remove them, so copies on an existing
+machine stay until you delete them from `~/.local/bin`. Update Claude Code with
+`claude update`, and uv with `uv self update` or `brew upgrade uv`. Ensure `~/.local/bin` and the
 pnpm global binary directory precede older Codex installations on `PATH`.
 
 ### pnpm Supply-Chain Hardening
@@ -1303,35 +1295,6 @@ CI should install from the committed lockfile:
 ```sh
 pnpm install --frozen-lockfile
 ```
-
-### Package Removal
-
-The installer adds a `destroy` command in `~/.local/bin` that purges one or more
-named packages with the platform package manager: `sudo apt purge` on Ubuntu and
-`brew uninstall` on macOS.
-
-```sh
-destroy package-name
-```
-
-```sh
-destroy package-one package-two
-```
-
-To also remove orphaned dependencies and clean the package cache, opt in
-explicitly:
-
-```sh
-destroy --cleanup package-name
-```
-
-`--cleanup` runs `sudo apt autoremove --purge` and `sudo apt clean` on Ubuntu,
-and `brew autoremove` and `brew cleanup` on macOS. It deliberately stops short of
-`brew cleanup --prune=all`, which would clear the entire download cache rather
-than the stale entries this command promises to remove.
-
-On an unsupported platform, `destroy` exits with an error instead of guessing a
-package manager.
 
 ### Git Synchronization
 
