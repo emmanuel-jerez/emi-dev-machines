@@ -123,7 +123,9 @@ done
 # commands; docs/reference.md lists the variants they still miss.
 for required_deny in 'Read(//**/.envrc)' 'Read(//**/.env.staging)' 'Read(//**/.env.test)' \
   'Read(~/.ssh/**)' 'Bash(git push --force:*)' 'Bash(git push * +*)' 'Bash(git * reset --hard*)' \
-  'Bash(git checkout * -- *)' 'Bash(git restore .*)' 'Bash(git clean -*f*)'; do
+  'Bash(git checkout * -- *)' 'Bash(git restore .*)' 'Bash(git clean -*f*)' \
+  'Bash(git * push * --force)' 'Bash(git * checkout * -- *)' 'Bash(git * restore .*)' \
+  'Bash(git reset * --hard*)'; do
   grep -Fq "\"$required_deny\"" "$repo_root/claude/config/settings.json" ||
     fail "the seeded Claude settings must deny $required_deny"
 done

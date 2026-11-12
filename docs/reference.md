@@ -1276,7 +1276,10 @@ the shared instructions require it after a rebase, and `git clean -n` and
 `git restore --staged` stay allowed. `git clean -n` is denied too when it is
 combined with `-f`, because the rule matches the flag. `git restore <file>`
 without `.` still runs, because a rule broad enough to catch it would also
-block `git restore --staged`.
+block `git restore --staged`. The `git * <command>` forms match anywhere after
+`git`, so a `git commit -m` message or `git log --grep` that mentions one of
+these commands is denied too; write such a message to a file and use
+`git commit -F <file>`.
 
 Know the boundary: deny rules are a backstop, not a containment boundary.
 `Read` rules block the file tools and common shell readers that name the path
