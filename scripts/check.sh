@@ -75,7 +75,7 @@ required_paths=(
   ".agents/skills/emi-dev-machines/workflows/system-mr-review.md"
   "skills/find-docs/SKILL.md"
   "claude/config/settings.json"
-  "codex/config/AGENTS.md"
+  "agents/config/AGENTS.md"
   "claude/hooks/git-guard.mjs"
   "claude/hooks/git-guard.test.mjs"
   "claude/hooks/README.md"
@@ -125,7 +125,7 @@ done
 
 # Every MR/PR entrypoint must route to the shared description skill.
 for description_entrypoint in skills/github-pr/SKILL.md \
-  skills/git-proceed/SKILL.md codex/config/AGENTS.md; do
+  skills/git-proceed/SKILL.md agents/config/AGENTS.md; do
   grep -Fq 'mr-pr-description' "$repo_root/$description_entrypoint" ||
     fail "$description_entrypoint must reference mr-pr-description"
 done
@@ -156,12 +156,12 @@ repo_description_headings="$(awk '
 
 [[ "$(head -n 1 "$repo_root/CLAUDE.md")" == '@AGENTS.md' ]] ||
   fail "CLAUDE.md must start with @AGENTS.md"
-[[ "$(head -n 1 "$repo_root/claude/config/CLAUDE.md")" == '@~/.codex/AGENTS.md' ]] ||
-  fail "claude/config/CLAUDE.md must start with @~/.codex/AGENTS.md"
+[[ "$(head -n 1 "$repo_root/claude/config/CLAUDE.md")" == '@~/.agents/AGENTS.md' ]] ||
+  fail "claude/config/CLAUDE.md must start with @~/.agents/AGENTS.md"
 
 if grep -Fxq -e '# MR/PR titles and descriptions' -e '# Git repositories' \
   -e '# Tools and data sources' "$repo_root/claude/config/CLAUDE.md"; then
-  fail "shared instruction sections belong in codex/config/AGENTS.md"
+  fail "shared instruction sections belong in agents/config/AGENTS.md"
 fi
 
 for shell_file in "${shell_files[@]}"; do

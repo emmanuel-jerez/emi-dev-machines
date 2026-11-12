@@ -223,7 +223,8 @@ main() {
   validate_repository
   install_codex_config
   install_claude_settings
-  install_codex_instructions
+  install_agents_instructions
+  install_codex_instructions_link
   install_claude_instructions
   install_system_packages
   install_uv

@@ -1,6 +1,18 @@
 # Global agent instructions
 
-These instructions apply to every coding agent on this machine. Codex loads this file from `~/.codex/AGENTS.md`, and Claude Code imports it from `~/.claude/CLAUDE.md`. A repository's own `AGENTS.md` wins where it differs.
+These instructions apply to every coding agent on this machine. They live in `~/.agents/AGENTS.md`. Codex loads them through the `~/.codex/AGENTS.md` symlink, and Claude Code imports them from `~/.claude/CLAUDE.md`. A repository's own `AGENTS.md` wins where it differs.
+
+Keep this file as the entry point. When a topic grows past a few bullets, move
+it to its own file in `~/.agents/` and link it from here.
+
+# Parallel work
+
+- **Default to parallel:** Run independent work at the same time: tool calls,
+  searches, file reads, builds and tests, and subagents.
+- **Stay sequential only when parallel hurts the work:** For example, when a
+  step needs an earlier step's result, when two tasks would edit the same files
+  or shared state, or when splitting the work would lose context and lower the
+  quality of the result.
 
 # PR titles and descriptions
 

@@ -56,8 +56,10 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
   HOME="$check_home" "$installer" --check >/dev/null
   [[ ! -e "$check_home/.claude/CLAUDE.md" ]] ||
     fail "$(basename "$installer") --check created Claude instructions"
-  [[ ! -e "$check_home/.codex/AGENTS.md" ]] ||
+  [[ ! -e "$check_home/.codex/AGENTS.md" && ! -L "$check_home/.codex/AGENTS.md" ]] ||
     fail "$(basename "$installer") --check created Codex instructions"
+  [[ ! -e "$check_home/.agents" ]] ||
+    fail "$(basename "$installer") --check created shared agent instructions"
 
   skills_only_home="$temp_root/skills-only-$(basename "$installer")"
   HOME="$skills_only_home" "$installer" --skills-only >/dev/null
@@ -78,8 +80,10 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
     fail "$(basename "$installer") --skills-only created Claude settings"
   [[ ! -e "$skills_only_home/.claude/CLAUDE.md" ]] ||
     fail "$(basename "$installer") --skills-only created Claude instructions"
-  [[ ! -e "$skills_only_home/.codex/AGENTS.md" ]] ||
+  [[ ! -e "$skills_only_home/.codex/AGENTS.md" && ! -L "$skills_only_home/.codex/AGENTS.md" ]] ||
     fail "$(basename "$installer") --skills-only created Codex instructions"
+  [[ ! -e "$skills_only_home/.agents" ]] ||
+    fail "$(basename "$installer") --skills-only created shared agent instructions"
   [[ ! -e "$skills_only_home/.claude/hooks" ]] ||
     fail "$(basename "$installer") --skills-only installed Claude hooks"
 done
@@ -93,8 +97,8 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
     installer_trace="$temp_root/installer-trace"
     : > "$installer_trace"
     for step in require_platform require_manual_prerequisites validate_repository \
-      install_codex_config install_claude_settings install_codex_instructions \
-      install_claude_instructions \
+      install_codex_config install_claude_settings install_agents_instructions \
+      install_codex_instructions_link install_claude_instructions \
       install_system_packages install_uv install_python_runtime configure_pnpm_security \
       install_homebrew install_homebrew_packages install_nvm install_node_runtime \
       install_node_tooling install_agent_skills install_claude_hooks \
@@ -117,8 +121,11 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
     unset USER
     main > "$temp_root/installer-output"
     assert_line "Installed emi-dev-machines assets for $(id -un)" "$temp_root/installer-output"
-    assert_line install_codex_instructions "$installer_trace"
-    assert_line install_claude_instructions "$installer_trace"
+    # The Codex link and the Claude import both read the shared file, so it is
+    # installed first.
+    [[ "$(grep -E '^install_(agents_instructions|codex_instructions_link|claude_instructions)$' "$installer_trace" |
+      tr '\n' ' ')" == 'install_agents_instructions install_codex_instructions_link install_claude_instructions ' ]] ||
+      fail "$(basename "$installer") must install the shared instructions, then the Codex link, then the Claude instructions"
     [[ "$cli_requested" == true ]] || fail "$(basename "$installer") did not install Claude CLI"
     assert_line install_python_runtime "$installer_trace"
     if [[ "$installer" == "$repo_root/scripts/install.sh" ]]; then
@@ -890,11 +897,11 @@ grep -q 'node is unavailable' "$temp_root/node-warning" || fail "missing Node wa
   done
 )
 
-for client in codex claude; do
-  if [[ "$client" == codex ]]; then
-    instructions="$HOME/.codex/AGENTS.md"
-    seed="$repo_root/codex/config/AGENTS.md"
-    installer=install_codex_instructions
+for client in agents claude; do
+  if [[ "$client" == agents ]]; then
+    instructions="$HOME/.agents/AGENTS.md"
+    seed="$repo_root/agents/config/AGENTS.md"
+    installer=install_agents_instructions
     heading='# Global agent instructions'
   else
     instructions="$HOME/.claude/CLAUDE.md"
@@ -913,7 +920,8 @@ for client in codex claude; do
   [[ ! -s "$instructions_stdout" && ! -s "$instructions_stderr" ]] ||
     fail "fresh $client instructions install printed output"
   if [[ "$client" == claude ]]; then
-    assert_line '@~/.codex/AGENTS.md' "$instructions"
+    [[ "$(head -n 1 "$instructions")" == '@~/.agents/AGENTS.md' ]] ||
+      fail "Claude instructions must import the shared instructions first"
   fi
 
   printf '# user-owned\n' > "$instructions"
@@ -978,6 +986,93 @@ for client in codex claude; do
     fail "live $client instructions symlink was changed"
   assert_line '# user-owned symlink target' "$instructions_target"
 done
+
+# Codex reads global instructions only from ~/.codex/AGENTS.md, so the installer
+# links that path to the shared file instead of keeping a second copy.
+(
+  export HOME="$temp_root/codex-instructions-link"
+  mkdir -p "$HOME"
+  link="$HOME/.codex/AGENTS.md"
+  shared="$HOME/.agents/AGENTS.md"
+  link_stdout="$temp_root/codex-link-stdout"
+  link_stderr="$temp_root/codex-link-stderr"
+
+  assert_shared_link() {
+    [[ -L "$link" && "$(readlink "$link")" == "$shared" ]] ||
+      fail "$1: ~/.codex/AGENTS.md is not a symlink to ~/.agents/AGENTS.md"
+  }
+
+  # Fresh machine: no ~/.codex yet.
+  install_agents_instructions
+  install_codex_instructions_link > "$link_stdout" 2> "$link_stderr"
+  assert_shared_link "fresh install"
+  cmp -s "$repo_root/agents/config/AGENTS.md" "$link" ||
+    fail "reading ~/.codex/AGENTS.md did not return the shared instructions"
+  [[ ! -s "$link_stdout" && ! -s "$link_stderr" ]] || fail "fresh Codex link printed output"
+
+  # Re-running keeps the link and makes no backup.
+  install_codex_instructions_link > "$link_stdout" 2> "$link_stderr"
+  assert_shared_link "rerun"
+  link_backups=("$link".backup-*)
+  [[ ! -e "${link_backups[0]}" ]] || fail "an existing Codex link was backed up"
+  [[ ! -s "$link_stdout" && ! -s "$link_stderr" ]] || fail "unchanged Codex link printed output"
+
+  # Refreshing the shared file keeps the link valid.
+  printf '# user-owned\n' > "$shared"
+  install_agents_instructions 2>/dev/null
+  assert_shared_link "shared refresh"
+  cmp -s "$repo_root/agents/config/AGENTS.md" "$link" ||
+    fail "the Codex link did not follow a refreshed shared file"
+
+  # An existing regular file is backed up, then replaced by the link.
+  rm "$link"
+  printf '# old codex instructions\n' > "$link"
+  chmod 600 "$link"
+  install_codex_instructions_link > "$link_stdout" 2> "$link_stderr"
+  assert_shared_link "regular file migration"
+  link_backups=("$link".backup-*)
+  [[ "${#link_backups[@]}" -eq 1 && -f "${link_backups[0]}" && ! -L "${link_backups[0]}" ]] ||
+    fail "expected exactly one regular-file backup of the old Codex instructions"
+  [[ "$(<"${link_backups[0]}")" == '# old codex instructions' ]] ||
+    fail "the Codex instructions backup did not preserve the old content"
+  assert_mode 600 "${link_backups[0]}"
+  [[ ! -s "$link_stdout" ]] || fail "Codex migration notice went to stdout"
+  [[ "$(wc -l < "$link_stderr")" -eq 1 ]] || fail "expected one Codex migration notice"
+  grep -Fq "${link_backups[0]}" "$link_stderr" || fail "Codex migration notice omitted the backup path"
+  rm "${link_backups[0]}"
+
+  # A symlink to somewhere else is user-owned: leave it, live or dangling, and say so.
+  printf '# own\n' > "$temp_root/codex-own-instructions"
+  for other_target in "$temp_root/codex-own-instructions" "$HOME/dotfiles-missing/AGENTS.md"; do
+    rm "$link"
+    ln -s "$other_target" "$link"
+    install_codex_instructions_link > "$link_stdout" 2> "$link_stderr"
+    [[ -L "$link" && "$(readlink "$link")" == "$other_target" ]] ||
+      fail "a user-owned Codex instructions symlink was changed"
+    link_backups=("$link".backup-*)
+    [[ ! -e "${link_backups[0]}" ]] || fail "a user-owned Codex symlink was backed up"
+    [[ ! -s "$link_stdout" && "$(wc -l < "$link_stderr")" -eq 1 ]] ||
+      fail "expected one notice for a user-owned Codex symlink"
+    grep -Fq "$other_target" "$link_stderr" || fail "Codex symlink notice omitted its target"
+  done
+
+  # Directories and other non-files are left alone.
+  rm "$link"
+  mkdir "$link"
+  install_codex_instructions_link 2>/dev/null
+  [[ -d "$link" && ! -L "$link" ]] || fail "a Codex instructions directory was replaced"
+  rmdir "$link"
+
+  # Codex prefers AGENTS.override.md, so warn that the shared file is shadowed.
+  printf '# override\n' > "$HOME/.codex/AGENTS.override.md"
+  install_codex_instructions_link > "$link_stdout" 2> "$link_stderr"
+  assert_shared_link "override present"
+  [[ "$(<"$HOME/.codex/AGENTS.override.md")" == '# override' ]] ||
+    fail "the Codex override file was changed"
+  [[ ! -s "$link_stdout" ]] || fail "Codex override warning went to stdout"
+  grep -Fq "$HOME/.codex/AGENTS.override.md" "$link_stderr" ||
+    fail "missing warning about the Codex override file"
+)
 
 # --- shared skills and hooks -------------------------------------------------
 

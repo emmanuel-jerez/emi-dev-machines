@@ -58,7 +58,7 @@ validate_repository() {
     "$repo_root/skills/find-docs/SKILL.md"
     "$repo_root/claude/config/settings.json"
     "$repo_root/claude/config/CLAUDE.md"
-    "$repo_root/codex/config/AGENTS.md"
+    "$repo_root/agents/config/AGENTS.md"
     "$repo_root/claude/hooks/git-guard.mjs"
     "$repo_root/hooks/npm-guard.mjs"
     "$repo_root/codex/rules/pnpm-only.rules"
@@ -426,8 +426,51 @@ install_instructions_seed() {
   fi
 }
 
-install_codex_instructions() {
-  install_instructions_seed "$repo_root/codex/config/AGENTS.md" "$HOME/.codex/AGENTS.md"
+# The instructions every agent shares live in ~/.agents/AGENTS.md. The Codex
+# link and the Claude Code import both read this file, so install it first.
+install_agents_instructions() {
+  install_instructions_seed "$repo_root/agents/config/AGENTS.md" "$HOME/.agents/AGENTS.md"
+}
+
+# Codex reads global instructions only from ~/.codex/AGENTS.md, or from a
+# non-empty AGENTS.override.md beside it, and cannot import another file. Link
+# that path to the shared file instead of keeping a second copy that drifts. A
+# regular file is backed up and replaced; any symlink, live or dangling, and any
+# non-file are user-owned and left alone.
+install_codex_instructions_link() {
+  local link="$HOME/.codex/AGENTS.md"
+  local override="$HOME/.codex/AGENTS.override.md"
+  local target="$HOME/.agents/AGENTS.md"
+  local current temp_dir
+
+  mkdir -p "$HOME/.codex" || return 1
+  if [[ -e "$override" || -L "$override" ]]; then
+    printf 'Warning: Codex reads %s instead of %s while it exists and is not empty.\n' \
+      "$override" "$target" >&2
+  fi
+  if [[ -L "$link" ]]; then
+    current="$(readlink "$link")" || return 1
+    if [[ "$current" != "$target" ]]; then
+      printf 'Leaving %s unchanged: it links to %s, not %s.\n' "$link" "$current" "$target" >&2
+    fi
+    return 0
+  fi
+  if [[ -e "$link" && ! -f "$link" ]]; then
+    return 0
+  fi
+
+  backup_if_exists "$link" || return 1
+  # Stage the link beside its destination so replacing a file is one rename.
+  temp_dir="$(mktemp -d "$HOME/.codex/.agents-link.XXXXXX")" || return 1
+  if ! ln -s "$target" "$temp_dir/AGENTS.md" || ! mv -f "$temp_dir/AGENTS.md" "$link"; then
+    rm -rf -- "$temp_dir"
+    return 1
+  fi
+  rmdir "$temp_dir" || return 1
+  if [[ -n "$last_backup_path" ]]; then
+    printf 'Replaced %s with a link to %s; backup saved to %s.\n' \
+      "$link" "$target" "$last_backup_path" >&2
+  fi
 }
 
 install_claude_instructions() {
