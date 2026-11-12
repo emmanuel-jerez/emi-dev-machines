@@ -5,6 +5,9 @@
   the `CLAUDE.md` and `AGENTS.md` instruction seeds, Codex rules, agent
   guidance, or docs. The repository has no CI, so this local check is the only
   automated one.
+- When several installer steps locate the same tool, give them one shared
+  lookup, and test a case where separate lookups would disagree, such as a
+  non-executable file of that name on `PATH`.
 - Do not run the real bootstrap scripts as a test. They intentionally change the
   host. Extend the repository's temporary-home test instead.
 - Shell scripts must pass `bash -n`; checks must exercise the safe installer

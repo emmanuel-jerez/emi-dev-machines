@@ -13,6 +13,14 @@ timestamp="$(date +%Y%m%d%H%M%S)"
 UV_VERSION="0.13.7"
 UV_INSTALLER_SHA256="d263ee68314cf5bea36b08e6bd9e2c4563240d7adb73756cf33af5c199b92db4"
 
+# Node is managed with fnm on Ubuntu rather than a system package, so the
+# machine keeps one user-owned Node installation that a developer can switch
+# per project. fnm ships one binary per architecture in a release zip, pinned
+# here by the zip's SHA-256. Bump the version and both hashes together: the
+# release page lists each asset's digest, and hashing the saved zip must agree.
+FNM_VERSION="1.39.0"
+FNM_X64_ZIP_SHA256="7807664f39d39fc518da1c35ba0181e4b3267603c4b1dedeb4b5fc6ae440a224"
+FNM_ARM64_ZIP_SHA256="4eaff58b2c5bf30d0934027572dd0b5bbb60d2a1af309230b53662d4b1d45599"
 # Go follows the newest stable release that go.dev announces, so no version or
 # archive checksum is checked in. What is checked in is the signer: every Go
 # release archive carries a detached signature from Google's Linux package
@@ -60,75 +68,107 @@ configure_unattended_security_updates() {
   } | sudo tee /etc/apt/apt.conf.d/52emi-dev-machines-security-upgrades >/dev/null
 }
 
-configure_nodesource_repository() {
-  local architecture
-  local expected_fingerprint="6F71F525282841EEDAF851B42F59B5F99B1BE0B4"
-  local fingerprint
-  local temp_dir
-  local nodesource_keyring="/usr/share/keyrings/nodesource.gpg"
-
-  architecture="$(dpkg --print-architecture)"
-  if [[ "$architecture" != "amd64" && "$architecture" != "arm64" ]]; then
-    printf 'NodeSource does not support the detected architecture: %s\n' "$architecture" >&2
-    return 1
-  fi
-
-  temp_dir="$(mktemp -d)"
-  mkdir -m 700 "$temp_dir/gnupg"
-  curl --fail --location --proto '=https' --tlsv1.2 \
-    --output "$temp_dir/nodesource-repo.gpg.key" \
-    https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key
-
-  fingerprint="$(
-    GNUPGHOME="$temp_dir/gnupg" gpg --batch --no-tty --show-keys --with-colons \
-      "$temp_dir/nodesource-repo.gpg.key" |
-      awk -F: '$1 == "fpr" { print $10; exit }'
-  )"
-  if [[ "$fingerprint" != "$expected_fingerprint" ]]; then
-    printf 'Unexpected NodeSource signing-key fingerprint: %s\n' "$fingerprint" >&2
-    return 1
-  fi
-
-  GNUPGHOME="$temp_dir/gnupg" gpg --batch --no-tty --dearmor \
-    --output "$temp_dir/nodesource.gpg" \
-    "$temp_dir/nodesource-repo.gpg.key"
-  sudo install -d -m 755 /usr/share/keyrings
-  sudo install -m 644 "$temp_dir/nodesource.gpg" "$nodesource_keyring"
-  sudo tee /etc/apt/sources.list.d/nodesource.sources >/dev/null <<EOF
-Types: deb
-URIs: https://deb.nodesource.com/node_24.x
-Suites: nodistro
-Components: main
-Architectures: $architecture
-Signed-By: $nodesource_keyring
-EOF
-  rm -rf -- "$temp_dir"
-}
-
 install_system_packages() {
   sudo apt update
   # Go comes from go.dev, not apt; see install_go.
   # Python 3 from apt is the system interpreter (`python` included); uv, below,
   # manages newer Python versions and project environments.
-  sudo apt install -y ca-certificates curl gnupg jq unattended-upgrades \
+  # unzip unpacks the fnm release zip.
+  sudo apt install -y ca-certificates curl gnupg jq unattended-upgrades unzip \
     python3 python3-dev python3-pip python3-venv python-is-python3
   configure_unattended_security_updates
+}
 
-  if ! command -v node >/dev/null 2>&1 || [[ "$(node --version)" != v24.* ]]; then
-    configure_nodesource_repository
-    sudo apt update
-    sudo apt install -y nodejs
+# fnm's data directory, where fnm's own installer puts the binary and where the
+# managed shell block loads it from.
+fnm_install_dir() {
+  printf '%s\n' "${FNM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/fnm}"
+}
+
+# The fnm every installer step uses: an executable fnm on PATH, otherwise the
+# one in fnm_install_dir, whether or not it exists yet. bash's `command -v`
+# also reports a non-executable file on PATH, so that case is checked here.
+installed_fnm() {
+  local existing
+
+  existing="$(command -v fnm 2>/dev/null)" || existing=""
+  if [[ "$existing" == /* && -f "$existing" && -x "$existing" ]]; then
+    printf '%s\n' "$existing"
+  else
+    printf '%s/fnm\n' "$(fnm_install_dir)"
+  fi
+}
+
+# Install fnm into fnm_install_dir unless installed_fnm already runs. The shell
+# block loads `fnm env`, so this step never edits rc files.
+install_fnm() (
+  set -e
+  local fnm_dir destination archive checksum existing actual temp_dir
+
+  fnm_dir="$(fnm_install_dir)"
+  destination="$fnm_dir/fnm"
+  existing="$(installed_fnm)"
+  if [[ -f "$existing" && -x "$existing" ]]; then
+    return 0
+  fi
+  if [[ -e "$destination" || -L "$destination" ]]; then
+    printf 'Refusing to replace existing path %s\n' "$destination" >&2
+    return 1
   fi
 
-  export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
-  mkdir -p "$HOME/.local/bin" "$PNPM_HOME/bin"
-  prepend_path "$PNPM_HOME"
-  prepend_path "$PNPM_HOME/bin"
-  prepend_path "$HOME/.local/bin"
+  case "$(uname -m)" in
+    x86_64|amd64)
+      archive=fnm-linux.zip
+      checksum="$FNM_X64_ZIP_SHA256"
+      ;;
+    aarch64|arm64)
+      archive=fnm-arm64.zip
+      checksum="$FNM_ARM64_ZIP_SHA256"
+      ;;
+    *)
+      printf 'Unsupported fnm architecture: %s\n' "$(uname -m)" >&2
+      return 1
+      ;;
+  esac
 
-  if ! command -v codex >/dev/null 2>&1; then
-    sudo /usr/bin/npm install --global --ignore-scripts @openai/codex@latest
+  # Stage beside the destination so publication is a rename, and a failed
+  # download never leaves a partial fnm that blocks the next attempt.
+  mkdir -p "$fnm_dir" || return 1
+  temp_dir="$(mktemp -d "$fnm_dir/.fnm-install.XXXXXX")" || return 1
+  trap 'rm -rf -- "$temp_dir"' EXIT
+  trap 'exit 1' HUP INT TERM
+  curl --fail --location --proto '=https' --tlsv1.2 \
+    --output "$temp_dir/$archive" \
+    "https://github.com/Schniz/fnm/releases/download/v$FNM_VERSION/$archive" || return 1
+  actual="$(sha256sum "$temp_dir/$archive" | awk '{print $1}')"
+  if [[ "$actual" != "$checksum" ]]; then
+    printf 'fnm checksum verification failed.\n' >&2
+    return 1
   fi
+  if [[ "$(unzip -Z1 "$temp_dir/$archive")" != fnm ]]; then
+    printf 'Unexpected fnm archive contents.\n' >&2
+    return 1
+  fi
+  unzip -p "$temp_dir/$archive" fnm > "$temp_dir/fnm" || return 1
+  chmod 755 "$temp_dir/fnm" || return 1
+  mv "$temp_dir/fnm" "$destination"
+)
+
+# A default Node is the developer's choice once fnm has one, so only a machine
+# without a default gets the latest LTS; fnm tags it `default` and `lts-latest`.
+# The rest of the install then runs with the default Node first on PATH, as
+# `nvm use default` arranges on macOS and the shell block does for new shells.
+install_node_runtime() {
+  local fnm_bin
+
+  fnm_bin="$(installed_fnm)"
+  if ! "$fnm_bin" default >/dev/null 2>&1; then
+    "$fnm_bin" install --lts
+  fi
+  node_bin_dir="$("$fnm_bin" exec --using=default -- \
+    node -p 'require("node:path").dirname(process.execPath)')"
+  : "${node_bin_dir:?fnm did not report the default Node bin directory}"
+  prepend_path "$node_bin_dir"
 }
 
 # Succeeds when Go version $1 is newer than $2, both spelled like go.dev's
@@ -293,6 +333,9 @@ install_uv() (
 install_shell_integration() {
   install_shell_files
   install_shell_rc_source "$HOME/.bashrc" bashrc.custom
+  # Login shells that skip the interactive part of ~/.bashrc, such as those an
+  # editor or remote launcher starts, get fnm's default Node from here.
+  install_shell_rc_source "$HOME/.profile" profile.custom
 }
 
 install_claude_system_link() {
@@ -312,7 +355,7 @@ install_claude_system_link() {
     return 0
   fi
 
-  # A child cannot change its parent's PATH; expose Claude like the global Codex.
+  # A child cannot change its parent's PATH; expose Claude on the system PATH.
   sudo install -d -m 755 "$system_bin_dir"
   sudo ln -s "$launcher" "$system_claude"
 }
@@ -356,6 +399,9 @@ main() {
   install_go
   install_uv
   install_python_runtime
+  install_fnm
+  install_node_runtime
+  install_node_tooling
   install_pnpm
   configure_pnpm_security
   configure_git_rebase

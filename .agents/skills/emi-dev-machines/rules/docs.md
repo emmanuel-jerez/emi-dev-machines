@@ -4,6 +4,9 @@
   the step-by-step install. Keep `docs/reference.md` aligned with the exact
   prerequisite, installer, verification, and cleanup behavior, and keep the
   README's steps consistent with it.
+- Manual commands in the docs, such as migration or cleanup steps, follow the
+  same rules as installer code. After rebasing onto a change to a rule,
+  recheck the commands and any "the one exception" wording against it.
 - Update the closest document in the same change as a behavior change; remove
   obsolete examples rather than leaving competing instructions.
 - State the supported tools plainly. Do not describe removed Cursor behavior as
@@ -30,8 +33,9 @@
   `docs/reference.md` may describe the behavior in full; agent guidance points
   to the seed.
 - Record what a platform deliberately does not do, and why, when the other
-  platform automates it. The macOS Software Update and Homebrew sections are the
-  reference examples.
+  platform automates it, including a guarantee added to only one platform,
+  such as keeping a tool on `PATH` for login shells. The macOS Software Update
+  and Homebrew sections are the reference examples.
 - When a change makes an installed command depend on state that only a full
   installer run creates, say which existing machines need that run before any
   documented shortcut, such as copying the `~/.local/bin` wrappers, works.

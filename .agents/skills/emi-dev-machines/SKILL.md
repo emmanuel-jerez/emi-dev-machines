@@ -23,10 +23,11 @@ When this repository is the active workspace:
 
 - `scripts/lib/common.sh` holds every platform-neutral installer function and is
   sourced by both installers. Shared behavior changes here, once.
-- `scripts/install.sh` is the Ubuntu entrypoint (apt, NodeSource, unattended
-  security upgrades, the latest Go from go.dev in `/usr/local/go`, uv's
-  checksum-pinned installer, the `sudo` link from `/usr/local/bin/claude` to the user's
-  Claude launcher, `~/.bashrc`).
+- `scripts/install.sh` is the Ubuntu entrypoint (apt, fnm with the latest Node
+  LTS, unattended security upgrades, the latest Go from go.dev in
+  `/usr/local/go`, uv's checksum-pinned installer, the `sudo` link from
+  `/usr/local/bin/claude` to the user's Claude launcher, `~/.bashrc`, and a
+  login-shell block in `~/.profile`).
 - `scripts/install-macos.sh` is the macOS entrypoint (Homebrew verification,
   Homebrew packages including uv, nvm at a pinned commit, Node 24, `~/.zshrc`).
 - `scripts/prerequisites.sh` and `scripts/prerequisites-macos.sh` stay

@@ -158,22 +158,7 @@ install_node_runtime() {
   nvm alias default "$NODE_MAJOR"
   nvm use default
   : "${NVM_BIN:?nvm did not report an active Node bin directory}"
-}
-
-install_node_tooling() {
-  local npm_bin="$NVM_BIN/npm"
-
-  export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
-  mkdir -p "$HOME/.local/bin" "$PNPM_HOME/bin"
-  prepend_path "$PNPM_HOME"
-  prepend_path "$PNPM_HOME/bin"
-  prepend_path "$HOME/.local/bin"
-
-  # Call npm by absolute path so the install uses the Node that nvm just
-  # activated, whatever else is on PATH.
-  if ! command -v codex >/dev/null 2>&1; then
-    "$npm_bin" install --global --ignore-scripts @openai/codex@latest
-  fi
+  node_bin_dir="$NVM_BIN"
 }
 
 install_shell_integration() {

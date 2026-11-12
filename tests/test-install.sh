@@ -34,8 +34,11 @@ mkdir -p "$HOME"
 
 # Keep the config locations deterministic no matter how the host is configured.
 unset XDG_CONFIG_HOME XDG_DATA_HOME
-# An empty NVM_DIR keeps the shell snippets from sourcing the real user's nvm.
+# An empty NVM_DIR keeps the shell snippets from sourcing the real user's nvm,
+# and an empty FNM_DIR does the same for the real user's fnm.
 export NVM_DIR="$temp_root/no-nvm"
+export FNM_DIR="$temp_root/no-fnm"
+unset FNM_MULTISHELL_PATH
 
 # shellcheck source=scripts/lib/common.sh
 source "$repo_root/scripts/lib/common.sh"
@@ -100,7 +103,7 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
       install_codex_config install_claude_settings install_agents_instructions \
       install_codex_instructions_link install_claude_instructions \
       install_system_packages install_go install_uv install_python_runtime install_pnpm configure_pnpm_security configure_git_rebase \
-      install_homebrew install_homebrew_packages install_nvm install_node_runtime \
+      install_homebrew install_homebrew_packages install_fnm install_nvm install_node_runtime \
       install_node_tooling install_agent_skills install_claude_hooks \
       install_codex_hooks install_codex_rules install_local_bin_commands \
       install_shell_integration install_claude_system_link; do
@@ -143,6 +146,18 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
     elif grep -Fxq install_go "$installer_trace"; then
       fail 'macOS must install Go with Homebrew, not the go.dev archive'
     fi
+    # Each platform installs its Node manager, then the default Node, then the
+    # shared tooling, all before pnpm is installed and configured.
+    if [[ "$installer" == "$repo_root/scripts/install.sh" ]]; then
+      node_manager=install_fnm
+      grep -Fxq install_nvm "$installer_trace" && fail 'Ubuntu must not install nvm'
+    else
+      node_manager=install_nvm
+      grep -Fxq install_fnm "$installer_trace" && fail 'macOS must not install fnm'
+    fi
+    [[ "$(grep -Fx -A 4 "$node_manager" "$installer_trace" | tr '\n' ' ')" == \
+      "$node_manager install_node_runtime install_node_tooling install_pnpm configure_pnpm_security " ]] ||
+      fail "$(basename "$installer") must install $node_manager, Node, and its tooling before pnpm"
     if [[ "$installer" == "$repo_root/scripts/install.sh" ]]; then
       [[ "$(awk '/^install_claude_cli$/ { getline; print; exit }' "$installer_trace")" == install_claude_system_link ]] ||
         fail 'Ubuntu must publish the system link immediately after installing Claude CLI'
@@ -294,6 +309,199 @@ EOF
   done
 )
 
+
+# Exercise the Ubuntu fnm installer with bounded download, checksum, and unzip
+# stubs, so the test needs neither the network nor a zip tool.
+(
+  source "$repo_root/scripts/install.sh"
+  export HOME="$temp_root/fnm-home"
+  export FNM_DIR="$HOME/.local/share/fnm"
+  export FNM_DOWNLOAD_LOG="$temp_root/fnm-download.log"
+  mkdir -p "$HOME"
+  : > "$FNM_DOWNLOAD_LOG"
+  fnm_bin="$FNM_DIR/fnm"
+  # Do not depend on whether the host already has fnm installed.
+  command() {
+    if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
+      PATH="${test_fnm_path:+$test_fnm_path:}$FNM_DIR" builtin command "$@"
+      return "$?"
+    fi
+    builtin command "$@"
+  }
+  uname() {
+    if [[ "${1:-}" == -m ]]; then printf '%s\n' "$test_arch"; else "$real_uname" "$@"; fi
+  }
+  curl() {
+    printf '%s\n' "${*: -1}" >> "$FNM_DOWNLOAD_LOG"
+    [[ "$download_ok" == true ]] || return 1
+    while [[ "$1" != --output ]]; do shift; done
+    printf 'zip-fixture\n' > "$2"
+  }
+  sha256sum() { printf '%s  fixture\n' "$test_hash"; }
+  unzip() {
+    case "$1" in
+      -Z1) printf '%s\n' "$test_zip_listing" ;;
+      -p) printf '#!/bin/sh\necho fnm-fixture\n' ;;
+      *) return 1 ;;
+    esac
+  }
+  assert_no_staging_left() {
+    if compgen -G "$FNM_DIR/.fnm-install.*" >/dev/null; then
+      fail "$1 left a staging directory"
+    fi
+  }
+
+  # An existing fnm elsewhere on PATH must prevent a download.
+  existing_dir="$temp_root/fnm-existing"
+  mkdir -p "$existing_dir"
+  printf '#!/bin/sh\necho existing-fnm\n' > "$existing_dir/fnm"
+  chmod 755 "$existing_dir/fnm"
+  test_fnm_path="$existing_dir"
+  download_ok=false
+  install_fnm || fail "did not preserve fnm on PATH"
+  [[ ! -e "$fnm_bin" && ! -s "$FNM_DOWNLOAD_LOG" ]] || fail "shadowed existing fnm on PATH"
+  test_fnm_path=""
+
+  for test_arch in x86_64 aarch64; do
+    case "$test_arch" in
+      x86_64) test_hash="$FNM_X64_ZIP_SHA256" archive=fnm-linux.zip ;;
+      aarch64) test_hash="$FNM_ARM64_ZIP_SHA256" archive=fnm-arm64.zip ;;
+    esac
+    download_ok=true
+    test_zip_listing=fnm
+    : > "$FNM_DOWNLOAD_LOG"
+    install_fnm || fail "fnm install failed on $test_arch"
+    [[ "$("$fnm_bin")" == fnm-fixture ]] || fail "fnm was not installed into $FNM_DIR on $test_arch"
+    assert_mode 755 "$fnm_bin"
+    assert_line "https://github.com/Schniz/fnm/releases/download/v$FNM_VERSION/$archive" "$FNM_DOWNLOAD_LOG"
+    assert_no_staging_left "fnm install on $test_arch"
+    rm "$fnm_bin"
+  done
+
+  test_arch=aarch64
+  test_hash="$FNM_ARM64_ZIP_SHA256"
+  install_fnm
+  download_ok=false
+  : > "$FNM_DOWNLOAD_LOG"
+  install_fnm || fail "existing fnm installation was not preserved"
+  [[ ! -s "$FNM_DOWNLOAD_LOG" ]] || fail "downloaded fnm over an existing installation"
+  rm "$fnm_bin"
+
+  if (set -e; install_fnm) 2>/dev/null; then fail "accepted failed fnm download"; fi
+  [[ ! -e "$fnm_bin" ]] || fail "failed download installed fnm"
+  assert_no_staging_left 'failed fnm download'
+
+  download_ok=true
+  test_hash=invalid
+  if (set -e; install_fnm) 2>/dev/null; then fail "accepted invalid fnm checksum"; fi
+  [[ ! -e "$fnm_bin" ]] || fail "installed an fnm that failed verification"
+  assert_no_staging_left 'invalid fnm checksum'
+  test_hash="$FNM_ARM64_ZIP_SHA256"
+
+  test_zip_listing=$'fnm\nextra'
+  if (set -e; install_fnm) 2>/dev/null; then fail "accepted unexpected fnm archive contents"; fi
+  [[ ! -e "$fnm_bin" ]] || fail "installed fnm from an unexpected archive"
+  test_zip_listing=fnm
+
+  test_arch=riscv64
+  if (set -e; install_fnm) 2>/dev/null; then fail "accepted an unsupported fnm architecture"; fi
+  test_arch=aarch64
+
+  printf 'user file\n' > "$fnm_bin"
+  chmod 644 "$fnm_bin"
+  if (set -e; install_fnm) 2>/dev/null; then fail "replaced a non-executable user file"; fi
+  assert_line 'user file' "$fnm_bin"
+)
+
+# Ubuntu's default Node comes from fnm. A machine without a default gets the
+# latest LTS; an existing default is the developer's choice and is kept. Either
+# way the default Node's bin ends up first on PATH for the rest of the install.
+(
+  source "$repo_root/scripts/install.sh"
+  export HOME="$temp_root/fnm-node-home"
+  export FNM_DIR="$HOME/.local/share/fnm"
+  export FNM_LOG="$temp_root/fnm-node.log"
+  export FNM_STATE="$temp_root/fnm-default-set"
+  export FNM_NODE_BIN="$FNM_DIR/node-versions/v26.0.0/installation/bin"
+  mkdir -p "$FNM_DIR" "$FNM_NODE_BIN"
+  command() {
+    if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
+      PATH="$FNM_DIR" builtin command "$@"
+      return "$?"
+    fi
+    builtin command "$@"
+  }
+  cat > "$FNM_DIR/fnm" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$FNM_LOG"
+case "$1" in
+  default) [[ -e "$FNM_STATE" ]] ;;
+  install) [[ "$*" == 'install --lts' ]] && touch "$FNM_STATE" ;;
+  exec)
+    [[ -e "$FNM_STATE" && "$2" == --using=default && "$3" == -- && "$4" == node ]] || exit 1
+    printf '%s\n' "$FNM_NODE_BIN"
+    ;;
+  *) exit 1 ;;
+esac
+EOF
+  chmod 755 "$FNM_DIR/fnm"
+
+  : > "$FNM_LOG"
+  install_node_runtime
+  assert_line 'install --lts' "$FNM_LOG"
+  [[ "$node_bin_dir" == "$FNM_NODE_BIN" ]] || fail "install_node_runtime reported $node_bin_dir"
+  [[ "${PATH%%:*}" == "$FNM_NODE_BIN" ]] || fail "the default Node bin is not first on PATH"
+
+  : > "$FNM_LOG"
+  install_node_runtime
+  if grep -Fq install "$FNM_LOG"; then fail "replaced an existing fnm default Node"; fi
+
+  # A non-executable fnm on PATH is skipped by install_fnm, so this step must
+  # skip it too and use the fnm that install_fnm installed.
+  broken_fnm_dir="$temp_root/fnm-broken-path"
+  mkdir -p "$broken_fnm_dir"
+  printf 'not a program\n' > "$broken_fnm_dir/fnm"
+  chmod 644 "$broken_fnm_dir/fnm"
+  command() {
+    if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
+      PATH="$broken_fnm_dir" builtin command "$@"
+      return "$?"
+    fi
+    builtin command "$@"
+  }
+  : > "$FNM_LOG"
+  install_node_runtime || fail "used a non-executable fnm from PATH"
+  [[ "$node_bin_dir" == "$FNM_NODE_BIN" ]] || fail "did not fall back to the installed fnm"
+
+  rm "$FNM_STATE"
+  printf '#!/usr/bin/env bash\nexit 1\n' > "$FNM_DIR/fnm"
+  if (set -e; install_node_runtime) 2>/dev/null; then fail "accepted a failed fnm Node install"; fi
+)
+
+# The shared tooling step installs Codex with the default Node's own npm, never
+# with sudo. pnpm is installed separately, as a standalone executable.
+(
+  export HOME="$temp_root/node-tooling-home"
+  export NODE_TOOLING_LOG="$temp_root/node-tooling.log"
+  node_bin_dir="$temp_root/node-tooling-bin"
+  mkdir -p "$HOME" "$node_bin_dir"
+  for tool in npm sudo; do
+    printf '#!/usr/bin/env bash\nprintf "%%s %%s\\n" %s "$*" >> "$NODE_TOOLING_LOG"\n' "$tool" > "$node_bin_dir/$tool"
+    chmod 755 "$node_bin_dir/$tool"
+  done
+  command() {
+    if [[ "${1:-}" == -v && "${2:-}" == codex ]]; then return 1; fi
+    builtin command "$@"
+  }
+  : > "$NODE_TOOLING_LOG"
+  install_node_tooling
+  assert_line 'npm install --global --ignore-scripts @openai/codex@latest' "$NODE_TOOLING_LOG"
+  [[ "$(wc -l < "$NODE_TOOLING_LOG")" -eq 1 ]] || fail "install_node_tooling ran more than the Codex install"
+  if grep -q '^sudo ' "$NODE_TOOLING_LOG"; then fail "install_node_tooling used sudo"; fi
+  [[ "${PATH%%:*}" == "$HOME/.local/bin" ]] || fail "~/.local/bin is not first on PATH after tooling"
+  unset node_bin_dir
+  if (install_node_tooling) 2>/dev/null; then fail "ran tooling without a default Node"; fi
+)
 
 # Exercise the Ubuntu uv installer with bounded download and checksum stubs.
 (
@@ -1642,7 +1850,7 @@ done
 # --- shell integration -------------------------------------------------------
 
 install_shell_files
-for shell_file in common.sh bashrc.custom zshrc.custom; do
+for shell_file in common.sh bashrc.custom zshrc.custom profile.custom; do
   [[ -f "$HOME/.config/emi-dev-machines/$shell_file" ]] ||
     fail "missing $shell_file in ~/.config/emi-dev-machines"
 done
@@ -1882,6 +2090,107 @@ if command -v zsh >/dev/null 2>&1; then
     fail "Homebrew node shadowed nvm node under zsh; resolved to: $resolved_node_zsh"
   printf 'nvm node wins over Homebrew node under zsh too\n'
 fi
+
+# --- fnm's Node in new shells -------------------------------------------------
+
+# The managed shell block loads fnm from its data directory. Its per-shell bin
+# must win over a directory the user's rc put first, such as fnm's `default`
+# alias bin, so `fnm use` takes effect, while ~/.local/bin shims still win.
+fnm_shell_home="$temp_root/fnm-shell-home"
+fnm_shell_dir="$fnm_shell_home/.local/share/fnm"
+fnm_shell_multishell="$temp_root/fnm-multishell"
+fnm_shell_default_bin="$fnm_shell_dir/aliases/default/bin"
+mkdir -p "$fnm_shell_home/.local/bin" "$fnm_shell_multishell/bin" "$fnm_shell_default_bin"
+printf '#!/usr/bin/env bash\nprintf "shim-pnpm\\n"\n' > "$fnm_shell_home/.local/bin/pnpm"
+printf '#!/usr/bin/env bash\nprintf "fnm-node\\n"\n' > "$fnm_shell_multishell/bin/node"
+printf '#!/usr/bin/env bash\nprintf "default-node\\n"\n' > "$fnm_shell_default_bin/node"
+cat > "$fnm_shell_dir/fnm" <<EOF
+#!/usr/bin/env bash
+[ "\$*" = "env --use-on-cd --shell \$4" ] || exit 1
+printf 'export PATH="%s/bin":"\$PATH"\n' '$fnm_shell_multishell'
+printf 'export FNM_MULTISHELL_PATH="%s"\n' '$fnm_shell_multishell'
+printf 'export FNM_TEST_SHELL="%s"\n' "\$4"
+EOF
+chmod +x "$fnm_shell_home/.local/bin/pnpm" "$fnm_shell_multishell/bin/node" \
+  "$fnm_shell_default_bin/node" "$fnm_shell_dir/fnm"
+
+assert_fnm_shell() {
+  local shell_name="$1"
+  local rc_file="$2"
+  local resolved
+
+  resolved="$(env -u FNM_DIR -u FNM_MULTISHELL_PATH HOME="$fnm_shell_home" \
+    PATH="$fnm_shell_default_bin:/usr/bin:/bin" "$shell_name" -c "
+      . '$repo_root/shell/$rc_file'
+      printf '%s %s %s %s\n' \"\$(command -v node)\" \"\$(command -v pnpm)\" \
+        \"\$(command -v fnm)\" \"\$FNM_TEST_SHELL\"
+    ")"
+  [[ "$resolved" == "$fnm_shell_multishell/bin/node $fnm_shell_home/.local/bin/pnpm $fnm_shell_dir/fnm $shell_name" ]] ||
+    fail "the $shell_name shell block did not load fnm; resolved: $resolved"
+  printf 'the %s shell block loads fnm and keeps its Node ahead of the default alias\n' "$shell_name"
+}
+
+assert_fnm_shell bash bashrc.custom
+if command -v zsh >/dev/null 2>&1; then
+  assert_fnm_shell zsh zshrc.custom
+else
+  printf 'skipping zsh fnm test: zsh is not installed\n'
+fi
+
+# A shell that loads both nvm and fnm keeps nvm's Node, as before the managed
+# block loaded fnm, so a Mac whose own rc also runs `fnm env` is unchanged.
+both_nvm="$temp_root/both-nvm"
+mkdir -p "$both_nvm/bin" "$fnm_shell_multishell/bin"
+printf '#!/usr/bin/env bash\nprintf "nvm-node\\n"\n' > "$both_nvm/bin/node"
+chmod +x "$both_nvm/bin/node"
+printf 'export NVM_BIN="%s"\n' "$both_nvm/bin" > "$both_nvm/nvm.sh"
+resolved_both="$(env -u FNM_MULTISHELL_PATH HOME="$fnm_shell_home" NVM_DIR="$both_nvm" \
+  FNM_DIR="$fnm_shell_dir" PATH="$both_nvm/bin:/usr/bin:/bin" bash -c "
+    . '$repo_root/shell/bashrc.custom'
+    command -v node
+  ")"
+[[ "$resolved_both" == "$both_nvm/bin/node" ]] ||
+  fail "fnm's Node shadowed nvm's when both were loaded; resolved: $resolved_both"
+printf 'nvm node keeps priority when the shell loads both nvm and fnm\n'
+
+# --- fnm's Node in login shells ----------------------------------------------
+
+# Editors and remote launchers start login shells that skip the interactive part
+# of ~/.bashrc, so the Ubuntu installer also sources profile.custom from
+# ~/.profile. It puts fnm's default Node on PATH there, under plain sh too, so
+# the enabled agent hooks can run `node`, and leaves a shell that already
+# loaded fnm alone.
+(
+  source "$repo_root/scripts/install.sh"
+  export HOME="$temp_root/profile-home"
+  mkdir -p "$HOME"
+  printf 'user_profile=1\n' > "$HOME/.profile"
+  install_shell_integration >/dev/null
+  assert_line 'user_profile=1' "$HOME/.profile"
+  assert_line '  . "$HOME/.config/emi-dev-machines/profile.custom"' "$HOME/.profile"
+  assert_line '  . "$HOME/.config/emi-dev-machines/bashrc.custom"' "$HOME/.bashrc"
+  profile_backups=("$HOME"/.profile.backup-*)
+  [[ -e "${profile_backups[0]}" ]] || fail "~/.profile was not backed up before the block was added"
+)
+
+profile_home="$temp_root/profile-node-home"
+profile_default_bin="$profile_home/.local/share/fnm/aliases/default/bin"
+mkdir -p "$profile_default_bin"
+printf '#!/bin/sh\necho default-node\n' > "$profile_default_bin/node"
+chmod +x "$profile_default_bin/node"
+resolved_login_node="$(env -u FNM_DIR -u FNM_MULTISHELL_PATH HOME="$profile_home" \
+  PATH="/usr/bin:/bin" sh -c ". '$repo_root/shell/profile.custom'; command -v node")"
+[[ "$resolved_login_node" == "$profile_default_bin/node" ]] ||
+  fail "profile.custom did not put fnm's default Node on PATH; resolved: $resolved_login_node"
+loaded_path="$(env -u FNM_DIR HOME="$profile_home" FNM_MULTISHELL_PATH="$temp_root/loaded" \
+  PATH="/usr/bin:/bin" sh -c ". '$repo_root/shell/profile.custom'; printf '%s' \"\$PATH\"")"
+[[ "$loaded_path" == "/usr/bin:/bin" ]] ||
+  fail "profile.custom changed PATH in a shell that already loaded fnm: $loaded_path"
+twice_path="$(env -u FNM_DIR -u FNM_MULTISHELL_PATH HOME="$profile_home" PATH="/usr/bin:/bin" sh -c "
+  . '$repo_root/shell/profile.custom'; . '$repo_root/shell/profile.custom'; printf '%s' \"\$PATH\"")"
+[[ "$twice_path" == "$profile_default_bin:/usr/bin:/bin" ]] ||
+  fail "profile.custom added fnm's default bin more than once: $twice_path"
+printf 'profile.custom puts fnm default Node on PATH for login shells\n'
 
 # --- git-sync ----------------------------------------------------------------
 

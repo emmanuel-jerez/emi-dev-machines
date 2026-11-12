@@ -25,10 +25,13 @@ which adds only Claude-specific workflow notes.
   commands.
 - Do not pipe downloaded content into a shell, especially a privileged shell.
   Remote artifacts need an intentional source, version, and integrity check.
-  The one allowed exception is Homebrew on macOS: it self-updates on first use,
+  One allowed exception is Homebrew on macOS: it self-updates on first use,
   so no artifact can be pinned or checksummed, and its official installer is the
   only supported path. Download that installer to a file and run it
   non-interactively -- never pipe it -- and gate the step on Homebrew's absence.
+  A second exception is Node on Ubuntu: fnm, the owner's chosen Node manager,
+  installs the latest LTS and does not checksum the archive it downloads. Pin
+  and verify fnm itself, and document the gap rather than hiding it.
   Separately, Go follows the latest stable release instead of a pinned version,
   at the owner's request; `rules/security-env.md` says how it is verified.
 - Preserve user-owned configuration. Installer migrations must back up or leave

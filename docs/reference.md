@@ -23,10 +23,10 @@ the operating system forces a difference:
 | Installer | [`scripts/install.sh`](../scripts/install.sh) | [`scripts/install-macos.sh`](../scripts/install-macos.sh) |
 | Packages | apt (including jq and Python 3) | Homebrew (installed if missing) + Go, jq, and uv |
 | Go | latest stable from go.dev in `/usr/local/go`, signature-checked, replaced when a newer release ships | Homebrew `go`, upgraded on every run |
-| Node.js 24 | NodeSource apt repository | nvm, pinned by commit |
+| Node.js | fnm, pinned by checksum; latest LTS | nvm, pinned by commit; Node 24 |
 | uv | uv's installer, pinned by checksum | Homebrew `uv` |
 | Python | system `python3` from apt, plus uv-managed 3.14 | uv-managed 3.14 |
-| Login shell | bash, `~/.bashrc` | zsh, `~/.zshrc` |
+| Login shell | bash, `~/.bashrc` and `~/.profile` | zsh, `~/.zshrc` |
 | OS security updates | `unattended-upgrades`, configured | left to the user, documented only |
 
 Each installer refuses to run on the other platform, so running the wrong one
@@ -75,6 +75,9 @@ prints a pointer instead of invoking the wrong package manager.
   from `~/.bashrc`.
 - `shell/zshrc.custom`: zsh entrypoint for the same commands, sourced from
   `~/.zshrc`. This is the macOS default.
+- `shell/profile.custom`: POSIX sh login-shell snippet, sourced from
+  `~/.profile` on Ubuntu, that puts fnm's default Node on `PATH` for login
+  shells that never load the interactive block.
 - `bin/git-proceed`: discovery shim for the `git-proceed` skill.
 - `bin/codex-update`, `bin/pnpm-update`, and `bin/machine-update`: explicit
   update commands
@@ -339,8 +342,9 @@ goes to `~/.local/bin`, which a fresh shell does not have on `PATH` yet:
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-`bws-secret-run` needs Node.js, which Step 6 installs. Nothing before then uses
-it. See [BWS Agent](#bws-agent) for how the installer runs bws-agent later.
+`bws-secret-run` needs Node.js, which Step 6 installs. On Ubuntu it runs once
+the shell is reloaded in Step 7, since Node comes from fnm. Nothing before then
+uses it. See [BWS Agent](#bws-agent) for how the installer runs bws-agent later.
 
 ### Step 3: Install gh-agent from a zip
 
@@ -446,7 +450,8 @@ Both installers:
   pinned release archive checked against a SHA-256 pin, and remove the Corepack
   pnpm shims earlier releases put in `~/.local/bin`; see
   [Standalone pnpm](#standalone-pnpm);
-- disable npm lifecycle scripts for the bootstrap's Codex install;
+- disable npm lifecycle scripts for the bootstrap's Codex install, which uses
+  the default Node's own npm and never `sudo`;
 - configure user-level pnpm supply-chain hardening defaults that delay newly
   published dependency versions, block exotic transitive dependency sources,
   and fail on unapproved dependency build scripts;
@@ -519,7 +524,8 @@ Both installers:
   enabling it, installs the `bws-env` skill, and removes the `project-devctl`
   earlier releases installed; see [BWS Agent](#bws-agent);
 - install a `git-proceed` discovery shim into `~/.local/bin/git-proceed`;
-- copy `shell/common.sh`, `shell/bashrc.custom`, and `shell/zshrc.custom` into
+- copy `shell/common.sh`, `shell/bashrc.custom`, `shell/zshrc.custom`, and
+  `shell/profile.custom` into
   `~/.config/emi-dev-machines`;
 - migrate a machine set up before the project was renamed from
   machine-bootstrap: the old `# machine-bootstrap custom commands` source block
@@ -528,6 +534,11 @@ Both installers:
   installer prints the backup path. A start marker without its end marker is
   left unchanged with a warning. The old `~/.config/machine-bootstrap`
   directory is reported but never removed, since it may hold your edits;
+- load the Node managers in shells that load the managed rc block, on either
+  platform: fnm when fnm's data directory (`$FNM_DIR`, else
+  `$XDG_DATA_HOME/fnm`, else `~/.local/share/fnm`) holds an executable `fnm`,
+  and nvm when `$NVM_DIR` (default `~/.nvm`) holds `nvm.sh`. When both are
+  loaded, nvm's Node keeps priority;
 - prepend `~/.local/bin`, `$PNPM_HOME/bin`, and `$PNPM_HOME` to `PATH` so
   bootstrap commands, the standalone pnpm, and pnpm global package binaries
   take precedence;
@@ -556,12 +567,23 @@ The Ubuntu installer also:
 - installs `unattended-upgrades`;
 - enables unattended Ubuntu security updates for post-bootstrap maintenance,
   limited to the Noble security pocket with automatic reboots disabled;
-- adds the NodeSource signed apt source only after verifying its expected
-  signing-key fingerprint, then installs Node.js 24.x LTS, including npm;
+- installs fnm 1.39.0 into `~/.local/share/fnm` (`$XDG_DATA_HOME/fnm` when
+  `XDG_DATA_HOME` is set, or `$FNM_DIR`) when no `fnm`
+  is on `PATH` or there, by downloading its release zip for x64 or arm64 and
+  verifying it against the checked-in SHA-256 before unpacking; this step
+  needs no `sudo` and edits no rc file;
+- installs the latest Node.js LTS through fnm, tagged `default` and
+  `lts-latest`, only when fnm has no `default` alias yet, and leaves an existing
+  default alone; see [Ubuntu Node Versions](#ubuntu-node-versions);
 - links `/usr/local/bin/claude` to `~/.local/bin/claude` with `sudo`, so
-  `claude` runs in the shell that ran the installer, as `codex` does; see
+  `claude` runs in the shell that ran the installer; see
   [Claude Code](#claude-code);
-- appends a guarded source block to `~/.bashrc` if it is missing.
+- appends a guarded source block to `~/.bashrc` if it is missing, and another
+  to `~/.profile` that puts fnm's default Node on `PATH` for login shells that
+  skip the interactive part of `~/.bashrc`, such as the ones editors and
+  remote launchers start. Both rc files are backed up first. bash reads
+  `~/.bash_profile` or `~/.bash_login` instead of `~/.profile` when either
+  exists, so on such a machine the login-shell block does not run.
 
 The macOS installer also:
 
@@ -588,8 +610,10 @@ The macOS installer also:
 ### Step 7: Reload and verify
 
 Reload the shell after installation so the managed `PATH` order, `git-sync`,
-and the other shell commands load. On Ubuntu, `claude` and `codex` already run
-before the reload. Reload on Ubuntu:
+and the other shell commands load. On Ubuntu, `claude` already runs before the
+reload, while `node`, `npm`, and `codex` come from fnm and need it. The agent
+npm guard hook runs `node` too, so reload before relying on it. Reload on
+Ubuntu:
 
 ```sh
 source ~/.bashrc
@@ -620,6 +644,13 @@ On Ubuntu, `python3 --version` should report the system Python 3.12 and
 `python` should run the same interpreter.
 
 `type npm` should report a shell function; `npm -v` still reaches the real npm.
+On Ubuntu, `node -v` should report the LTS release fnm installed, or the
+default you already had. The managed shell block runs `fnm env` (when fnm's
+data directory holds it; see [Ubuntu Node Versions](#ubuntu-node-versions))
+and then moves
+fnm's per-shell bin ahead of other Node directories, such as fnm's `default`
+alias bin, so `fnm use` takes effect, while `~/.local/bin` stays first.
+
 On macOS, `node -v` should report a 24.x release. The managed shell block loads
 nvm before it prepends `~/.local/bin` and `$PNPM_HOME/bin`, so the bootstrap's
 commands and the standalone pnpm win over the copies inside the active Node
@@ -708,6 +739,62 @@ Confirm the current settings without changing them:
 defaults read /Library/Preferences/com.apple.SoftwareUpdate
 ```
 
+### Ubuntu Node Versions
+
+Ubuntu manages Node with fnm instead of a system package, so a developer can
+switch versions per project and global npm packages need no `sudo`. On a
+machine without an fnm `default` alias, the installer installs the latest
+Node.js LTS, which fnm tags `default` and `lts-latest`. It does not pin any
+project.
+
+When fnm's data directory (`$FNM_DIR`, else `$XDG_DATA_HOME/fnm`, else
+`~/.local/share/fnm`) holds `fnm`, the managed shell block runs
+`fnm env --use-on-cd` on every new shell, so the shell starts on the default
+Node and switches on `cd` into a directory with a `.node-version`, `.nvmrc`, or
+`package.json`. An fnm installed elsewhere is used by the installer but not
+loaded by the managed block; load it from your own rc. Switch by hand as usual:
+
+```sh
+fnm install 24
+```
+
+```sh
+fnm use 24
+```
+
+An existing fnm, wherever it is installed, is never replaced, and an existing
+`default` alias is never changed, so re-running the installer does not move a
+machine to a newer LTS. To move it, run `fnm install --lts`, point `default` at
+the new version with `fnm default`, then open a new shell. Codex lives inside
+the Node it was installed into, so if `codex` is no longer found there, re-run
+the installer, which installs Codex only when none is on `PATH`.
+
+Trade-offs against the NodeSource package earlier releases installed:
+
+- Node is reachable in interactive shells, through the `~/.bashrc` block, in
+  login shells, through the `~/.profile` block, and in programs they start.
+  The agent npm guard hook depends on that, since it runs `node`. Nothing is
+  installed at `/usr/bin/node`, so cron jobs, system services, `sudo`, and a
+  plain non-login `ssh host command` do not see it, and an agent started from
+  one of those runs its hooks without Node, so the npm guard does not apply.
+- fnm downloads Node from nodejs.org over HTTPS but does not check the
+  archive's checksum, where apt checked NodeSource's signature. fnm itself is
+  pinned by checksum.
+
+A machine set up by an earlier release keeps its NodeSource `nodejs` package,
+its apt source, and the Codex package installed with `sudo npm`; the installer
+no longer manages them and does not remove them. fnm's Node wins
+in new shells, but the old `codex` is still on `PATH`, so the installer does not
+install Codex into fnm's Node. To remove the old copies, then let the installer
+reinstall Codex:
+
+```sh
+sudo npm uninstall --global @openai/codex
+sudo apt remove nodejs
+sudo rm /etc/apt/sources.list.d/nodesource.sources /usr/share/keyrings/nodesource.gpg
+./scripts/install.sh
+```
+
 ### macOS Node Versions
 
 macOS manages Node with nvm instead of a system package, so a developer can
@@ -727,6 +814,15 @@ nvm use 22
 
 Switching the active version does not bypass the pnpm guards: the interactive
 `npm` function and the agent npm guard both apply to whichever npm is active.
+
+Unlike Ubuntu, macOS adds no login-shell block for Node. nvm's Node is on `PATH`
+only in shells that load `~/.zshrc`, which Terminal's login shells do, and in
+programs they start. An agent started outside one, for example by an app
+launched from the Dock, runs its hooks without Node, so the npm guard does not
+apply there. A `~/.zprofile` block for nvm would be a separate change. The
+managed block also loads fnm on a Mac when fnm's data directory holds it, but
+nvm's Node keeps priority when both are loaded, so the Node that runs is the
+same as before fnm support was added.
 
 An existing `~/.nvm` is never modified. If nvm is already installed, the
 installer keeps that copy and only installs Node 24 through it, so the pinned nvm
@@ -1047,7 +1143,7 @@ The installer runs as a child process and cannot add `~/.local/bin` to the
 `PATH` of the shell that started it, so on Ubuntu every full install also
 creates a root-owned symlink `/usr/local/bin/claude` pointing at
 `~/.local/bin/claude`. `/usr/local/bin` is already on the default `PATH`, so
-`claude` runs right after the installer finishes, as `codex` does. The link
+`claude` runs right after the installer finishes. The link
 follows the launcher, so Claude Code's updater keeps it current. Re-runs leave
 a correct link alone. An existing `/usr/local/bin/claude` of any other kind is
 never replaced; the installer prints a notice and you reach Claude with
@@ -1226,7 +1322,7 @@ The pnpm policy is enforced where the caller is known, never on `PATH`:
 | Who runs npm | What happens |
 | --- | --- |
 | You, typing in an interactive shell | The managed shell block defines an `npm` function that refuses `npm install`, `npm i`, `npm add`, `npm ci`, and `npm update` and points at pnpm. Other npm commands, and `npx`, pass through. `command npm install` bypasses the function deliberately. |
-| A Claude Code or Codex agent | The `npm-guard.mjs` `PreToolUse` hook refuses every npm subcommand that installs, removes, updates, links, or runs packages (including `npm exec`, `npm init`, `npm create`, and `npm audit fix`) and every `npx` call, and tells the agent to use `pnpm dlx` or `pnpm exec`. Read-only calls such as `npm view` and `npm run` pass. Claude Code deny rules and Codex `forbidden` rules repeat the common cases, and the `pnpm-only` skill explains the policy to agents. |
+| A Claude Code or Codex agent | Wherever `node` is on the agent's `PATH` (see [Ubuntu Node Versions](#ubuntu-node-versions) and [macOS Node Versions](#macos-node-versions)), the `npm-guard.mjs` `PreToolUse` hook refuses every npm subcommand that installs, removes, updates, links, or runs packages (including `npm exec`, `npm init`, `npm create`, and `npm audit fix`) and every `npx` call, and tells the agent to use `pnpm dlx` or `pnpm exec`. Read-only calls such as `npm view` and `npm run` pass. Claude Code deny rules and Codex `forbidden` rules repeat the common cases, and the `pnpm-only` skill explains the policy to agents. |
 | A program that runs npm itself | Nothing is blocked. T3 Code's remote launcher, node-gyp, and similar tools reach the real npm. |
 
 Earlier releases installed an npm wrapper into `~/.local/bin`. Being first on
@@ -1324,7 +1420,8 @@ named `pnpm` and `pnpx` in `~/.local/bin`, ahead of `$PNPM_HOME/bin` on `PATH`.
 The installers remove each one while it is still Corepack's own symlink, and
 `corepack enable pnpm` recreates them. Any other `~/.local/bin/pnpm` stays, and
 the installer warns that it shadows the standalone pnpm. The `corepack` command
-stays installed, since Node.js 24 ships it.
+stays installed where the Node ships it: nvm's Node 24 on macOS and NodeSource's
+Node 24 on an older Ubuntu machine. fnm's latest LTS on Ubuntu does not ship it.
 
 Both installers call npm by absolute path for the Codex install, and never
 through the interactive function.

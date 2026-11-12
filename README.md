@@ -17,9 +17,12 @@ machine brings it up to date without overwriting your own changes.
 
 ## What it sets up
 
-- **Developer tools**: Node.js 24, pnpm, the latest stable Go, jq, uv with
-  Python 3.14, and the Claude Code and Codex CLIs. Downloads are pinned to a
-  version, or for Go to its signing key, and checked before they are installed.
+- **Developer tools**: Node.js (the latest LTS through fnm on Ubuntu, 24
+  through nvm on macOS), pnpm, the latest stable Go, jq, uv with Python 3.14,
+  and the Claude Code and Codex CLIs. Downloads are pinned to a version, or for
+  Go to its signing key, and checked before they are installed, except Node
+  itself on Ubuntu: fnm installs the latest LTS and does not checksum it (fnm
+  itself is pinned and checked).
 - **Shared agent skills and instructions**: one set of skills in `skills/` and
   one set of global instructions, installed for both Claude Code and Codex, so
   both agents follow the same workflows (git, pull requests, docs, testing,

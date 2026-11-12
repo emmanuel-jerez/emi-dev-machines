@@ -19,6 +19,7 @@ shell_files=(
   scripts/lib/common.sh
   shell/common.sh
   shell/bashrc.custom
+  shell/profile.custom
   tests/test-install.sh
   bin/codex-update
   bin/pnpm-update
@@ -48,6 +49,7 @@ portable_files=(
   shell/common.sh
   shell/bashrc.custom
   shell/zshrc.custom
+  shell/profile.custom
   tests/test-install.sh
   bin/codex-update
   bin/pnpm-update
@@ -86,6 +88,7 @@ required_paths=(
   "shell/common.sh"
   "shell/bashrc.custom"
   "shell/zshrc.custom"
+  "shell/profile.custom"
   "tests/test-install.sh"
 )
 
@@ -170,6 +173,9 @@ for shell_file in "${shell_files[@]}"; do
     bin/*) [[ -x "$repo_root/$shell_file" ]] || fail "$shell_file is not executable" ;;
   esac
 done
+
+# ~/.profile can be read by sh, so profile.custom must parse as POSIX sh.
+sh -n "$repo_root/shell/profile.custom"
 
 # zshrc.custom uses zsh-only syntax, so it needs the zsh parser rather than
 # bash -n. prerequisites-macos.sh is checked with zsh too because it is meant to
@@ -317,8 +323,14 @@ grep -Fq 'approval_policy = "on-request"' "$repo_root/scripts/lib/common.sh" ||
   fail "missing Codex approval default"
 grep -Fq 'sandbox_mode = "workspace-write"' "$repo_root/scripts/lib/common.sh" ||
   fail "missing Codex sandbox default"
-grep -Fq 'expected_fingerprint=' "$repo_root/scripts/install.sh" ||
-  fail "missing NodeSource signing-key verification"
+# Ubuntu's Node comes from fnm, a release zip pinned by SHA-256 per
+# architecture, not from a system package repository with sudo.
+grep -Eq '^FNM_X64_ZIP_SHA256="[0-9a-f]{64}"$' "$repo_root/scripts/install.sh" &&
+  grep -Eq '^FNM_ARM64_ZIP_SHA256="[0-9a-f]{64}"$' "$repo_root/scripts/install.sh" ||
+  fail "scripts/install.sh must pin both fnm release zips by SHA-256"
+if grep -Eqi 'nodesource|sudo [^ ]*npm' "$repo_root/scripts/install.sh"; then
+  fail "the Ubuntu installer must install Node with fnm, not NodeSource or sudo npm"
+fi
 grep -Fq 'NVM_COMMIT=' "$repo_root/scripts/install-macos.sh" ||
   fail "missing pinned nvm commit for the macOS Node toolchain"
 
