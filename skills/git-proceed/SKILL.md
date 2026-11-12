@@ -311,6 +311,19 @@ After implementing, verifying, committing, and pushing follow-up changes:
 - Mention in the final response whether the existing PR description was
   updated or why no description update was needed.
 
+### Conflicts With the Default Branch
+
+When the PR cannot merge because it conflicts with the default branch,
+usually because another PR merged first, follow the shared instructions'
+"When to rebase" and "Pushing rewritten history" rules. This workflow adds:
+
+1. Rebase in a task worktree for the source branch. If step 16 already removed
+   it, recreate it from the primary clone with
+   `git worktree add <path> <branch-name>`, as in step 3.
+2. Rerun step 6's verification before the push.
+3. The rebase produces a new source tip, so run step 14's review on it and
+   update the PR record when resolving conflicts changed behavior.
+
 ## Merge Handoff
 
 Whenever this workflow creates or updates a PR, the final response must tell

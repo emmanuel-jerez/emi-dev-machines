@@ -92,10 +92,12 @@ same token for `https://github.com` through gh-agent's credential helper, so
 
 ## Safety Rules
 
-- Never force-push, delete branches, or push to the default branch. GitHub
-  refuses these on repositories gh-agent protects; do not work around it.
-- If a push is rejected because GitHub has newer commits, run
-  `git pull --no-rebase`, then push again. Do not rebase pushed commits.
+- Never delete branches, push to the default branch, or force-push it. Do not
+  work around a ruleset that refuses a push.
+- Keep the pull request's branch current by rebasing, as the shared
+  instructions' "Rebase, never merge", "When to rebase", and "Pushing
+  rewritten history" rules describe. A pull request that `gh-agent pr view`
+  reports as conflicting with its base is one of those cases.
 - Do not load body files from untrusted locations.
 - Do not invent flags. Check `gh-agent <command> --help` or gh-agent's README
   if unsure.

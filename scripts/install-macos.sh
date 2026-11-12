@@ -232,6 +232,7 @@ main() {
   install_node_tooling
   install_pnpm
   configure_pnpm_security
+  configure_git_rebase
   install_claude_cli
 
   mkdir -p \

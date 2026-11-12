@@ -23,8 +23,12 @@
   answer is the requirement, even where another option looks more practical.
 - When a skill, workflow, or seed depends on a rule defined elsewhere, name
   that rule by its exact heading and add only what is specific to the
-  dependent file. Do not restate the rule: restated copies drift apart, while
-  a heading reference stays searchable and keeps one definition.
+  dependent file. Do not restate the rule, including its commands, flags, or
+  trigger list: restated copies drift apart, while a heading reference stays
+  searchable and keeps one definition. A bullet label in the shared seed, such
+  as "Rebase, never merge", counts as a heading. The user-facing contract in
+  `docs/reference.md` may describe the behavior in full; agent guidance points
+  to the seed.
 - Record what a platform deliberately does not do, and why, when the other
   platform automates it. The macOS Software Update and Homebrew sections are the
   reference examples.

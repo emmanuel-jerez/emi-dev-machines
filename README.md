@@ -26,7 +26,9 @@ machine brings it up to date without overwriting your own changes.
   code review).
 - **Guardrails**: agents use pnpm instead of npm, secret files are off limits
   to Claude Code's file tools, and pnpm waits before installing newly
-  published packages. Optional git hooks can block commits to `main`.
+  published packages. Agents and `git pull` rebase instead of merging, and a
+  rebased branch is pushed with a lease. Optional git hooks can block commits
+  to `main`.
 - **Secrets and GitHub access without stored credentials**: secrets live in
   Bitwarden Secrets Manager. Two companion projects handle them:
   - **bws-agent** installs the `bws` CLI and runs commands with secrets
