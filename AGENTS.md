@@ -29,6 +29,8 @@ which adds only Claude-specific workflow notes.
   so no artifact can be pinned or checksummed, and its official installer is the
   only supported path. Download that installer to a file and run it
   non-interactively -- never pipe it -- and gate the step on Homebrew's absence.
+  Separately, Go follows the latest stable release instead of a pinned version,
+  at the owner's request; `rules/security-env.md` says how it is verified.
 - Preserve user-owned configuration. Installer migrations must back up or leave
   existing files alone unless the user explicitly requests replacement.
 - Do not reintroduce Cursor assets. Cursor is not supported by this bootstrap.

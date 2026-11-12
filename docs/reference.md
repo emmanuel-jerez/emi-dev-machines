@@ -21,7 +21,8 @@ the operating system forces a difference:
 | --- | --- | --- |
 | Prerequisites | [`scripts/prerequisites.sh`](../scripts/prerequisites.sh) | [`scripts/prerequisites-macos.sh`](../scripts/prerequisites-macos.sh) |
 | Installer | [`scripts/install.sh`](../scripts/install.sh) | [`scripts/install-macos.sh`](../scripts/install-macos.sh) |
-| Packages | apt (including Go, jq, and Python 3) | Homebrew (installed if missing) + Go, jq, and uv |
+| Packages | apt (including jq and Python 3) | Homebrew (installed if missing) + Go, jq, and uv |
+| Go | latest stable from go.dev in `/usr/local/go`, signature-checked, replaced when a newer release ships | Homebrew `go`, upgraded on every run |
 | Node.js 24 | NodeSource apt repository | nvm, pinned by commit |
 | uv | uv's installer, pinned by checksum | Homebrew `uv` |
 | Python | system `python3` from apt, plus uv-managed 3.14 | uv-managed 3.14 |
@@ -80,8 +81,9 @@ prints a pointer instead of invoking the wrong package manager.
   installed into `~/.local/bin`
   (see Terminal Update Commands).
 - `scripts/prerequisites.sh`: Ubuntu first-boot helper for base apt packages,
-  including the `git`, `curl`, `unzip`, and Go that bws-agent and gh-agent need
-  before this repository is cloned. GitHub access comes from gh-agent, so no
+  including the `git`, `curl`, and `unzip` that bws-agent and gh-agent need
+  before this repository is cloned, plus the latest Go from go.dev, which
+  builds gh-agent. GitHub access comes from gh-agent, so no
   SSH key is needed.
 - `scripts/prerequisites-macos.sh`: the macOS equivalent. It verifies the Xcode
   Command Line Tools and reports whether Homebrew is installed. Neither script installs
@@ -307,8 +309,11 @@ On macOS:
 ```
 
 Both helpers print the next steps. Ubuntu installs base apt packages: `git`,
-`nano`, the `curl` and `unzip` that bws-agent's installer needs, and
-`golang-go`, which builds gh-agent. macOS already ships `curl`, `unzip`, and
+`nano`, the `curl` and `unzip` that bws-agent's installer needs, and `gnupg`
+when `gpg` is missing. It then installs the latest stable Go into
+`/usr/local/go`, which builds gh-agent, verified as [Go](#go) describes, unless
+a `go` is already on `PATH` or `/usr/local/go` exists. It prints the
+`export PATH="/usr/local/go/bin:$PATH"` line to run before Step 3. macOS already ships `curl`, `unzip`, and
 `nano`, and the Command Line Tools provide `git`, so it installs no packages.
 No SSH key is needed: GitHub access comes from gh-agent in Step 3.
 
@@ -353,15 +358,15 @@ install it:
 mkdir -p ~/tools
 unzip gh-agent-main.zip -d ~/tools
 mv ~/tools/gh-agent-main ~/tools/gh-agent
+export PATH="/usr/local/go/bin:$PATH"   # Ubuntu: the Go from Step 1
 ~/tools/gh-agent/install.sh
 export PATH="$HOME/.local/bin:$PATH"
 gh-agent auth status
 gh-agent auth setup-git
 ```
 
-The build needs the Go version named in gh-agent's `go.mod`. Ubuntu's
-`golang-go` is older (Go 1.22 on Noble), and with Go's default
-`GOTOOLCHAIN=auto` it downloads the required toolchain on the first build, so
+The build needs the Go version named in gh-agent's `go.mod`. The latest stable
+Go that Step 1 installs satisfies it, and the build downloads Go modules, so
 allow network access. On macOS, install Go first with `brew install go`; the
 macOS installer would install it later anyway.
 
@@ -444,8 +449,8 @@ Both installers:
 - install the OpenAI Codex CLI (`codex`);
 - install the native Claude Code CLI (`claude`) if absent, using the pinned
   release and integrity checks described below;
-- install Go (`golang-go` on Ubuntu, Homebrew `go` on macOS), which rebuilds
-  gh-agent when it is updated (see [gh-agent](#gh-agent));
+- install the latest stable Go, and update it on every run (see [Go](#go)),
+  which rebuilds gh-agent when it is updated (see [gh-agent](#gh-agent));
 - install uv if it is absent (see [Python And uv](#python-and-uv)) and run
   `uv python install 3.14`, which leaves an installed 3.14 alone; the
   uv-managed Python is not made the default `python3`;
@@ -528,9 +533,12 @@ Both installers:
 The Ubuntu installer also:
 
 - updates the apt package index and installs only the required packages,
-  including `golang-go`, `jq`, and the system Python packages `python3`,
+  including `jq` and the system Python packages `python3`,
   `python3-dev`, `python3-pip`, `python3-venv`, and `python-is-python3`; it
   does not perform a full system upgrade;
+- installs the latest stable Go into `/usr/local/go` from go.dev, replacing
+  an older toolchain there, and verifies the archive's signature first; see
+  [Go](#go);
 - installs uv 0.13.7 into `~/.local/bin` when no `uv` is on `PATH` or there,
   by downloading uv's official installer to a file, verifying it against the
   checked-in SHA-256, and running it with `UV_NO_MODIFY_PATH=1` so it does not
@@ -553,7 +561,8 @@ The macOS installer also:
 - installs Homebrew when it is missing, by downloading Homebrew's official
   installer to a file and running it non-interactively (never piping it into a
   shell); this step is privileged and may prompt once for the sudo password;
-- installs the Go toolchain with Homebrew when `go` is not already installed;
+- installs the Go toolchain with Homebrew when its formula is missing, and runs
+  `brew upgrade go` otherwise, unless the formula is pinned with `brew pin go`;
 - installs `jq` with Homebrew when its formula is not already installed;
 - installs `uv` with Homebrew when neither a `uv` on `PATH` nor the formula is
   present;
@@ -776,6 +785,37 @@ To update gh-agent, pull its checkout and rebuild:
 git -C ~/tools/gh-agent pull
 ~/tools/gh-agent/install.sh
 ```
+
+### Go
+
+Both installers keep Go on the latest stable release, which also builds
+gh-agent.
+
+On Ubuntu, Go comes from go.dev, not apt. Every run of `scripts/install.sh`
+reads the latest stable version from `https://go.dev/VERSION?m=text` and, when
+`/usr/local/go` holds an older release or nothing, downloads that release's
+archive from `https://dl.google.com/go/`. No version or archive checksum is
+checked in, because the version follows go.dev. What is checked in is the
+signer: the installer verifies the archive's detached `.asc` signature with
+Google's Linux package signing key, and accepts it only when the signing key's
+primary fingerprint is `EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796`
+(`GO_SIGNING_KEY_FINGERPRINT` in `scripts/install.sh`). It also checks that the
+archive holds the announced version. It unpacks the archive next to
+`/usr/local/go` with `sudo`, swaps it in, and deletes the previous toolchain;
+a failed download or verification leaves the previous toolchain in place.
+
+The Ubuntu installer leaves `/usr/local/go` alone when it is a symlink or holds
+a newer release, such as a release candidate, and stops with an error when it
+exists but is not a Go toolchain. The managed shell block puts
+`/usr/local/go/bin` ahead of `/usr/bin` whenever that directory exists, on
+either platform, so an older apt `golang-go` cannot shadow it. Earlier releases
+of this bootstrap installed `golang-go`; the installer leaves that package in
+place, and `sudo apt remove golang-go` removes it. `machine-update` upgrades
+apt packages only, so rerun `scripts/install.sh` to pick up a new Go release.
+
+On macOS, Homebrew's `go` formula is the latest release. The installer installs
+it when missing and runs `brew upgrade go` on every later run. A formula pinned
+with `brew pin go` keeps its version.
 
 ### Python And uv
 

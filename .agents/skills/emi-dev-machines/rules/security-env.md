@@ -15,6 +15,13 @@
 - Do not pipe downloaded content into `sh`, `bash`, `sudo`, or another
   interpreter. Download version-pinned artifacts to a temporary location and
   verify a checked-in checksum or signature before installing them.
+- Go is the one exception to version pinning: the owner asked for the latest
+  stable Go on every run. Ubuntu reads the version from go.dev and accepts the
+  archive only when its detached signature verifies with the checked-in
+  primary fingerprint of Google's Linux package signing key; macOS upgrades
+  Homebrew's `go`. Do not extend this to other tools without the owner's
+  request, and do not replace the signer check with a checksum fetched from the
+  same site.
 - Treat package repositories and signing keys as security boundaries: document
   the source, scope it to the needed package, and verify the expected key before
   adding it. On macOS that includes verifying a downloaded binary's Apple code
