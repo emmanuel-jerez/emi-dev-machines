@@ -58,8 +58,10 @@ which adds only Claude-specific workflow notes.
   checksum tool.
 - Do not add a macOS step that takes over machine-wide Apple settings such as
   Software Update policy. Verify and document those instead.
-- Never commit directly on `main`, push to `origin/main`, force-push, or bypass
-  Git hooks.
+- Never commit directly on `main`, push to `origin/main`, or bypass Git hooks.
+  Rebase rather than merge, and force-push only a rebased branch with
+  `--force-with-lease --force-if-includes`, as the shared seed's "Rebase, never
+  merge" rules describe; never force-push `main`.
 - Keep the user-global instruction seeds split by audience.
   `agents/config/AGENTS.md` holds instructions every agent shares; it installs
   to `~/.agents/AGENTS.md`, which Codex reads through a `~/.codex/AGENTS.md`

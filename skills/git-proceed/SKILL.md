@@ -311,6 +311,22 @@ After implementing, verifying, committing, and pushing follow-up changes:
 - Mention in the final response whether the existing PR description was
   updated or why no description update was needed.
 
+### Conflicts With the Default Branch
+
+Rebase, never merge. When the PR cannot merge because it conflicts with the
+default branch, usually because another PR merged first:
+
+1. In the task worktree, `git fetch origin` and
+   `git rebase origin/<default>`. Do not merge the default branch into the
+   source branch.
+2. Resolve each conflict so both sides' changes survive, then rerun the
+   verification from step 6.
+3. Push with `git push --force-with-lease --force-if-includes origin HEAD`.
+   Never use plain `--force`. If the lease push is rejected, fetch, rebase
+   again, and retry once; if it is still rejected, stop and report.
+4. The rebase produces a new source tip, so run step 14's review on it and
+   update the PR record when conflict resolution changed behavior.
+
 ## Merge Handoff
 
 Whenever this workflow creates or updates a PR, the final response must tell

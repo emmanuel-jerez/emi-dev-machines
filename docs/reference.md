@@ -450,6 +450,9 @@ Both installers:
 - configure user-level pnpm supply-chain hardening defaults that delay newly
   published dependency versions, block exotic transitive dependency sources,
   and fail on unapproved dependency build scripts;
+- set `git config --global pull.rebase true` so `git pull` rebases local
+  commits instead of creating a merge commit; a `pull.rebase` value already in
+  the global Git config is left alone with a notice;
 - install the OpenAI Codex CLI (`codex`);
 - install the native Claude Code CLI (`claude`) if absent, using the pinned
   release and integrity checks described below;
@@ -484,7 +487,9 @@ Both installers:
   running independent work in parallel by default; the
   required `mr-pr-description` skill and no attribution footer for pull request
   descriptions; fetching origin and fast-forwarding the default branch before
-  starting work in a Git repository; deleting the Python environments an agent
+  starting work in a Git repository; rebasing instead of merging, including
+  rebasing a branch that conflicts with the default branch and pushing it with
+  `--force-with-lease --force-if-includes`; deleting the Python environments an agent
   created once it no longer needs them or the work is complete, while keeping
   environments it did not create or the user asked to keep; when writing or
   setting up database tests, running them in parallel against a local,
@@ -631,6 +636,12 @@ pnpm config get minimumReleaseAge
 pnpm config get minimumReleaseAgeStrict
 pnpm config get blockExoticSubdeps
 pnpm config get strictDepBuilds
+```
+
+Verify that `git pull` rebases:
+
+```sh
+git config --global --get pull.rebase
 ```
 
 On Ubuntu, verify unattended security updates:
@@ -939,7 +950,18 @@ detected default branch, pulling when on that branch or updating it without
 switching an existing task branch, worktree, or detached HEAD. This includes
 Codex runs that Claude Code launches and Claude Code subagents. It never forces
 updates: failures leave the branch unchanged and work continues on the current
-state unless the user says otherwise. Missing origin or an undetectable default
+state unless the user says otherwise. Agents integrate changes by rebasing,
+never with merge commits, and pull with `--rebase`. When a branch conflicts
+with the default branch, for example after another pull request merged first,
+needs changes that landed there, or is rejected because its remote moved, the
+agent rebases it onto `origin/<default>`, resolves the conflicts, reruns the
+project's checks, and pushes with `git push --force-with-lease
+--force-if-includes origin HEAD`. `--force-if-includes` matters because agents
+fetch before every task: a lease alone would compare against the just-fetched
+ref and could overwrite someone else's push. Plain `--force` and force-pushing
+the default branch stay off limits, and a lease push that is still rejected
+after one fetch, rebase, and retry is reported instead of forced. Humans still
+merge pull requests. Missing origin or an undetectable default
 branch skips the step. Under the seeded workspace-write sandbox, which has no
 network access, Codex's fetch fails or asks for approval. A failed or declined
 fetch is handled like any other fetch failure. Every agent also deletes each
