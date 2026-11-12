@@ -1296,7 +1296,11 @@ every repository.
 
 - `git-guard.mjs` blocks hook bypasses (`--no-verify`, `-n`), commits on `main`,
   and pushes that would land on `origin/main`, including the implicit `git push`
-  from a `main` checkout.
+  from a `main` checkout. It also blocks commands that discard uncommitted work
+  (`reset --hard`, path `checkout`, working-tree `restore`, and `clean -f`
+  without `-n`) and force-pushes other than `--force-with-lease`. It strips
+  quotes from each token, so `bash -c`, `sh -c`, and `eval` wrappers, which the
+  seeded deny rules miss, are caught too.
 
 The bws guard, `bws-guard.mjs`, moved to the bws-agent project, whose installer
 copies it to the same directory and whose README documents enabling it.
