@@ -177,7 +177,12 @@ install_go() (
   fi
 
   temp_dir="$(mktemp -d)" || return 1
+  # Every exit, including a signal between the two moves below, puts the
+  # previous toolchain back when the new one did not land.
   trap '
+    if [[ -n "$staging" && -e "$staging/previous" && ! -e "$goroot" ]]; then
+      sudo mv "$staging/previous" "$goroot"
+    fi
     rm -rf -- "$temp_dir"
     if [[ -n "$staging" ]]; then sudo rm -rf -- "$staging"; fi
   ' EXIT
@@ -243,17 +248,16 @@ install_go() (
   fi
 
   # Unpack beside the destination, then swap, so a failed unpack leaves the
-  # previous toolchain in place.
+  # previous toolchain in place. mktemp makes the staging directory private
+  # to root; open it so the EXIT trap, running as this user, can see inside.
   sudo install -d -m 755 "$parent"
   staging="$(sudo mktemp -d "$parent/.go-install.XXXXXX")" || return 1
+  sudo chmod 755 "$staging"
   sudo tar -C "$staging" --no-same-owner -xzf "$temp_dir/$archive"
   if [[ -e "$goroot" ]]; then
     sudo mv "$goroot" "$staging/previous"
   fi
-  if ! sudo mv "$staging/go" "$goroot"; then
-    if [[ -e "$staging/previous" ]]; then sudo mv "$staging/previous" "$goroot"; fi
-    return 1
-  fi
+  sudo mv "$staging/go" "$goroot" || return 1
   printf 'Installed Go %s in %s.\n' "${latest#go}" "$goroot"
 )
 

@@ -50,6 +50,8 @@ which adds only Claude-specific workflow notes.
 - This bootstrap supports Ubuntu and macOS. Keep platform-neutral installer
   logic in `scripts/lib/common.sh` and put only genuinely platform-specific work
   in the platform entrypoint. Do not duplicate shared behavior per platform.
+  Shared shell code that puts one platform's install location on `PATH` must
+  guard it to that platform, so it cannot shadow the other platform's tools.
 - Installed and sourced code must stay portable across GNU, busybox, and BSD
   userland. `stat -c`, `sed -i`, and `sha256sum` are not portable; use the
   `file_mode` helper, rewrite through a temporary file, and use the platform's

@@ -51,13 +51,19 @@ emi_dev_machines_prepend_paths() {
   # on PATH, and Homebrew's shellenv then prepends /opt/homebrew/bin, whose
   # `node` (pulled in by formulae such as shopify-cli) would shadow nvm's.
   #
-  # The Ubuntu installer keeps the latest Go in /usr/local/go. Its bin goes
-  # ahead of /usr/bin so an older apt `golang-go` cannot shadow it; it is only
-  # added where that toolchain exists.
+  # The Ubuntu installer keeps the latest Go in /usr/local/go. On Linux its bin
+  # goes ahead of /usr/bin so an older apt `golang-go` cannot shadow it. macOS
+  # is excluded: there the installer upgrades Homebrew's go, and a stale
+  # go.dev .pkg in /usr/local/go must not shadow that. bash and zsh both set
+  # OSTYPE, so no uname call runs on every shell start.
   go_bin=""
-  if [ -d /usr/local/go/bin ]; then
-    go_bin=/usr/local/go/bin
-  fi
+  case "${OSTYPE:-}" in
+    linux*)
+      if [ -d /usr/local/go/bin ]; then
+        go_bin=/usr/local/go/bin
+      fi
+      ;;
+  esac
   for candidate in ${go_bin:+"$go_bin"} ${NVM_BIN:+"$NVM_BIN"} "$PNPM_HOME" "$PNPM_HOME/bin" "$HOME/.local/bin"; do
     case ":$PATH:" in
       *":$candidate:"*)

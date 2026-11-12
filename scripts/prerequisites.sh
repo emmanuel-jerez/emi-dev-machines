@@ -40,9 +40,9 @@ install_prerequisite_packages() {
 # when its detached signature verifies with Google's Linux package signing key.
 # scripts/install.sh keeps it current afterwards. A machine that already has a
 # Go is left alone here.
-install_latest_go() {
+install_latest_go() (
   local expected_signer="EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796"
-  local architecture latest archive signer temp_dir
+  local architecture latest archive signer archive_version temp_dir staging=""
 
   if command -v go >/dev/null 2>&1 || [[ -e /usr/local/go || -L /usr/local/go ]]; then
     return 0
@@ -55,6 +55,12 @@ install_latest_go() {
   fi
 
   temp_dir="$(mktemp -d)"
+  trap '
+    rm -rf -- "$temp_dir"
+    if [[ -n "$staging" ]]; then sudo rm -rf -- "$staging"; fi
+  ' EXIT
+  trap 'exit 1' HUP INT TERM
+
   curl --fail --location --proto '=https' --tlsv1.2 \
     --output "$temp_dir/VERSION" "https://go.dev/VERSION?m=text"
   latest="$(head -n 1 "$temp_dir/VERSION")"
@@ -72,6 +78,7 @@ install_latest_go() {
     --output "$temp_dir/signing-key.pub" \
     https://dl.google.com/dl/linux/linux_signing_key.pub
 
+  # VALIDSIG's last field is the primary key of the subkey that signed.
   mkdir -m 700 "$temp_dir/gnupg"
   GNUPGHOME="$temp_dir/gnupg" gpg --batch --no-tty --quiet \
     --import "$temp_dir/signing-key.pub" 2>/dev/null
@@ -84,10 +91,18 @@ install_latest_go() {
     printf 'Go archive signature verification failed for %s.\n' "$archive" >&2
     return 1
   fi
+  archive_version="$(tar -xzOf "$temp_dir/$archive" go/VERSION | head -n 1)"
+  if [[ "$archive_version" != "$latest" ]]; then
+    printf 'Go archive %s holds %s, not %s.\n' "$archive" "$archive_version" "$latest" >&2
+    return 1
+  fi
 
-  sudo tar -C /usr/local --no-same-owner -xzf "$temp_dir/$archive"
-  rm -rf -- "$temp_dir"
-}
+  # Unpack beside /usr/local/go and move it into place, so an interrupted
+  # unpack never leaves a partial toolchain there.
+  staging="$(sudo mktemp -d /usr/local/.go-install.XXXXXX)"
+  sudo tar -C "$staging" --no-same-owner -xzf "$temp_dir/$archive"
+  sudo mv "$staging/go" /usr/local/go
+)
 
 main() {
   install_prerequisite_packages

@@ -366,8 +366,10 @@ gh-agent auth setup-git
 ```
 
 The build needs the Go version named in gh-agent's `go.mod`. The latest stable
-Go that Step 1 installs satisfies it, and the build downloads Go modules, so
-allow network access. On macOS, install Go first with `brew install go`; the
+Go that Step 1 installs satisfies it. A machine that already had an older Go,
+which Step 1 leaves alone, downloads the required toolchain on the first build
+through Go's default `GOTOOLCHAIN=auto`. Either way the build downloads Go
+modules, so allow network access. On macOS, install Go first with `brew install go`; the
 macOS installer would install it later anyway.
 
 `gh-agent auth status` should name your GitHub account and say the token comes
@@ -806,9 +808,11 @@ a failed download or verification leaves the previous toolchain in place.
 
 The Ubuntu installer leaves `/usr/local/go` alone when it is a symlink or holds
 a newer release, such as a release candidate, and stops with an error when it
-exists but is not a Go toolchain. The managed shell block puts
-`/usr/local/go/bin` ahead of `/usr/bin` whenever that directory exists, on
-either platform, so an older apt `golang-go` cannot shadow it. Earlier releases
+exists but is not a Go toolchain. An interrupted swap puts the previous
+toolchain back. On Linux, the managed shell block puts `/usr/local/go/bin`
+ahead of `/usr/bin` whenever that directory exists, so an older apt
+`golang-go` cannot shadow it. On macOS it does not, so a go.dev `.pkg` left in
+`/usr/local/go` cannot shadow Homebrew's Go. Earlier releases
 of this bootstrap installed `golang-go`; the installer leaves that package in
 place, and `sudo apt remove golang-go` removes it. `machine-update` upgrades
 apt packages only, so rerun `scripts/install.sh` to pick up a new Go release.

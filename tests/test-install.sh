@@ -417,7 +417,14 @@ FIXTURE
   if go_version_newer go1.27.4 go1.27.4; then fail 'a version must not be newer than itself'; fi
 
   dpkg() { printf 'arm64\n'; }
-  sudo() { printf '%s\n' "$*" >> "$sudo_log"; "$@"; }
+  sudo() {
+    printf '%s\n' "$*" >> "$sudo_log"
+    if [[ "$fail_final_move" == true && "$1" == mv && "$2" == */.go-install.*/go ]]; then
+      return 1
+    fi
+    "$@"
+  }
+  fail_final_move=false
   make_archive() {
     rm -rf "$fixture_dir/go"
     mkdir -p "$fixture_dir/go/bin"
@@ -508,6 +515,13 @@ FIXTURE
   test_signer="$GO_SIGNING_KEY_FINGERPRINT"
   test_verify_ok=true
   make_archive go1.28.2
+
+  # A failure after the old toolchain moved aside puts it back.
+  fail_final_move=true
+  if (install_go) 2>/dev/null; then fail 'reported success when the new Go could not be moved in'; fi
+  fail_final_move=false
+  assert_go_version go1.28.1
+  assert_no_go_temp_left 'failed Go swap'
 
   # Only a well-formed stable version from go.dev is trusted.
   for bad_latest in go1.29rc1 '<html>' ''; do
@@ -1662,6 +1676,15 @@ if [[ -x /usr/local/go/bin/go ]]; then
   [[ "$go_path_order" == "$shadow_home/.local/bin /usr/local/go/bin /usr/bin " ]] ||
     fail "unexpected Go PATH order after the managed shell block: $go_path_order"
   printf '/usr/local/go/bin wins over /usr/bin after the managed shell block\n'
+  # macOS keeps Homebrew's go ahead of a go.dev .pkg in /usr/local/go.
+  go_path_order_macos="$(HOME="$shadow_home" NVM_DIR="$temp_root/shadow-nvm" \
+    PATH="/usr/bin:/bin:/usr/local/go/bin" bash -c "
+      OSTYPE=darwin23
+      . '$repo_root/shell/bashrc.custom'
+      printf '%s\n' \"\$PATH\" | tr ':' '\n' | grep -nxE '/usr/local/go/bin|/usr/bin' | cut -d: -f2 | tr '\n' ' '
+    ")"
+  [[ "$go_path_order_macos" == "/usr/bin /usr/local/go/bin " ]] ||
+    fail "the managed shell block moved /usr/local/go/bin forward on macOS: $go_path_order_macos"
 else
   printf 'skipping Go PATH order test: /usr/local/go is not installed\n'
 fi

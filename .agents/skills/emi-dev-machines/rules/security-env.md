@@ -32,6 +32,11 @@
 - Prefer an unprivileged install location. macOS puts the managed wrappers,
   and through bws-agent `bws`, in `~/.local/bin`, so the macOS path needs no `sudo` at all; do not
   add privileged steps it does not need.
+- Replace an installed toolchain or binary by unpacking beside it and moving it
+  into place, and restore the previous copy from every exit path, signals
+  included. A privileged staging directory must be readable by the code that
+  checks it. A pasted prerequisites copy of such an install keeps the same
+  staging, cleanup trap, and verification steps as the installer.
 - Existing user configuration is user-owned. Back it up before replacing it, or
   preserve it and document the manual migration path.
 - Commands that delete packages, branches, worktrees, or caches must make the
