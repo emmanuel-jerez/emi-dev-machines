@@ -61,9 +61,8 @@ A project that keeps its own copies under `.claude/hooks/` should point at
 
 This repository points at its own `claude/hooks/git-guard.mjs` the same way:
 its checked-in `.claude/settings.json` runs it through `$CLAUDE_PROJECT_DIR`,
-plus the
-`.claude/hooks/` check hooks that run `./scripts/check.sh` when a session starts
-and before Claude finishes. `docs/reference.md` describes them.
+plus the `.claude/hooks/` check hooks that run `./scripts/check.sh` when a
+session starts and before Claude finishes. `docs/reference.md` describes them.
 
 ## Tests
 
