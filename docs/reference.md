@@ -1291,14 +1291,18 @@ to an older release; `pnpm-update` moves it forward. To bump the pin, change
 `PNPM_STANDALONE_VERSION` and all four hashes together, using the SHA-256 each
 asset shows on the release's GitHub page.
 
+On macOS the checksum is the only check. The installers don't verify an Apple
+code signature or Developer Team ID for pnpm, as they do for Claude Code,
+because pnpm doesn't sign its macOS builds with a Developer ID. The arm64
+binary has only an ad-hoc signature with no Team ID, and the x64 binary is
+unsigned. `codesign` would therefore prove nothing the pinned SHA-256 doesn't.
+
 Machines set up by an earlier release had pnpm from Corepack, with symlinks
 named `pnpm` and `pnpx` in `~/.local/bin`, ahead of `$PNPM_HOME/bin` on `PATH`.
 The installers remove each one while it is still Corepack's own symlink, and
 `corepack enable pnpm` recreates them. Any other `~/.local/bin/pnpm` stays, and
-the installer warns that it shadows the standalone pnpm. The global `corepack`
-package that npm installed is not removed. Remove it with
-`sudo npm uninstall -g corepack` on Ubuntu, or `npm uninstall -g corepack` on
-macOS, if you don't need it.
+the installer warns that it shadows the standalone pnpm. The `corepack` command
+stays installed, since Node.js 24 ships it.
 
 Both installers call npm by absolute path for the Codex install, and never
 through the interactive function.
@@ -1315,7 +1319,10 @@ invoked; installing the wrappers does not run updates.
 | `machine-update` | Runs `sudo apt update && sudo apt upgrade -y` on Ubuntu/Debian. It upgrades packages only if the index refresh succeeds, and automatically accepts upgrade prompts. Requires apt and sudo; macOS is unsupported. |
 
 For existing machines, pull the merged changes and copy just these wrappers
-without rerunning the full bootstrap:
+without rerunning the full bootstrap. A machine whose pnpm still comes from
+Corepack needs one platform installer run first, which switches it to the
+[standalone pnpm](#standalone-pnpm): pnpm refuses `self-update` under Corepack,
+so the new `pnpm-update` fails there.
 
 ```sh
 mkdir -p ~/.local/bin
