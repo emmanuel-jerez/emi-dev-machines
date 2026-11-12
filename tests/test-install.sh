@@ -99,7 +99,7 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
     for step in require_platform require_manual_prerequisites validate_repository \
       install_codex_config install_claude_settings install_agents_instructions \
       install_codex_instructions_link install_claude_instructions \
-      install_system_packages install_go install_uv install_python_runtime install_pnpm configure_pnpm_security \
+      install_system_packages install_go install_uv install_python_runtime install_pnpm configure_pnpm_security configure_git_rebase \
       install_homebrew install_homebrew_packages install_nvm install_node_runtime \
       install_node_tooling install_agent_skills install_claude_hooks \
       install_codex_hooks install_codex_rules install_local_bin_commands \
@@ -128,6 +128,7 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
       fail "$(basename "$installer") must install the shared instructions, then the Codex link, then the Claude instructions"
     [[ "$cli_requested" == true ]] || fail "$(basename "$installer") did not install Claude CLI"
     assert_line install_python_runtime "$installer_trace"
+    assert_line configure_git_rebase "$installer_trace"
     if [[ "$installer" == "$repo_root/scripts/install.sh" ]]; then
       [[ "$(awk '/^install_uv$/ { getline; print; exit }' "$installer_trace")" == install_python_runtime ]] ||
         fail 'Ubuntu must install uv immediately before the uv-managed Python'
@@ -1506,6 +1507,28 @@ write_pnpm_stub 10.15.0
 if PATH="$pnpm_stub_dir:$PATH" configure_pnpm_security 2>/dev/null; then
   fail "pnpm older than 11 must be rejected"
 fi
+
+# --- git pull rebases instead of merging -------------------------------------
+
+# Point git's global config at a private file so the test can never write the
+# real user's ~/.gitconfig, even when the host exports GIT_CONFIG_GLOBAL.
+git_rebase_config="$temp_root/git-rebase/gitconfig"
+mkdir -p "$(dirname "$git_rebase_config")"
+printf '[user]\n\tname = Existing User\n' > "$git_rebase_config"
+
+GIT_CONFIG_GLOBAL="$git_rebase_config" configure_git_rebase > "$temp_root/git-rebase/output"
+[[ "$(GIT_CONFIG_GLOBAL="$git_rebase_config" git config --global --get pull.rebase)" == true ]] ||
+  fail "configure_git_rebase must set pull.rebase=true when it is unset"
+[[ "$(GIT_CONFIG_GLOBAL="$git_rebase_config" git config --global --get user.name)" == 'Existing User' ]] ||
+  fail "configure_git_rebase must keep unrelated global git settings"
+
+# A user who chose a value keeps it, and the installer says so.
+GIT_CONFIG_GLOBAL="$git_rebase_config" git config --global pull.rebase false
+GIT_CONFIG_GLOBAL="$git_rebase_config" configure_git_rebase > "$temp_root/git-rebase/output"
+[[ "$(GIT_CONFIG_GLOBAL="$git_rebase_config" git config --global --get pull.rebase)" == false ]] ||
+  fail "configure_git_rebase must not replace a pull.rebase value the user set"
+grep -Fq 'pull.rebase' "$temp_root/git-rebase/output" ||
+  fail "configure_git_rebase must report a pull.rebase value it leaves alone"
 
 # --- uv-managed Python ---------------------------------------------------------
 

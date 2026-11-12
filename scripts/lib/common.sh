@@ -519,6 +519,21 @@ configure_pnpm_security() {
   chmod 600 "$config_file"
 }
 
+# Make `git pull` rebase local commits onto the remote branch instead of
+# creating a merge commit, matching the rebase-not-merge rule in the shared
+# agent instructions. The global Git config is user-owned, so a pull.rebase
+# value the user already chose is reported and left alone.
+configure_git_rebase() {
+  local current
+
+  current="$(git config --global --get pull.rebase || true)"
+  if [[ -z "$current" ]]; then
+    git config --global pull.rebase true
+  elif [[ "$current" != true ]]; then
+    printf 'Leaving git pull.rebase=%s as configured; set it to true to rebase on pull.\n' "$current"
+  fi
+}
+
 # Earlier releases installed an npm wrapper into ~/.local/bin. Being first on
 # PATH, it also refused npm for programs that need it, such as T3 Code's remote
 # launcher. Interactive shells and agents are now guarded separately, so remove

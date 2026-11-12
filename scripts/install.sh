@@ -358,6 +358,7 @@ main() {
   install_python_runtime
   install_pnpm
   configure_pnpm_security
+  configure_git_rebase
   install_claude_cli
   install_claude_system_link
 
