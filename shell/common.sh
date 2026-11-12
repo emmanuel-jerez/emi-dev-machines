@@ -41,8 +41,9 @@ emi_dev_machines_prepend_paths() {
   # first. A skip-if-already-present guard is not enough: the caller loads nvm
   # just before this, and nvm prepends its own Node bin. If the user's own rc
   # already had ~/.local/bin on PATH, a guard would leave nvm's bin ahead of it
-  # and its shims would be shadowed by nvm's bin. Iterating low-to-high
-  # priority leaves ~/.local/bin first so its shims always win.
+  # and its commands would be shadowed by nvm's bin. Iterating low-to-high
+  # priority leaves ~/.local/bin first, then $PNPM_HOME/bin, so the bootstrap's
+  # commands and the standalone pnpm always win.
   # The `${PATH//...}` removal is bash/zsh syntax, which is all this file needs.
   #
   # nvm's active bin ($NVM_BIN) goes in near the lowest priority, so it still

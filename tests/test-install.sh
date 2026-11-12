@@ -1749,33 +1749,41 @@ else
   printf 'skipping zsh npm function test: zsh is not installed\n'
 fi
 
-# --- ~/.local/bin wins over an nvm-managed bin -------------------------------
+# --- ~/.local/bin and $PNPM_HOME/bin win over an nvm-managed bin -----------
 
 # Regression test for a shadowing bug seen on a real Mac: the user's own rc file
 # had already put ~/.local/bin on PATH, then the managed block reloaded nvm,
 # which prepended its Node bin ahead of it. The shell block must leave
-# ~/.local/bin first so its shims, such as Corepack's pnpm, win regardless of
-# prior PATH.
+# ~/.local/bin first, and $PNPM_HOME/bin ahead of nvm's bin, so the bootstrap's
+# commands and the standalone pnpm win regardless of prior PATH.
 shadow_home="$temp_root/shadow-home"
+shadow_pnpm_home="$shadow_home/.local/share/pnpm"
 shadow_nvm_bin="$temp_root/shadow-nvm/versions/node/v24/bin"
-mkdir -p "$shadow_home/.local/bin" "$shadow_nvm_bin" "$temp_root/shadow-nvm"
-printf '#!/usr/bin/env bash\nprintf "shim-pnpm\\n"\n' > "$shadow_home/.local/bin/pnpm"
-chmod +x "$shadow_home/.local/bin/pnpm"
-printf '#!/usr/bin/env bash\nprintf "nvm-pnpm\\n"\n' > "$shadow_nvm_bin/pnpm"
-chmod +x "$shadow_nvm_bin/pnpm"
+mkdir -p "$shadow_home/.local/bin" "$shadow_pnpm_home/bin" "$shadow_nvm_bin" "$temp_root/shadow-nvm"
+for shadow_command in codex-update pnpm; do
+  printf '#!/usr/bin/env bash\nprintf "nvm-%s\\n"\n' "$shadow_command" > "$shadow_nvm_bin/$shadow_command"
+  chmod +x "$shadow_nvm_bin/$shadow_command"
+done
+printf '#!/usr/bin/env bash\nprintf "local-codex-update\\n"\n' > "$shadow_home/.local/bin/codex-update"
+chmod +x "$shadow_home/.local/bin/codex-update"
+printf '#!/usr/bin/env bash\nprintf "standalone-pnpm\\n"\n' > "$shadow_pnpm_home/bin/pnpm"
+chmod +x "$shadow_pnpm_home/bin/pnpm"
 # A stub nvm.sh that prepends the fake Node bin, exactly as loading nvm's
 # default version does.
 printf 'export PATH="%s:$PATH"\n' "$shadow_nvm_bin" > "$temp_root/shadow-nvm/nvm.sh"
+shadow_expected="$shadow_home/.local/bin/codex-update
+$shadow_pnpm_home/bin/pnpm"
 
 # Reproduce the real machine: ~/.local/bin already on PATH before the block runs.
-resolved_pnpm="$(HOME="$shadow_home" NVM_DIR="$temp_root/shadow-nvm" \
+resolved_commands="$(HOME="$shadow_home" PNPM_HOME="$shadow_pnpm_home" NVM_DIR="$temp_root/shadow-nvm" \
   PATH="$shadow_home/.local/bin:/usr/bin:/bin" bash -c "
     . '$repo_root/shell/bashrc.custom'
+    command -v codex-update
     command -v pnpm
   ")"
-[[ "$resolved_pnpm" == "$shadow_home/.local/bin/pnpm" ]] ||
-  fail "~/.local/bin shadowed after nvm load; resolved to: $resolved_pnpm"
-printf '~/.local/bin wins over nvm bin after the managed shell block\n'
+[[ "$resolved_commands" == "$shadow_expected" ]] ||
+  fail "bootstrap commands shadowed after nvm load; resolved to: $resolved_commands"
+printf '~/.local/bin and $PNPM_HOME/bin win over nvm bin after the managed shell block\n'
 
 # The latest Go in /usr/local/go must win over an apt golang-go in /usr/bin,
 # while ~/.local/bin keeps the front. The location is fixed, so this runs only
@@ -1803,14 +1811,15 @@ else
 fi
 
 if command -v zsh >/dev/null 2>&1; then
-  resolved_pnpm_zsh="$(HOME="$shadow_home" NVM_DIR="$temp_root/shadow-nvm" \
+  resolved_commands_zsh="$(HOME="$shadow_home" PNPM_HOME="$shadow_pnpm_home" NVM_DIR="$temp_root/shadow-nvm" \
     PATH="$shadow_home/.local/bin:/usr/bin:/bin" zsh -c "
       . '$repo_root/shell/zshrc.custom'
+      command -v codex-update
       command -v pnpm
     ")"
-  [[ "$resolved_pnpm_zsh" == "$shadow_home/.local/bin/pnpm" ]] ||
-    fail "~/.local/bin shadowed after nvm load under zsh; resolved to: $resolved_pnpm_zsh"
-  printf '~/.local/bin wins over nvm bin under zsh too\n'
+  [[ "$resolved_commands_zsh" == "$shadow_expected" ]] ||
+    fail "bootstrap commands shadowed after nvm load under zsh; resolved to: $resolved_commands_zsh"
+  printf '~/.local/bin and $PNPM_HOME/bin win over nvm bin under zsh too\n'
 fi
 
 # --- nvm's Node wins over Homebrew's node ------------------------------------
