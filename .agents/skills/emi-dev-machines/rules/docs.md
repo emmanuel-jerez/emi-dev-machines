@@ -26,5 +26,5 @@
   dependent file. Do not restate the rule: restated copies drift apart, while
   a heading reference stays searchable and keeps one definition.
 - Record what a platform deliberately does not do, and why, when the other
-  platform automates it. The macOS Software Update and Homebrew sections are the
-  reference examples.
+  platform automates it. The macOS Manual Prerequisites section is the
+  reference example.

@@ -36,23 +36,6 @@ require_platform() {
   fi
 }
 
-configure_unattended_security_updates() {
-  sudo install -m 644 /dev/null /etc/apt/apt.conf.d/20auto-upgrades
-  {
-    printf 'APT::Periodic::Update-Package-Lists "1";\n'
-    printf 'APT::Periodic::Unattended-Upgrade "1";\n'
-  } | sudo tee /etc/apt/apt.conf.d/20auto-upgrades >/dev/null
-
-  sudo install -m 644 /dev/null /etc/apt/apt.conf.d/52emi-dev-machines-security-upgrades
-  {
-    printf '#clear Unattended-Upgrade::Allowed-Origins;\n'
-    printf 'Unattended-Upgrade::Allowed-Origins {\n'
-    printf '  "${distro_id}:${distro_codename}-security";\n'
-    printf '};\n'
-    printf 'Unattended-Upgrade::Automatic-Reboot "false";\n'
-  } | sudo tee /etc/apt/apt.conf.d/52emi-dev-machines-security-upgrades >/dev/null
-}
-
 configure_nodesource_repository() {
   local architecture
   local expected_fingerprint="6F71F525282841EEDAF851B42F59B5F99B1BE0B4"
@@ -104,9 +87,8 @@ install_system_packages() {
   # fetches the newer toolchain gh-agent's go.mod names.
   # Python 3 from apt is the system interpreter (`python` included); uv, below,
   # manages newer Python versions and project environments.
-  sudo apt install -y ca-certificates curl gnupg golang-go jq unattended-upgrades \
+  sudo apt install -y ca-certificates curl gnupg golang-go jq \
     python3 python3-dev python3-pip python3-venv python-is-python3
-  configure_unattended_security_updates
 
   if ! command -v node >/dev/null 2>&1 || [[ "$(node --version)" != v24.* ]]; then
     configure_nodesource_repository

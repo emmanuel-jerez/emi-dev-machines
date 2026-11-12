@@ -26,7 +26,7 @@ the operating system forces a difference:
 | uv | uv's installer, pinned by checksum | Homebrew `uv` |
 | Python | system `python3` from apt, plus uv-managed 3.14 | uv-managed 3.14 |
 | Login shell | bash, `~/.bashrc` | zsh, `~/.zshrc` |
-| OS security updates | `unattended-upgrades`, configured | left to the user, documented only |
+| OS security updates | left to the user, documented only | left to the user, documented only |
 
 Each installer refuses to run on the other platform, so running the wrong one
 prints a pointer instead of invoking the wrong package manager.
@@ -531,15 +531,14 @@ The Ubuntu installer also:
   checked-in SHA-256, and running it with `UV_NO_MODIFY_PATH=1` so it does not
   edit rc files; the installer verifies the uv archive it downloads and writes
   the receipt `uv self update` needs;
-- installs `unattended-upgrades`;
-- enables unattended Ubuntu security updates for post-bootstrap maintenance,
-  limited to the Noble security pocket with automatic reboots disabled;
 - adds the NodeSource signed apt source only after verifying its expected
   signing-key fingerprint, then installs Node.js 24.x LTS, including npm;
 - links `/usr/local/bin/claude` to `~/.local/bin/claude` with `sudo`, so
   `claude` runs in the shell that ran the installer, as `codex` does; see
   [Claude Code](#claude-code);
-- appends a guarded source block to `~/.bashrc` if it is missing.
+- appends a guarded source block to `~/.bashrc` if it is missing;
+- leaves Ubuntu's automatic update settings untouched. See
+  [Ubuntu Security Updates](#ubuntu-security-updates).
 
 The macOS installer also:
 
@@ -614,16 +613,6 @@ pnpm config get blockExoticSubdeps
 pnpm config get strictDepBuilds
 ```
 
-On Ubuntu, verify unattended security updates:
-
-```sh
-systemctl is-enabled apt-daily-upgrade.timer
-```
-
-```sh
-apt-config dump | grep -E 'APT::Periodic::(Update-Package-Lists|Unattended-Upgrade)|Unattended-Upgrade::(Allowed-Origins|Automatic-Reboot)'
-```
-
 ## Manual Setup After Install
 
 Some machine state cannot be safely automated because it requires browser
@@ -659,17 +648,46 @@ need it on `PATH` in a shell that predates the install, run:
 eval "$(/opt/homebrew/bin/brew shellenv)"
 ```
 
+### Ubuntu Security Updates
+
+The Ubuntu installer deliberately leaves automatic updates alone: it does not
+install or configure `unattended-upgrades`, and it does not change the apt
+timers. Update policy belongs to the machine's owner, and on a short-lived or
+virtual machine the image may disable those timers on purpose.
+
+Run `machine-update` to install pending package updates, including security
+fixes, when you choose; see [Terminal Update Commands](#terminal-update-commands).
+To have Ubuntu install security updates daily instead, set it up yourself:
+
+```sh
+sudo apt install unattended-upgrades
+sudo dpkg-reconfigure --priority=low unattended-upgrades
+```
+
+The daily run also needs the `apt-daily.timer` and `apt-daily-upgrade.timer`
+systemd timers enabled. Confirm the current settings without changing them:
+
+```sh
+systemctl is-enabled apt-daily.timer apt-daily-upgrade.timer
+apt-config dump | grep -E 'APT::Periodic::(Update-Package-Lists|Unattended-Upgrade)'
+```
+
+Earlier versions of the installer turned on security-only unattended upgrades
+by writing `/etc/apt/apt.conf.d/20auto-upgrades` and
+`/etc/apt/apt.conf.d/52emi-dev-machines-security-upgrades`. The installer no
+longer touches those files, so a machine set up by an earlier version keeps
+that policy. To turn it off, delete both files. Run
+`sudo apt remove unattended-upgrades` too if you no longer want the package.
+
 ### macOS Security Updates
 
-The Ubuntu installer enables `unattended-upgrades` for the security pocket. The
-macOS installer deliberately configures nothing equivalent: Software Update
-policy is owned by the user or by an MDM profile, and a bootstrap script should
-not quietly take it over.
+The macOS installer deliberately configures no automatic updates either:
+Software Update policy is owned by the user or by an MDM profile, and a
+bootstrap script should not quietly take it over.
 
 Set it in System Settings > General > Software Update > Automatic Updates.
-Enabling "Install Security Responses and system files" is the closest match to
-the Ubuntu policy, because it takes security patches and XProtect data without
-installing macOS version upgrades.
+Enabling "Install Security Responses and system files" takes security patches
+and XProtect data without installing macOS version upgrades.
 
 Confirm the current settings without changing them:
 
