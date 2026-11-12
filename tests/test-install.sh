@@ -99,7 +99,7 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
     for step in require_platform require_manual_prerequisites validate_repository \
       install_codex_config install_claude_settings install_agents_instructions \
       install_codex_instructions_link install_claude_instructions \
-      install_system_packages install_uv install_python_runtime configure_pnpm_security \
+      install_system_packages install_go install_uv install_python_runtime configure_pnpm_security \
       install_homebrew install_homebrew_packages install_nvm install_node_runtime \
       install_node_tooling install_agent_skills install_claude_hooks \
       install_codex_hooks install_codex_rules install_local_bin_commands \
@@ -133,6 +133,12 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
         fail 'Ubuntu must install uv immediately before the uv-managed Python'
     elif grep -Fxq install_uv "$installer_trace"; then
       fail 'macOS must install uv with Homebrew, not the standalone installer'
+    fi
+    if [[ "$installer" == "$repo_root/scripts/install.sh" ]]; then
+      [[ "$(awk '/^install_system_packages$/ { getline; print; exit }' "$installer_trace")" == install_go ]] ||
+        fail 'Ubuntu must install Go right after the apt packages'
+    elif grep -Fxq install_go "$installer_trace"; then
+      fail 'macOS must install Go with Homebrew, not the go.dev archive'
     fi
     if [[ "$installer" == "$repo_root/scripts/install.sh" ]]; then
       [[ "$(awk '/^install_claude_cli$/ { getline; print; exit }' "$installer_trace")" == install_claude_system_link ]] ||
@@ -358,6 +364,187 @@ FIXTURE
   if (set -e; install_uv) 2>/dev/null; then fail "replaced a non-executable user file"; fi
   assert_line 'user file' "$uv_bin"
   [[ ! -s "$UV_INSTALLER_LOG" ]] || fail "ran the uv installer over a user file"
+)
+
+# macOS keeps Homebrew's Go on the latest release unless the user pinned it.
+(
+  source "$repo_root/scripts/install-macos.sh"
+  brew_log="$temp_root/brew.log"
+  command() {
+    if [[ "${1:-}" == -v && "${2:-}" == uv ]]; then return 0; fi
+    builtin command "$@"
+  }
+  brew() {
+    case "$*" in
+      'list --formula go') [[ "$go_state" != missing ]] ;;
+      'list --formula jq') return 0 ;;
+      'list --pinned --formula') if [[ "$go_state" == pinned ]]; then printf 'go\n'; fi ;;
+      *) printf '%s\n' "$*" >> "$brew_log" ;;
+    esac
+  }
+  for go_state in missing installed pinned; do
+    : > "$brew_log"
+    install_homebrew_packages
+    case "$go_state" in
+      missing) expected='install go' ;;
+      installed) expected='upgrade go' ;;
+      pinned) expected='' ;;
+    esac
+    [[ "$(cat "$brew_log")" == "$expected" ]] ||
+      fail "macOS Go with formula $go_state ran: $(cat "$brew_log")"
+  done
+)
+
+# Exercise the Ubuntu Go installer with bounded download, signature, and sudo
+# stubs. The toolchain lands in a temporary parent, never /usr/local.
+(
+  source "$repo_root/scripts/install.sh"
+  export HOME="$temp_root/go-home"
+  export TMPDIR="$temp_root/go-tmp"
+  export EMI_DEV_MACHINES_GO_PARENT_DIR="$temp_root/go-parent"
+  go_log="$temp_root/go-download.log"
+  sudo_log="$temp_root/go-sudo.log"
+  goroot="$EMI_DEV_MACHINES_GO_PARENT_DIR/go"
+  fixture_dir="$temp_root/go-fixture"
+  mkdir -p "$HOME" "$TMPDIR" "$fixture_dir"
+
+  for pair in 'go1.27.4 go1.27.3' 'go1.28 go1.27.10' 'go1.28.1 go1.28' \
+    'go1.28rc1 go1.27.4' 'go1.28 go1.28rc2' 'go1.28rc2 go1.28rc1' 'go1.27.10 go1.27.9' \
+    'go1.28rc1 go1.28beta2' 'go1.28rc10 go1.28rc9' 'go1.28beta1 go1.27.4'; do
+    go_version_newer ${pair% *} ${pair#* } || fail "expected ${pair% *} newer than ${pair#* }"
+    if go_version_newer ${pair#* } ${pair% *}; then fail "expected ${pair#* } older than ${pair% *}"; fi
+  done
+  if go_version_newer go1.27.4 go1.27.4; then fail 'a version must not be newer than itself'; fi
+
+  dpkg() { printf 'arm64\n'; }
+  sudo() { printf '%s\n' "$*" >> "$sudo_log"; "$@"; }
+  make_archive() {
+    rm -rf "$fixture_dir/go"
+    mkdir -p "$fixture_dir/go/bin"
+    printf '%s\ntime 2026-11-02T20:36:20Z\n' "$1" > "$fixture_dir/go/VERSION"
+    printf '#!/bin/sh\necho %s\n' "$1" > "$fixture_dir/go/bin/go"
+    chmod 755 "$fixture_dir/go/bin/go"
+    tar -C "$fixture_dir" -czf "$fixture_dir/archive.tar.gz" go
+  }
+  curl() {
+    local url="${*: -1}" output
+    while [[ "$1" != --output ]]; do shift; done
+    output="$2"
+    printf '%s\n' "$url" >> "$go_log"
+    case "$url" in
+      'https://go.dev/VERSION?m=text') printf '%s\ntime 2026-11-02T20:36:20Z\n' "$test_latest" > "$output" ;;
+      "https://dl.google.com/go/$test_latest.linux-arm64.tar.gz") cp "$fixture_dir/archive.tar.gz" "$output" ;;
+      "https://dl.google.com/go/$test_latest.linux-arm64.tar.gz.asc") printf 'signature\n' > "$output" ;;
+      https://dl.google.com/dl/linux/linux_signing_key.pub) printf 'key\n' > "$output" ;;
+      *) return 22 ;;
+    esac
+  }
+  gpg() {
+    case "$*" in
+      *--import*) return 0 ;;
+      *--verify*)
+        [[ "$test_verify_ok" == true ]] || return 1
+        printf '[GNUPG:] GOODSIG FD533C07C264648F Fixture\n'
+        printf '[GNUPG:] VALIDSIG 0E22 2026-11-05 1 0 4 0 1 8 00 %s\n' "$test_signer"
+        ;;
+      *) return 2 ;;
+    esac
+  }
+  reset_logs() { : > "$go_log"; : > "$sudo_log"; }
+  assert_go_version() {
+    [[ "$(head -n 1 "$goroot/VERSION")" == "$1" && "$("$goroot/bin/go")" == "$1" ]] ||
+      fail "expected Go $1 in $goroot"
+  }
+  assert_no_go_temp_left() {
+    [[ -z "$(ls -A "$TMPDIR")" ]] || fail "$1 left a temporary directory"
+    [[ -z "$(find "$EMI_DEV_MACHINES_GO_PARENT_DIR" -maxdepth 1 -name '.go-install.*' 2>/dev/null)" ]] ||
+      fail "$1 left a staging directory"
+  }
+  test_signer="$GO_SIGNING_KEY_FINGERPRINT"
+  test_verify_ok=true
+
+  # A fresh machine gets the latest release.
+  test_latest=go1.27.4
+  make_archive go1.27.4
+  reset_logs
+  install_go > "$temp_root/go-output" || fail 'fresh Go install failed'
+  assert_go_version go1.27.4
+  assert_line "Installed Go 1.27.4 in $goroot." "$temp_root/go-output"
+  assert_mode 755 "$EMI_DEV_MACHINES_GO_PARENT_DIR"
+  assert_no_go_temp_left 'fresh Go install'
+
+  # The latest release already installed means no download and no sudo.
+  reset_logs
+  install_go || fail 'up-to-date Go install failed'
+  [[ "$(cat "$go_log")" == 'https://go.dev/VERSION?m=text' && ! -s "$sudo_log" ]] ||
+    fail 'an up-to-date Go was downloaded or touched with sudo'
+
+  # A newer stable release replaces the older toolchain, leaving nothing of it.
+  printf 'stale\n' > "$goroot/old-release-file"
+  test_latest=go1.28.1
+  make_archive go1.28.1
+  reset_logs
+  install_go > /dev/null || fail 'Go upgrade failed'
+  assert_go_version go1.28.1
+  [[ ! -e "$goroot/old-release-file" ]] || fail 'Go upgrade kept files from the previous release'
+  assert_no_go_temp_left 'Go upgrade'
+
+  # Failed verification leaves the previous toolchain in place.
+  test_latest=go1.28.2
+  for failure in signer verify version download; do
+    make_archive go1.28.2
+    test_signer="$GO_SIGNING_KEY_FINGERPRINT"
+    test_verify_ok=true
+    case "$failure" in
+      signer) test_signer=0000000000000000000000000000000000000000 ;;
+      verify) test_verify_ok=false ;;
+      version) make_archive go1.28.0 ;;
+      download) rm "$fixture_dir/archive.tar.gz" ;;
+    esac
+    if (install_go) 2>/dev/null; then fail "accepted a Go archive with a bad $failure"; fi
+    assert_go_version go1.28.1
+    assert_no_go_temp_left "rejected Go $failure"
+  done
+  test_signer="$GO_SIGNING_KEY_FINGERPRINT"
+  test_verify_ok=true
+  make_archive go1.28.2
+
+  # Only a well-formed stable version from go.dev is trusted.
+  for bad_latest in go1.29rc1 '<html>' ''; do
+    test_latest="$bad_latest"
+    if (install_go) 2>/dev/null; then fail "accepted latest Go version '$bad_latest'"; fi
+  done
+  assert_go_version go1.28.1
+
+  # A newer toolchain, such as a release candidate, is not downgraded.
+  rm -rf "$goroot"
+  test_latest=go1.29rc1
+  make_archive go1.29rc1
+  mkdir -p "$goroot"
+  tar -C "$EMI_DEV_MACHINES_GO_PARENT_DIR" -xzf "$fixture_dir/archive.tar.gz"
+  test_latest=go1.28.2
+  make_archive go1.28.2
+  reset_logs
+  install_go 2> "$temp_root/go-error" || fail 'a newer Go must not fail the install'
+  assert_go_version go1.29rc1
+  grep -Fq 'newer than the latest stable go1.28.2' "$temp_root/go-error" ||
+    fail 'a newer Go was left without a notice'
+  [[ ! -s "$sudo_log" ]] || fail 'a newer Go was touched with sudo'
+
+  # A symlink and a directory that is not a Go toolchain are user-owned.
+  rm -rf "$goroot"
+  mkdir -p "$temp_root/user-go"
+  ln -s "$temp_root/user-go" "$goroot"
+  reset_logs
+  install_go 2>/dev/null || fail 'a symlinked Go root must not fail the install'
+  [[ -L "$goroot" && "$(readlink "$goroot")" == "$temp_root/user-go" && ! -s "$sudo_log" ]] ||
+    fail 'replaced a symlinked Go root'
+  rm "$goroot"
+  mkdir -p "$goroot"
+  printf 'user data\n' > "$goroot/sentinel"
+  if (install_go) 2>/dev/null; then fail 'replaced a directory that is not a Go toolchain'; fi
+  assert_line 'user data' "$goroot/sentinel"
+  [[ ! -e "$goroot/bin" ]] || fail 'unpacked Go into a user directory'
 )
 
 # Exercise the real native installer with bounded download/hash/signature stubs.
@@ -1462,6 +1649,22 @@ resolved_pnpm="$(HOME="$shadow_home" NVM_DIR="$temp_root/shadow-nvm" \
 [[ "$resolved_pnpm" == "$shadow_home/.local/bin/pnpm" ]] ||
   fail "~/.local/bin shadowed after nvm load; resolved to: $resolved_pnpm"
 printf '~/.local/bin wins over nvm bin after the managed shell block\n'
+
+# The latest Go in /usr/local/go must win over an apt golang-go in /usr/bin,
+# while ~/.local/bin keeps the front. The location is fixed, so this runs only
+# on a host that has it.
+if [[ -x /usr/local/go/bin/go ]]; then
+  go_path_order="$(HOME="$shadow_home" NVM_DIR="$temp_root/shadow-nvm" \
+    PATH="/usr/bin:/bin:/usr/local/go/bin" bash -c "
+      . '$repo_root/shell/bashrc.custom'
+      printf '%s\n' \"\$PATH\" | tr ':' '\n' | grep -nxE '/usr/local/go/bin|/usr/bin|$shadow_home/.local/bin' | cut -d: -f2 | tr '\n' ' '
+    ")"
+  [[ "$go_path_order" == "$shadow_home/.local/bin /usr/local/go/bin /usr/bin " ]] ||
+    fail "unexpected Go PATH order after the managed shell block: $go_path_order"
+  printf '/usr/local/go/bin wins over /usr/bin after the managed shell block\n'
+else
+  printf 'skipping Go PATH order test: /usr/local/go is not installed\n'
+fi
 
 if command -v zsh >/dev/null 2>&1; then
   resolved_pnpm_zsh="$(HOME="$shadow_home" NVM_DIR="$temp_root/shadow-nvm" \

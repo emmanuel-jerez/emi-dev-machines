@@ -13,6 +13,13 @@ timestamp="$(date +%Y%m%d%H%M%S)"
 UV_VERSION="0.13.7"
 UV_INSTALLER_SHA256="d263ee68314cf5bea36b08e6bd9e2c4563240d7adb73756cf33af5c199b92db4"
 
+# Go follows the newest stable release that go.dev announces, so no version or
+# archive checksum is checked in. What is checked in is the signer: every Go
+# release archive carries a detached signature from Google's Linux package
+# signing key, and install_go accepts an archive only when that signature
+# verifies with a subkey of this primary key.
+GO_SIGNING_KEY_FINGERPRINT="EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796"
+
 # shellcheck source=scripts/lib/common.sh
 . "$repo_root/scripts/lib/common.sh"
 
@@ -100,11 +107,10 @@ EOF
 
 install_system_packages() {
   sudo apt update
-  # golang-go rebuilds gh-agent after updates; Go's default GOTOOLCHAIN=auto
-  # fetches the newer toolchain gh-agent's go.mod names.
+  # Go comes from go.dev, not apt; see install_go.
   # Python 3 from apt is the system interpreter (`python` included); uv, below,
   # manages newer Python versions and project environments.
-  sudo apt install -y ca-certificates curl gnupg golang-go jq unattended-upgrades \
+  sudo apt install -y ca-certificates curl gnupg jq unattended-upgrades \
     python3 python3-dev python3-pip python3-venv python-is-python3
   configure_unattended_security_updates
 
@@ -129,6 +135,127 @@ install_system_packages() {
     sudo /usr/bin/npm install --global --ignore-scripts @openai/codex@latest
   fi
 }
+
+# Succeeds when Go version $1 is newer than $2, both spelled like go.dev's
+# VERSION file: go1.27.4, go1.28, or a prerelease such as go1.28beta1 or
+# go1.28rc2. Prereleases sort betas, then release candidates, below the release.
+go_version_newer() {
+  awk -v a="${1#go}" -v b="${2#go}" '
+    function key(v,  parts, n, stage, suffix) {
+      stage = 2
+      suffix = ""
+      if (match(v, /(rc|beta)[0-9]+$/)) {
+        suffix = substr(v, RSTART)
+        v = substr(v, 1, RSTART - 1)
+        stage = (suffix ~ /^rc/) ? 1 : 0
+        gsub(/[a-z]/, "", suffix)
+      }
+      n = split(v, parts, ".")
+      return sprintf("%06d%06d%06d%d%06d", parts[1], parts[2], (n > 2 ? parts[3] : 0), stage, suffix + 0)
+    }
+    BEGIN { exit !(key(a) > key(b)) }
+  '
+}
+
+# Install the newest stable Go into /usr/local/go, go.dev's documented
+# location, and replace an older toolchain there on every run. A symlink, a
+# newer toolchain (such as a release candidate), and a directory that is not a
+# Go toolchain are left alone. The archive is accepted only after its detached
+# signature verifies against GO_SIGNING_KEY_FINGERPRINT.
+install_go() (
+  set -e
+  # Test seam keeps system-path writes inside the temporary-home harness.
+  local parent="${EMI_DEV_MACHINES_GO_PARENT_DIR:-/usr/local}"
+  local goroot="$parent/go"
+  local architecture latest installed="" archive signer archive_version
+  local temp_dir staging=""
+
+  architecture="$(dpkg --print-architecture)"
+  if [[ "$architecture" != "amd64" && "$architecture" != "arm64" ]]; then
+    printf 'Go install does not support the detected architecture: %s\n' "$architecture" >&2
+    return 1
+  fi
+
+  temp_dir="$(mktemp -d)" || return 1
+  trap '
+    rm -rf -- "$temp_dir"
+    if [[ -n "$staging" ]]; then sudo rm -rf -- "$staging"; fi
+  ' EXIT
+  trap 'exit 1' HUP INT TERM
+
+  curl --fail --location --proto '=https' --tlsv1.2 \
+    --output "$temp_dir/VERSION" "https://go.dev/VERSION?m=text" || return 1
+  latest="$(head -n 1 "$temp_dir/VERSION")"
+  if [[ ! "$latest" =~ ^go[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+    printf 'Unexpected latest Go version from go.dev: %s\n' "$latest" >&2
+    return 1
+  fi
+
+  if [[ -L "$goroot" ]]; then
+    printf 'Leaving %s unchanged: it is a symlink.\n' "$goroot" >&2
+    return 0
+  fi
+  if [[ -e "$goroot" ]]; then
+    if [[ -f "$goroot/VERSION" && -x "$goroot/bin/go" ]]; then
+      installed="$(head -n 1 "$goroot/VERSION")"
+    fi
+    if [[ ! "$installed" =~ ^go[0-9]+\.[0-9]+(\.[0-9]+|(rc|beta)[0-9]+)?$ ]]; then
+      printf 'Refusing to replace %s: it is not a Go toolchain.\n' "$goroot" >&2
+      return 1
+    fi
+    if [[ "$installed" == "$latest" ]]; then
+      return 0
+    fi
+    if go_version_newer "$installed" "$latest"; then
+      printf 'Leaving %s at %s, newer than the latest stable %s.\n' \
+        "$goroot" "$installed" "$latest" >&2
+      return 0
+    fi
+  fi
+
+  archive="$latest.linux-$architecture.tar.gz"
+  curl --fail --location --proto '=https' --tlsv1.2 \
+    --output "$temp_dir/$archive" "https://dl.google.com/go/$archive" || return 1
+  curl --fail --location --proto '=https' --tlsv1.2 \
+    --output "$temp_dir/$archive.asc" "https://dl.google.com/go/$archive.asc" || return 1
+  curl --fail --location --proto '=https' --tlsv1.2 \
+    --output "$temp_dir/signing-key.pub" \
+    https://dl.google.com/dl/linux/linux_signing_key.pub || return 1
+
+  # VALIDSIG's last field is the primary key of the subkey that signed, so a
+  # different key fails even when its signature is good.
+  mkdir -m 700 "$temp_dir/gnupg"
+  GNUPGHOME="$temp_dir/gnupg" gpg --batch --no-tty --quiet \
+    --import "$temp_dir/signing-key.pub" 2>/dev/null || return 1
+  signer="$(
+    GNUPGHOME="$temp_dir/gnupg" gpg --batch --no-tty --status-fd 1 \
+      --verify "$temp_dir/$archive.asc" "$temp_dir/$archive" 2>/dev/null |
+      awk '$2 == "VALIDSIG" { print $NF; exit }'
+  )" || signer=""
+  if [[ "$signer" != "$GO_SIGNING_KEY_FINGERPRINT" ]]; then
+    printf 'Go archive signature verification failed for %s.\n' "$archive" >&2
+    return 1
+  fi
+  archive_version="$(tar -xzOf "$temp_dir/$archive" go/VERSION | head -n 1)" || return 1
+  if [[ "$archive_version" != "$latest" ]]; then
+    printf 'Go archive %s holds %s, not %s.\n' "$archive" "$archive_version" "$latest" >&2
+    return 1
+  fi
+
+  # Unpack beside the destination, then swap, so a failed unpack leaves the
+  # previous toolchain in place.
+  sudo install -d -m 755 "$parent"
+  staging="$(sudo mktemp -d "$parent/.go-install.XXXXXX")" || return 1
+  sudo tar -C "$staging" --no-same-owner -xzf "$temp_dir/$archive"
+  if [[ -e "$goroot" ]]; then
+    sudo mv "$goroot" "$staging/previous"
+  fi
+  if ! sudo mv "$staging/go" "$goroot"; then
+    if [[ -e "$staging/previous" ]]; then sudo mv "$staging/previous" "$goroot"; fi
+    return 1
+  fi
+  printf 'Installed Go %s in %s.\n' "${latest#go}" "$goroot"
+)
 
 # Install uv into ~/.local/bin, unless a uv is already on PATH or there. The
 # shell integration owns PATH, so the installer must not edit rc files.
@@ -227,6 +354,7 @@ main() {
   install_codex_instructions_link
   install_claude_instructions
   install_system_packages
+  install_go
   install_uv
   install_python_runtime
   configure_pnpm_security

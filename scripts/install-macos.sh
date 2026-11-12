@@ -93,8 +93,13 @@ install_homebrew_packages() {
   # macOS already ships curl, unzip, nano, and ssh-keygen, and the Command Line
   # Tools provide git, so Homebrew supplies jq, the Go toolchain that
   # rebuilds gh-agent here, and uv.
+  # Go tracks the latest Homebrew release: installed when missing, upgraded on
+  # every run otherwise. A formula the user pinned with `brew pin go` keeps its
+  # version.
   if ! brew list --formula go >/dev/null 2>&1; then
     brew install go
+  elif ! brew list --pinned --formula | grep -Fxq go; then
+    brew upgrade go
   fi
   if ! brew list --formula jq >/dev/null 2>&1; then
     brew install jq

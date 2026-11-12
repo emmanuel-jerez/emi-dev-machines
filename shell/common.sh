@@ -33,7 +33,7 @@ emi_dev_machines_load_brew() {
 }
 
 emi_dev_machines_prepend_paths() {
-  local candidate
+  local candidate go_bin
 
   export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
 
@@ -45,12 +45,20 @@ emi_dev_machines_prepend_paths() {
   # priority leaves ~/.local/bin first so its shims always win.
   # The `${PATH//...}` removal is bash/zsh syntax, which is all this file needs.
   #
-  # nvm's active bin ($NVM_BIN) goes first, at the lowest priority, so it still
+  # nvm's active bin ($NVM_BIN) goes in near the lowest priority, so it still
   # lands ahead of Homebrew. Loading order alone cannot guarantee that: when the
   # user's rc has already loaded nvm, reloading it leaves its bin where it was
   # on PATH, and Homebrew's shellenv then prepends /opt/homebrew/bin, whose
   # `node` (pulled in by formulae such as shopify-cli) would shadow nvm's.
-  for candidate in ${NVM_BIN:+"$NVM_BIN"} "$PNPM_HOME" "$PNPM_HOME/bin" "$HOME/.local/bin"; do
+  #
+  # The Ubuntu installer keeps the latest Go in /usr/local/go. Its bin goes
+  # ahead of /usr/bin so an older apt `golang-go` cannot shadow it; it is only
+  # added where that toolchain exists.
+  go_bin=""
+  if [ -d /usr/local/go/bin ]; then
+    go_bin=/usr/local/go/bin
+  fi
+  for candidate in ${go_bin:+"$go_bin"} ${NVM_BIN:+"$NVM_BIN"} "$PNPM_HOME" "$PNPM_HOME/bin" "$HOME/.local/bin"; do
     case ":$PATH:" in
       *":$candidate:"*)
         PATH=":$PATH:"
