@@ -205,8 +205,8 @@ one reviewable change. Narrow it automatically. Do not ask the user.
    move out the smallest additional part that makes it one.
 2. In the implementation worktree, remove the broken-out part with a new
    commit. Never rewrite or force-push the published source branch to do
-   it. A rebase onto `main` to resolve conflicts, which the shared Git rules
-   allow, produces a new source tip that the next review round reviews.
+   it. A rebase the shared seed's "When to rebase" rule calls for produces a
+   new source tip that the next review round reviews.
 3. Check that the rest works on its own before anything else: search the
    branch for every file, name, and command the broken-out part touched, and
    fix, in the same commit, whatever in the rest would now break or fail,

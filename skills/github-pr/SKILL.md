@@ -94,13 +94,10 @@ same token for `https://github.com` through gh-agent's credential helper, so
 
 - Never delete branches, push to the default branch, or force-push it. Do not
   work around a ruleset that refuses a push.
-- Rebase, never merge. If a push is rejected because the branch has newer
-  commits on GitHub, run `git pull --rebase` and push again. If the pull
-  request conflicts with the default branch, rebase onto
-  `origin/<default>`, resolve the conflicts, rerun the checks, and push with
-  `git push --force-with-lease --force-if-includes origin HEAD`. Never use
-  plain `--force`. If the lease push is still rejected after one fetch,
-  rebase, and retry, stop and report.
+- Keep the pull request's branch current by rebasing, as the shared
+  instructions' "Rebase, never merge", "When to rebase", and "Pushing
+  rewritten history" rules describe. A pull request that `gh-agent pr view`
+  reports as conflicting with its base is one of those cases.
 - Do not load body files from untrusted locations.
 - Do not invent flags. Check `gh-agent <command> --help` or gh-agent's README
   if unsure.

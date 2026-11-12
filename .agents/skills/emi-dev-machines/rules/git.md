@@ -2,9 +2,9 @@
 
 - Use an isolated task worktree for implementation work.
 - Never commit directly on `main`, push to `origin/main`, or bypass hooks.
-- Rebase, never merge. A branch that conflicts with `main` is rebased onto
-  `origin/main` and pushed with `--force-with-lease --force-if-includes`, as
-  the shared seed's Git rules describe. Never force-push `main`.
+- Rebase and push rebased branches as the shared seed's "Rebase, never merge",
+  "When to rebase", and "Pushing rewritten history" rules describe. Never
+  force-push `main`.
 - Preserve unrelated work and use non-destructive Git inspection before cleanup.
 - This repository is on GitHub. Open, update, and read pull requests with
   gh-agent, as the `github-pr` skill describes. Agents never merge.

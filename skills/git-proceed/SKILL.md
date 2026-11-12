@@ -313,19 +313,16 @@ After implementing, verifying, committing, and pushing follow-up changes:
 
 ### Conflicts With the Default Branch
 
-Rebase, never merge. When the PR cannot merge because it conflicts with the
-default branch, usually because another PR merged first:
+When the PR cannot merge because it conflicts with the default branch,
+usually because another PR merged first, follow the shared instructions'
+"When to rebase" and "Pushing rewritten history" rules. This workflow adds:
 
-1. In the task worktree, `git fetch origin` and
-   `git rebase origin/<default>`. Do not merge the default branch into the
-   source branch.
-2. Resolve each conflict so both sides' changes survive, then rerun the
-   verification from step 6.
-3. Push with `git push --force-with-lease --force-if-includes origin HEAD`.
-   Never use plain `--force`. If the lease push is rejected, fetch, rebase
-   again, and retry once; if it is still rejected, stop and report.
-4. The rebase produces a new source tip, so run step 14's review on it and
-   update the PR record when conflict resolution changed behavior.
+1. Rebase in a task worktree for the source branch. If step 16 already removed
+   it, recreate it from the primary clone with
+   `git worktree add <path> <branch-name>`, as in step 3.
+2. Rerun step 6's verification before the push.
+3. The rebase produces a new source tip, so run step 14's review on it and
+   update the PR record when resolving conflicts changed behavior.
 
 ## Merge Handoff
 
