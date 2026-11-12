@@ -451,7 +451,7 @@ Both installers:
   uv-managed Python is not made the default `python3`;
 - remove the `~/.local/bin/npm` wrapper earlier releases installed, but only
   when it is an unmodified copy; a changed copy is left in place with a notice;
-- create `~/.codex/skills`, `~/.codex/hooks`, `~/.codex/rules`,
+- create `~/.agents`, `~/.codex/skills`, `~/.codex/hooks`, `~/.codex/rules`,
   `~/.claude/skills`, `~/.claude/hooks`, `~/.local/bin`, and
   `~/.config/emi-dev-machines`;
 - create `~/.codex/config.toml` if it is missing, with medium reasoning,
