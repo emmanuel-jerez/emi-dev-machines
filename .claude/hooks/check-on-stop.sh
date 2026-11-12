@@ -8,7 +8,9 @@ set -u
 dir=${CLAUDE_PROJECT_DIR:-$PWD}
 state=${TMPDIR:-/tmp}
 read -r session active < <(node "$dir/.claude/hooks/session-id.mjs")
-[ "$(cat "$state/claude-check-baseline-$session" 2>/dev/null)" = fail ] && exit 0
+baseline="$state/claude-check-baseline-$session"
+[ -e "$baseline" ] && touch "$baseline"
+[ "$(cat "$baseline" 2>/dev/null)" = fail ] && exit 0
 counter="$state/claude-check-on-stop-$session"
 [ "$active" = true ] || rm -f "$counter"
 attempt=$(($(cat "$counter" 2>/dev/null || echo 0) + 1))

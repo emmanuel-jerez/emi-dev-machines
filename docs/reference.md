@@ -1411,8 +1411,10 @@ Claude Code sessions opened in this repository only:
   to you, so a check Claude cannot satisfy does not loop forever.
 
 The check adds about 3 seconds when a session starts and each time Claude
-finishes a turn. The hooks keep their per-session state in `$TMPDIR`, and a `SessionEnd` hook
-removes it. In
+finishes a turn. The hooks keep their per-session state in `$TMPDIR`. The baseline is kept
+when a session ends, so a resumed session still compares against its real
+starting state; state files untouched for a week are pruned when a session
+starts. In
 interactive sessions Claude Code asks you to trust the repository before
 project hooks run.
 

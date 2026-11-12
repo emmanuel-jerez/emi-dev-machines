@@ -38,9 +38,11 @@
   action goes ahead and Claude never sees the message. A `Stop` hook that runs a
   repository check must block only on failures the session caused, by comparing
   against a result recorded at `SessionStart`, and must stop blocking after a
-  few attempts. `SessionStart` also fires on resume and compaction with the
-  same session id, so keep the first recorded result; overwriting it would
-  record the session's own breakage as the baseline and silently disable the
-  gate. Otherwise a check that was already failing, or one the user's
+  few attempts. Otherwise a check that was already failing, or one the user's
   request makes unsatisfiable, sends Claude back every turn: in testing it
   spent three extra turns on breakage it rightly refused to revert.
+  `SessionStart` also fires on resume and compaction with the same session id,
+  and a session can be resumed after it ends, so keep the first recorded result
+  for the life of the session id: never overwrite it and never delete it at
+  `SessionEnd`, and prune stale state by age instead. Replacing it would record
+  the session's own breakage as the baseline and silently disable the gate.

@@ -7,6 +7,8 @@ import {
   mkdirSync,
   mkdtempSync,
   rmSync,
+  statSync,
+  utimesSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -39,11 +41,6 @@ function runHook(name, payload) {
 }
 
 const start = (session = "s1") => runHook("check-baseline.sh", { session_id: session });
-const end = (session = "s1") =>
-  spawnSync(path.join(hooksDir, "check-baseline.sh"), ["--end"], {
-    input: JSON.stringify({ session_id: session }),
-    env: { ...process.env, CLAUDE_PROJECT_DIR: project, TMPDIR: state },
-  }).status;
 const stop = (active, session = "s1") =>
   runHook("check-on-stop.sh", { session_id: session, stop_hook_active: active });
 
@@ -103,7 +100,7 @@ describe("check-on-stop", () => {
     assert.equal(stop(false).status, 0);
   });
 
-  test("keeps the first baseline when SessionStart fires again on resume or compaction", () => {
+  test("keeps the first baseline across resume and compaction", () => {
     setCheck(true);
     start();
     setCheck(false);
@@ -111,14 +108,25 @@ describe("check-on-stop", () => {
     assert.equal(stop(false).status, 2);
   });
 
-  test("removes the session's state when the session ends", () => {
+  test("prunes state files older than a week when a session starts", () => {
+    const old = path.join(state, "claude-check-baseline-old");
+    writeFileSync(old, "pass\n");
+    const eightDaysAgo = Date.now() / 1000 - 8 * 24 * 60 * 60;
+    utimesSync(old, eightDaysAgo, eightDaysAgo);
     setCheck(true);
     start();
-    setCheck(false);
+    assert.equal(existsSync(old), false);
+    assert.equal(existsSync(path.join(state, "claude-check-baseline-s1")), true);
+  });
+
+  test("refreshes the baseline's age at each stop so a long session keeps it", () => {
+    setCheck(true);
+    start();
+    const baseline = path.join(state, "claude-check-baseline-s1");
+    const sixDaysAgo = Date.now() / 1000 - 6 * 24 * 60 * 60;
+    utimesSync(baseline, sixDaysAgo, sixDaysAgo);
     stop(false);
-    assert.equal(end(), 0);
-    assert.equal(existsSync(path.join(state, "claude-check-baseline-s1")), false);
-    assert.equal(existsSync(path.join(state, "claude-check-on-stop-s1")), false);
+    assert.ok(Date.now() - statSync(baseline).mtimeMs < 60 * 1000);
   });
 
   test("keeps sessions separate", () => {
