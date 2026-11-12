@@ -1,7 +1,9 @@
 # Documentation rules
 
-- Keep `README.md` aligned with the exact prerequisite, installer, verification,
-  and cleanup behavior.
+- Keep `README.md` high level: why the bootstrap exists, what it sets up, and
+  the step-by-step install. Keep `docs/reference.md` aligned with the exact
+  prerequisite, installer, verification, and cleanup behavior, and keep the
+  README's steps consistent with it.
 - Update the closest document in the same change as a behavior change; remove
   obsolete examples rather than leaving competing instructions.
 - State the supported tools plainly. Do not describe removed Cursor behavior as
@@ -9,8 +11,8 @@
 - Keep reusable skill guidance client-neutral in `skills/` and avoid manually
   maintained client-specific copies. The imported engineering skills are the
   exception: keep them as upstream publishes them, apart from the edits the
-  README names. Document per-client behavior, such as
-  Claude Code hooks or settings, in the README instead of forking a skill.
+  reference names. Document per-client behavior, such as
+  Claude Code hooks or settings, in `docs/reference.md` instead of forking a skill.
 - Document both supported platforms. When behavior differs between Ubuntu and
   macOS, say which platform each command and each installer bullet applies to
   rather than describing one platform as the default.

@@ -9,7 +9,8 @@ which adds only Claude-specific workflow notes.
 1. Apply the repository-local skill at
    `.agents/skills/emi-dev-machines/SKILL.md`.
 2. Read only the task-relevant rule files named by that skill.
-3. Treat `README.md` as the user-facing contract for bootstrap behavior.
+3. Treat `README.md` (overview and setup steps) and `docs/reference.md` (full
+   installer behavior) as the user-facing contract for bootstrap behavior.
 
 ## Safety Defaults
 
@@ -34,9 +35,9 @@ which adds only Claude-specific workflow notes.
 - Keep skills in `skills/` client-neutral and installed to every supported
   client. Only genuinely client-specific assets, such as Claude Code hooks and
   settings, belong in a client directory.
-- The imported engineering skills listed in the README stay as upstream wrote
+- The imported engineering skills listed in `docs/reference.md` stay as upstream wrote
   them, even where they use client-specific wording, apart from the edits the
-  README names. Where one covers the same task as a bootstrap skill or rule,
+  reference names. Where one covers the same task as a bootstrap skill or rule,
   the imported skill wins; do not edit it to match.
 - Do not enable agent hooks in user-global configuration. Ship them disabled and
   document the per-project opt-in. The one exception is `hooks/npm-guard.mjs`,
@@ -93,5 +94,5 @@ which adds only Claude-specific workflow notes.
 
 ## Verification
 
-Run `./scripts/check.sh` for repository changes. Update the README whenever
+Run `./scripts/check.sh` for repository changes. Update the README and `docs/reference.md` whenever
 installation behavior, safety defaults, or managed commands change.

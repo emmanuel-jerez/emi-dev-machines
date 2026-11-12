@@ -299,7 +299,7 @@ install_codex_config() {
 # only refuses agent npm and npx package commands. Codex runs a new or changed
 # user-level hook only after the user trusts it with /hooks, so seeding the
 # file never runs code nobody reviewed. An existing hooks.json is user-owned
-# and left alone; the README documents the manual merge.
+# and left alone; docs/reference.md documents the manual merge.
 install_codex_hooks() {
   local hooks_file="$HOME/.codex/hooks.json"
   local guard="$HOME/.codex/hooks/npm-guard.mjs"

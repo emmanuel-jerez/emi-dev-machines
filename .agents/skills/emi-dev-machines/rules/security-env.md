@@ -9,8 +9,8 @@
   bws-agent through `install_bws_agent` and must not carry copies.
 - gh-agent, the GitHub CLI agents use, is also a separate project. A new machine
   installs it by hand, from a zip, before it can clone this repository, and
-  this repository neither installs nor updates it. The README and the
-  `github-pr` skill document how it is used; change gh-agent itself in its own
+  this repository neither installs nor updates it. `docs/reference.md` and
+  the `github-pr` skill document how it is used; change gh-agent itself in its own
   project, and never add a `gh` login or a GitHub token file here.
 - Do not pipe downloaded content into `sh`, `bash`, `sudo`, or another
   interpreter. Download version-pinned artifacts to a temporary location and

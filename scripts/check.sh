@@ -263,7 +263,7 @@ for installer_file in scripts/install.sh scripts/install-macos.sh; do
 done
 
 # The imported engineering skills drop references to skills this bootstrap does
-# not ship and every step that stops for the user, as the README's Imported
+# not ship and every step that stops for the user, as docs/reference.md's Imported
 # Engineering Skills section describes. The pattern list is best-effort: it
 # catches known wordings, not every paraphrase.
 imported_skills=(code-review codebase-design diagnosing-bugs
