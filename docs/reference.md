@@ -26,7 +26,10 @@ the operating system forces a difference:
 | uv | uv's installer, pinned by checksum | Homebrew `uv` |
 | Python | system `python3` from apt, plus uv-managed 3.14 | uv-managed 3.14 |
 | Login shell | bash, `~/.bashrc` | zsh, `~/.zshrc` |
-| OS security updates | left to the user, documented only | left to the user, documented only |
+
+Neither installer configures automatic OS updates; see
+[Ubuntu Security Updates](#ubuntu-security-updates) and
+[macOS Security Updates](#macos-security-updates).
 
 Each installer refuses to run on the other platform, so running the wrong one
 prints a pointer instead of invoking the wrong package manager.
