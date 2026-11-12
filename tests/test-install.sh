@@ -1428,7 +1428,7 @@ for client in agents claude; do
     instructions="$HOME/.claude/CLAUDE.md"
     seed="$repo_root/claude/config/CLAUDE.md"
     installer=install_claude_instructions
-    heading='# Second opinion'
+    heading='# Monitoring'
   fi
   instructions_stdout="$temp_root/instructions-stdout"
   instructions_stderr="$temp_root/instructions-stderr"
