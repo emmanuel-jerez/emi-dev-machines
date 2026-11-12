@@ -1268,18 +1268,29 @@ every name is listed separately; a name that is not listed, such as
 `.env.preview`, stays readable.
 
 The git rules deny `reset --hard`, path `checkout` (`checkout -- <path>`,
-`checkout <ref> -- <path>`, `checkout .`), working-tree `restore` (`restore .`,
-`--worktree`, `-W`), `clean -f` and `--force`, and force-pushes through
-`--force`, `-f`, or a `+refspec`, including the `git -C <dir>` and
-flag-after-argument forms. `git push --force-with-lease` stays allowed because
-the shared instructions require it after a rebase, and `git clean -n` and
-`git restore --staged` stay allowed. `git clean -n` is denied too when it is
-combined with `-f`, because the rule matches the flag. `git restore <file>`
-without `.` still runs, because a rule broad enough to catch it would also
-block `git restore --staged`. The `git * <command>` forms match anywhere after
-`git`, so a `git commit -m` message or `git log --grep` that mentions one of
-these commands is denied too; write such a message to a file and use
-`git commit -F <file>`.
+`checkout <ref> -- <path>`, and a `checkout` whose last argument is `.`),
+working-tree `restore` (a last argument of `.`, `--worktree`, or `-W`),
+`clean -f` and `--force`, and force-pushes through `--force`, `-f`, or a
+`+refspec`. Each rule is written as `git *<command>*<flag>`, so it matches the
+flag anywhere after the subcommand: `git -C <dir> …`, `git reset HEAD --hard`,
+and `git clean build -f` are all denied. `git push --force-with-lease` and
+`--force-if-includes` stay allowed because the shared instructions require them
+after a rebase, and `git clean -n`, `git restore --staged <file>`, branch
+creation and switching, and feature-branch pushes stay allowed.
+
+Matching anywhere over-blocks, which is the accepted direction:
+
+- `git clean -n` is denied when any later argument contains an `f` after a
+  dash, such as `-nf` or `--exclude=foo`.
+- `git restore --staged .` and other commands whose last argument is `.` are
+  denied even when they only touch the index.
+- A `git commit -m` message, `git log --grep`, or `git stash push -m` that
+  mentions one of these commands is denied; write such a message to a file
+  and use `git commit -F <file>`.
+
+`git restore <file>` and `git checkout <file>` without `--` still run, because
+a rule broad enough to catch them would also block `git restore --staged` and
+ordinary branch switches.
 
 Know the boundary: deny rules are a backstop, not a containment boundary.
 `Read` rules block the file tools and common shell readers that name the path

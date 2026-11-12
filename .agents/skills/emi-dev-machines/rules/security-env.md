@@ -67,11 +67,14 @@
   deny beats every allow, so a broad `.env.*` deny with an allow for
   `.env.example` blocks the template too, and Claude Code does not expand brace
   patterns such as `.env.{dev,test}`, so such a rule matches nothing.
-- Give every seeded Bash deny rule for a git command its `git * <command>` form
-  as well, plus a form with the flag after the arguments, because a rule that
-  starts `git push` or `git reset --hard` never matches `git -C <dir> push` or
-  `git reset HEAD --hard`. Verify a changed rule list in a live headless
-  session against a throwaway repository; reading the patterns is not enough.
+- Write a seeded Bash deny rule for a git command as `git *<command>*<flag>`,
+  so the flag matches anywhere after the subcommand, instead of listing
+  positions. Prefix rules such as `git push --force:*` or `git reset --hard:*`
+  miss `git -C <dir> push`, `git reset HEAD --hard`, and `git clean build -f`,
+  and adding one rule per position kept missing forms. Verify a changed rule
+  list in a live headless session against a throwaway repository, with both
+  commands that must be denied and everyday commands that must still run;
+  reading the patterns is not enough.
 - Keep Claude Code's sandbox out of the settings seed. On Linux it enforces only
   concrete paths, so it does not protect glob-named secrets, and filesystem
   isolation breaks `pnpm add` and gh-agent's BWS token lookup. Per-project
