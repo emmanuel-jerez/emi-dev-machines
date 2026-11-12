@@ -8,7 +8,7 @@
 # emi_dev_machines_load_brew before emi_dev_machines_prepend_paths on purpose:
 # both prepend their own bin directories, and emi_dev_machines_prepend_paths
 # then fixes the final order so nvm's active Node beats Homebrew's and this
-# bootstrap's ~/.local/bin shims (notably Corepack's pnpm) win over both.
+# bootstrap's ~/.local/bin commands and the standalone pnpm win over both.
 
 emi_dev_machines_load_nvm() {
   export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"

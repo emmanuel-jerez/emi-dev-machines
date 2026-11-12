@@ -99,7 +99,7 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
     for step in require_platform require_manual_prerequisites validate_repository \
       install_codex_config install_claude_settings install_agents_instructions \
       install_codex_instructions_link install_claude_instructions \
-      install_system_packages install_go install_uv install_python_runtime configure_pnpm_security \
+      install_system_packages install_go install_uv install_python_runtime install_pnpm configure_pnpm_security \
       install_homebrew install_homebrew_packages install_nvm install_node_runtime \
       install_node_tooling install_agent_skills install_claude_hooks \
       install_codex_hooks install_codex_rules install_local_bin_commands \
@@ -134,6 +134,8 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
     elif grep -Fxq install_uv "$installer_trace"; then
       fail 'macOS must install uv with Homebrew, not the standalone installer'
     fi
+    [[ "$(awk '/^install_pnpm$/ { getline; print; exit }' "$installer_trace")" == configure_pnpm_security ]] ||
+      fail "$(basename "$installer") must install pnpm immediately before configuring it"
     if [[ "$installer" == "$repo_root/scripts/install.sh" ]]; then
       [[ "$(awk '/^install_system_packages$/ { getline; print; exit }' "$installer_trace")" == install_go ]] ||
         fail 'Ubuntu must install Go right after the apt packages'
@@ -728,6 +730,115 @@ FIXTURE
       fail "installer ignored XDG_DATA_HOME"
     [[ "$("$version_file")" == Claude-fixture ]] || fail "XDG version file does not run"
     unset XDG_DATA_HOME
+  done
+)
+
+# Exercise the standalone pnpm installer with bounded download and checksum
+# stubs. The archive is a fixture whose `pnpm` records how setup was run.
+(
+  export PNPM_SETUP_LOG="$temp_root/pnpm-setup.log"
+  fixture_dir="$temp_root/pnpm-archive"
+  mkdir -p "$fixture_dir/dist"
+  cat > "$fixture_dir/pnpm" <<'FIXTURE'
+#!/bin/sh
+printf 'home=%s args=%s dist=%s\n' "$PNPM_HOME" "$*" "$([ -d dist ] && echo yes)" >> "$PNPM_SETUP_LOG"
+[ -n "${PNPM_SETUP_BROKEN:-}" ] && exit 0
+mkdir -p "$PNPM_HOME/bin"
+printf '#!/bin/sh\necho pnpm-fixture\n' > "$PNPM_HOME/bin/pnpm"
+chmod 755 "$PNPM_HOME/bin/pnpm"
+FIXTURE
+  chmod 755 "$fixture_dir/pnpm"
+  tar -czf "$temp_root/pnpm-fixture.tar.gz" -C "$fixture_dir" pnpm dist
+  uname() {
+    case "$1" in
+      -s) printf '%s\n' "$test_os" ;;
+      -m) printf '%s\n' "$test_arch" ;;
+    esac
+  }
+  curl() {
+    [[ "$*" == *"https://github.com/pnpm/pnpm/releases/download/v$PNPM_STANDALONE_VERSION/pnpm-$test_platform.tar.gz" ]] || return 1
+    [[ "$download_ok" == true ]] || return 1
+    while [[ "$1" != --output ]]; do shift; done
+    cp "$temp_root/pnpm-fixture.tar.gz" "$2"
+  }
+  sha256sum() { printf '%s  fixture\n' "$test_hash"; }
+  shasum() { printf '%s  fixture\n' "$test_hash"; }
+  assert_no_temp_left() {
+    [[ -z "$(ls -A "$TMPDIR")" ]] || fail "$1 left a temporary directory"
+  }
+
+  for test_platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+    case "$test_platform" in
+      linux-*) test_os=Linux ;;
+      darwin-*) test_os=Darwin ;;
+    esac
+    case "$test_platform" in
+      *-x64) test_arch=x86_64 ;;
+      *-arm64) test_arch=arm64 ;;
+    esac
+    case "$test_platform" in
+      linux-x64) test_hash=3726060e236c0db3e7124c0a5af123c840ba0cb76682149b63ea0baf290017c2 ;;
+      linux-arm64) test_hash=700bd1aa4028465b80e62b7c5bec8455be60bbafaf53a3262a4ab8e2057712ac ;;
+      darwin-x64) test_hash=34cc90fbaa060c458b587fbdb1f3f9477e97e3fd3f8e9ffb2d43ca45c0c9b005 ;;
+      darwin-arm64) test_hash=9b647f634d7e8f23162c9d3d1d0e0950d1152402ca0f4c331583ed7c75cd3706 ;;
+    esac
+    export HOME="$temp_root/pnpm-$test_platform"
+    export TMPDIR="$temp_root/pnpm-tmp-$test_platform"
+    unset PNPM_HOME
+    pnpm_bin="$HOME/.local/share/pnpm/bin/pnpm"
+    mkdir -p "$HOME" "$TMPDIR"
+    : > "$PNPM_SETUP_LOG"
+
+    download_ok=false
+    if (set -e; install_pnpm) 2>/dev/null; then fail "accepted failed pnpm download"; fi
+    [[ ! -e "$pnpm_bin" && ! -s "$PNPM_SETUP_LOG" ]] || fail "failed download installed pnpm"
+    assert_no_temp_left 'failed pnpm download'
+
+    download_ok=true
+    real_hash="$test_hash"
+    test_hash=invalid
+    if (set -e; install_pnpm) 2>/dev/null; then fail "accepted invalid pnpm checksum"; fi
+    [[ ! -e "$pnpm_bin" && ! -s "$PNPM_SETUP_LOG" ]] || fail "ran pnpm setup after failed verification"
+    assert_no_temp_left 'invalid pnpm checksum'
+    test_hash="$real_hash"
+
+    if (set -e; PNPM_SETUP_BROKEN=1 install_pnpm) 2>/dev/null; then
+      fail "accepted a pnpm setup that installed nothing"
+    fi
+    : > "$PNPM_SETUP_LOG"
+
+    # Corepack shims from earlier releases would shadow the standalone pnpm.
+    mkdir -p "$HOME/.local/bin"
+    ln -s ../../node/lib/node_modules/corepack/dist/pnpm.js "$HOME/.local/bin/pnpm"
+    ln -s ../../node/lib/node_modules/corepack/dist/pnpx.js "$HOME/.local/bin/pnpx"
+    install_pnpm >/dev/null || fail "pnpm install failed on $test_platform"
+    [[ "$("$pnpm_bin")" == pnpm-fixture ]] || fail "pnpm was not installed into PNPM_HOME"
+    assert_line "home=$HOME/.local/share/pnpm args=pm setup --force --no-modify-path dist=yes" "$PNPM_SETUP_LOG"
+    [[ ! -e "$HOME/.local/bin/pnpm" && ! -L "$HOME/.local/bin/pnpm" ]] ||
+      fail "the Corepack pnpm shim was not removed"
+    [[ ! -e "$HOME/.local/bin/pnpx" && ! -L "$HOME/.local/bin/pnpx" ]] ||
+      fail "the Corepack pnpx shim was not removed"
+    assert_no_temp_left 'pnpm install'
+
+    # An existing standalone pnpm is never replaced by the pinned release.
+    download_ok=false
+    : > "$PNPM_SETUP_LOG"
+    install_pnpm || fail "existing pnpm installation was not preserved"
+    [[ ! -s "$PNPM_SETUP_LOG" ]] || fail "reinstalled an existing pnpm"
+
+    # A pnpm in ~/.local/bin that Corepack did not create is left alone.
+    printf '#!/bin/sh\n# user-owned pnpm\n' > "$HOME/.local/bin/pnpm"
+    chmod 755 "$HOME/.local/bin/pnpm"
+    install_pnpm 2> "$temp_root/pnpm-warning" || fail "a user-owned pnpm shim failed the install"
+    assert_line '# user-owned pnpm' "$HOME/.local/bin/pnpm"
+    grep -Fq 'Left' "$temp_root/pnpm-warning" || fail "did not warn about a shadowing pnpm"
+
+    # PNPM_HOME chooses where setup installs.
+    export PNPM_HOME="$HOME/custom pnpm"
+    download_ok=true
+    : > "$PNPM_SETUP_LOG"
+    install_pnpm 2>/dev/null || fail "custom PNPM_HOME installation failed"
+    [[ "$("$PNPM_HOME/bin/pnpm")" == pnpm-fixture ]] || fail "installer ignored PNPM_HOME"
   done
 )
 
@@ -1441,10 +1552,11 @@ rm "$HOME/.local/bin/npm"
 update_stub_dir="$temp_root/update-stubs"
 mkdir -p "$update_stub_dir"
 export UPDATE_LOG="$temp_root/update.log"
-for tool in pnpm corepack sudo apt; do
+for tool in pnpm sudo apt; do
   cat > "$update_stub_dir/$tool" <<'STUB'
 #!/bin/sh
 name="${0##*/}"
+pwd > "$UPDATE_LOG.cwd"
 printf '%s' "$name" >> "$UPDATE_LOG"
 for arg in "$@"; do printf ' <%s>' "$arg" >> "$UPDATE_LOG"; done
 printf '\n' >> "$UPDATE_LOG"
@@ -1459,8 +1571,9 @@ done
 : > "$UPDATE_LOG"
 PATH="$update_stub_dir" "$HOME/.local/bin/codex-update"
 assert_line 'pnpm <--config.minimum-release-age=0> <add> <-g> <@openai/codex@latest>' "$UPDATE_LOG"
-PATH="$update_stub_dir" "$HOME/.local/bin/pnpm-update" >/dev/null
-assert_line 'corepack <install> <--global> <pnpm@latest>' "$UPDATE_LOG"
+(cd "$temp_root" && PATH="$update_stub_dir" "$HOME/.local/bin/pnpm-update" >/dev/null)
+assert_line 'pnpm <--config.minimum-release-age=0> <self-update>' "$UPDATE_LOG"
+assert_line '/' "$UPDATE_LOG.cwd"
 
 for name in codex-update pnpm-update; do
   if PATH="$update_stub_dir" TOOL_FAIL=17 "$HOME/.local/bin/$name" > "$temp_root/update-output" 2>&1; then
@@ -1493,7 +1606,7 @@ else
   [[ "$?" -eq 29 ]] || fail "machine-update changed the upgrade failure exit status"
 fi
 
-rm "$update_stub_dir/apt" "$update_stub_dir/corepack"
+rm "$update_stub_dir/apt" "$update_stub_dir/pnpm"
 : > "$UPDATE_LOG"
 for name in machine-update pnpm-update; do
   if PATH="$update_stub_dir" "$HOME/.local/bin/$name" > "$temp_root/update-output" 2>&1; then

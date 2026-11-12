@@ -245,14 +245,23 @@ grep -Eq '^UV_INSTALLER_SHA256="[0-9a-f]{64}"$' "$repo_root/scripts/install.sh" 
 grep -Fq 'UV_NO_MODIFY_PATH=1' "$repo_root/scripts/install.sh" ||
   fail "uv's installer must not modify shell rc files"
 
-# Both installers track pnpm's latest stable release, the same channel as
-# pnpm-update, so re-running an installer never moves a machine back to an
-# older pnpm major.
+# Both installers install pnpm's standalone executable from one pinned release
+# archive, verified by a checked-in SHA-256 for each platform, and keep pnpm's
+# setup away from rc files, which the managed shell block owns. Corepack no
+# longer manages pnpm.
+grep -Eq '^PNPM_STANDALONE_VERSION="[0-9]+\.[0-9]+\.[0-9]+"$' "$repo_root/scripts/lib/common.sh" ||
+  fail "scripts/lib/common.sh must pin the standalone pnpm release"
+for pnpm_platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+  grep -Eq "^ +$pnpm_platform\) checksum=\"[0-9a-f]{64}\" ;;$" "$repo_root/scripts/lib/common.sh" ||
+    fail "scripts/lib/common.sh must pin the $pnpm_platform pnpm archive by SHA-256"
+done
+grep -Fq 'pm setup --force --no-modify-path' "$repo_root/scripts/lib/common.sh" ||
+  fail "pnpm's setup must not modify shell rc files"
 for installer_file in scripts/install.sh scripts/install-macos.sh; do
-  grep -Eq 'install -g pnpm@latest$' "$repo_root/$installer_file" ||
-    fail "$installer_file must install pnpm@latest through Corepack"
-  if grep -Eq 'pnpm@(latest-)?[0-9]' "$repo_root/$installer_file"; then
-    fail "$installer_file must not pin a pnpm major"
+  grep -Eq '^  install_pnpm$' "$repo_root/$installer_file" ||
+    fail "$installer_file must install the standalone pnpm"
+  if grep -Eq 'corepack' "$repo_root/$installer_file"; then
+    fail "$installer_file must not install pnpm through Corepack"
   fi
 done
 
