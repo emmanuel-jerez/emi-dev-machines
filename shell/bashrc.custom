@@ -8,6 +8,7 @@ emi_dev_machines_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -f "$emi_dev_machines_dir/common.sh" ]; then
   . "$emi_dev_machines_dir/common.sh"
   emi_dev_machines_load_nvm
+  emi_dev_machines_load_fnm bash
   emi_dev_machines_load_brew
   emi_dev_machines_prepend_paths
 fi

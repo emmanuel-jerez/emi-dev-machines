@@ -77,6 +77,7 @@ validate_repository() {
     "$repo_root/shell/common.sh"
     "$repo_root/shell/bashrc.custom"
     "$repo_root/shell/zshrc.custom"
+    "$repo_root/shell/profile.custom"
   )
 
   for required_path in "${required_paths[@]}"; do
@@ -534,6 +535,26 @@ configure_git_rebase() {
   fi
 }
 
+# Each platform's install_node_runtime makes a default Node, puts its bin first
+# on PATH, and records that directory in node_bin_dir: nvm's on macOS, fnm's on
+# Ubuntu. Both are user-owned, so the Codex install needs no sudo.
+install_node_tooling() {
+  : "${node_bin_dir:?install_node_runtime must set node_bin_dir first}"
+  local npm_bin="$node_bin_dir/npm"
+
+  export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
+  mkdir -p "$HOME/.local/bin" "$PNPM_HOME/bin"
+  prepend_path "$PNPM_HOME"
+  prepend_path "$PNPM_HOME/bin"
+  prepend_path "$HOME/.local/bin"
+
+  # Call npm by absolute path so the install uses the default Node, whatever
+  # else is on PATH.
+  if ! command -v codex >/dev/null 2>&1; then
+    "$npm_bin" install --global --ignore-scripts @openai/codex@latest
+  fi
+}
+
 # Earlier releases installed an npm wrapper into ~/.local/bin. Being first on
 # PATH, it also refused npm for programs that need it, such as T3 Code's remote
 # launcher. Interactive shells and agents are now guarded separately, so remove
@@ -714,7 +735,7 @@ install_shell_files() {
   local shell_file
 
   mkdir -p "$HOME/.config/emi-dev-machines"
-  for shell_file in common.sh bashrc.custom zshrc.custom; do
+  for shell_file in common.sh bashrc.custom zshrc.custom profile.custom; do
     copy_file "$repo_root/shell/$shell_file" \
       "$HOME/.config/emi-dev-machines/$shell_file"
   done

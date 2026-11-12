@@ -4,11 +4,12 @@
 # must work in bash and zsh. Prompt configuration and other shell-specific
 # setup belongs in the per-shell file, not here.
 #
-# The per-shell files call emi_dev_machines_load_nvm and
-# emi_dev_machines_load_brew before emi_dev_machines_prepend_paths on purpose:
-# both prepend their own bin directories, and emi_dev_machines_prepend_paths
-# then fixes the final order so nvm's active Node beats Homebrew's and this
-# bootstrap's ~/.local/bin commands and the standalone pnpm win over both.
+# The per-shell files call emi_dev_machines_load_nvm,
+# emi_dev_machines_load_fnm, and emi_dev_machines_load_brew before
+# emi_dev_machines_prepend_paths on purpose: each prepends its own bin
+# directories, and emi_dev_machines_prepend_paths then fixes the final order so
+# the nvm or fnm Node beats Homebrew's and this bootstrap's ~/.local/bin
+# commands and the standalone pnpm win over all of them.
 
 emi_dev_machines_load_nvm() {
   export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
@@ -16,6 +17,25 @@ emi_dev_machines_load_nvm() {
   if [ -s "$NVM_DIR/nvm.sh" ]; then
     . "$NVM_DIR/nvm.sh"
   fi
+}
+
+# Ubuntu manages Node with fnm. Load it from the directory the installer puts
+# it in, with the shell's name as the only argument. `fnm env` puts the default
+# Node on PATH and switches versions on `cd` from a .node-version, .nvmrc, or
+# package.json. Running it again after the user's own rc already did is
+# harmless; it only adds another per-shell directory. A no-op unless that
+# directory holds an executable fnm, on either platform.
+emi_dev_machines_load_fnm() {
+  local fnm_dir="${FNM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/fnm}"
+
+  if [ ! -x "$fnm_dir/fnm" ]; then
+    return 0
+  fi
+  case ":$PATH:" in
+    *":$fnm_dir:"*) ;;
+    *) PATH="$fnm_dir:$PATH" ;;
+  esac
+  eval "$("$fnm_dir/fnm" env --use-on-cd --shell "$1")"
 }
 
 emi_dev_machines_load_brew() {
@@ -52,6 +72,11 @@ emi_dev_machines_prepend_paths() {
   # on PATH, and Homebrew's shellenv then prepends /opt/homebrew/bin, whose
   # `node` (pulled in by formulae such as shopify-cli) would shadow nvm's.
   #
+  # fnm's per-shell bin is moved the same way, so a directory the user's rc
+  # put ahead of it, such as fnm's `default` alias bin, cannot undo `fnm use`.
+  # It goes before nvm's bin, at lower priority, so a shell that loads both
+  # keeps nvm's Node, as it did before this block loaded fnm.
+  #
   # The Ubuntu installer keeps the latest Go in /usr/local/go. On Linux its bin
   # goes ahead of /usr/bin so an older apt `golang-go` cannot shadow it. macOS
   # is excluded: there the installer upgrades Homebrew's go, and a stale
@@ -65,7 +90,8 @@ emi_dev_machines_prepend_paths() {
       fi
       ;;
   esac
-  for candidate in ${go_bin:+"$go_bin"} ${NVM_BIN:+"$NVM_BIN"} "$PNPM_HOME" "$PNPM_HOME/bin" "$HOME/.local/bin"; do
+  for candidate in ${go_bin:+"$go_bin"} ${FNM_MULTISHELL_PATH:+"$FNM_MULTISHELL_PATH/bin"} \
+    ${NVM_BIN:+"$NVM_BIN"} "$PNPM_HOME" "$PNPM_HOME/bin" "$HOME/.local/bin"; do
     case ":$PATH:" in
       *":$candidate:"*)
         PATH=":$PATH:"

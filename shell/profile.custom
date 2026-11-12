@@ -1,0 +1,20 @@
+# custom commands
+# Login-shell entrypoint for the emi-dev-machines shell commands, sourced from
+# ~/.profile on Ubuntu. ~/.profile is read by login shells, including the
+# non-interactive ones that editors and remote launchers start, which skip the
+# interactive part of ~/.bashrc and so never load fnm. Put fnm's default Node
+# on PATH for them, so the agent hooks this bootstrap enables can run `node`.
+# An interactive shell has already loaded fnm through bashrc.custom, which sets
+# FNM_MULTISHELL_PATH, and keeps fnm's per-shell bin instead.
+#
+# ~/.profile can be read by sh as well as bash, so this file is POSIX sh.
+emi_dev_machines_fnm_default_bin="${FNM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/fnm}/aliases/default/bin"
+if [ -z "${FNM_MULTISHELL_PATH:-}" ] && [ -d "$emi_dev_machines_fnm_default_bin" ]; then
+  case ":$PATH:" in
+    *":$emi_dev_machines_fnm_default_bin:"*) ;;
+    *) PATH="$emi_dev_machines_fnm_default_bin:$PATH" ;;
+  esac
+  export PATH
+fi
+unset emi_dev_machines_fnm_default_bin
+# custom commands end

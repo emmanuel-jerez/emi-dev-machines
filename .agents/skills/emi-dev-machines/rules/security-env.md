@@ -15,13 +15,16 @@
 - Do not pipe downloaded content into `sh`, `bash`, `sudo`, or another
   interpreter. Download version-pinned artifacts to a temporary location and
   verify a checked-in checksum or signature before installing them.
-- Go is the one exception to version pinning: the owner asked for the latest
-  stable Go on every run. Ubuntu reads the version from go.dev and accepts the
-  archive only when its detached signature verifies with the checked-in
-  primary fingerprint of Google's Linux package signing key; macOS upgrades
-  Homebrew's `go`. Do not extend this to other tools without the owner's
-  request, and do not replace the signer check with a checksum fetched from the
-  same site.
+- Besides Homebrew, which the AGENTS.md safety defaults cover, two tools are
+  exceptions to version pinning, each at the owner's request. Node on Ubuntu
+  comes from fnm's latest LTS, unverified, as those safety defaults record;
+  fnm itself stays pinned by checksum. Go follows the
+  latest stable release: the owner asked for the latest stable Go on every
+  run. Ubuntu reads the version from go.dev and accepts the archive only when
+  its detached signature verifies with the checked-in primary fingerprint of
+  Google's Linux package signing key; macOS upgrades Homebrew's `go`. Do not
+  extend either exception to other tools without the owner's request, and do
+  not replace the Go signer check with a checksum fetched from the same site.
 - Treat package repositories and signing keys as security boundaries: document
   the source, scope it to the needed package, and verify the expected key before
   adding it. On macOS that includes verifying a downloaded binary's Apple code
@@ -38,6 +41,10 @@
 - Prefer an unprivileged install location. macOS puts the managed wrappers,
   and through bws-agent `bws`, in `~/.local/bin`, so the macOS path needs no `sudo` at all; do not
   add privileged steps it does not need.
+- Before replacing a system-wide install with a user-level one, such as a
+  package at `/usr/bin` with a per-user version manager, find what ran it
+  outside interactive shells: enabled agent hooks, editors, and remote
+  launchers. Keep it reachable for them, or document that it no longer is.
 - Replace an installed toolchain or binary by unpacking beside it and moving it
   into place, and restore the previous copy from every exit path, signals
   included. A privileged staging directory must be readable by the code that
