@@ -879,7 +879,11 @@ non-empty `~/.codex/AGENTS.override.md` over `AGENTS.md`, so the installer
 warns while that file exists. The link is always written under `~/.codex`, so
 with a custom `CODEX_HOME` Codex does not read the shared file.
 
-The shared instructions require the `mr-pr-description` skill before writing or
+The shared instructions tell every agent to run independent work, such as tool
+calls, searches, builds, tests, and subagents, in parallel by default, and to
+stay sequential only when one step needs another's result, when two tasks
+would edit the same files or state, or when splitting the work would lower its
+quality. They also require the `mr-pr-description` skill before writing or
 updating pull request titles or descriptions and override any client's default PR
 attribution footer, without changing commit-message trailers. Before starting a
 task in a Git repository, every agent fetches origin and fast-forwards its
