@@ -103,6 +103,14 @@ describe("check-on-stop", () => {
     assert.equal(stop(false).status, 0);
   });
 
+  test("keeps the first baseline when SessionStart fires again on resume or compaction", () => {
+    setCheck(true);
+    start();
+    setCheck(false);
+    start();
+    assert.equal(stop(false).status, 2);
+  });
+
   test("removes the session's state when the session ends", () => {
     setCheck(true);
     start();
