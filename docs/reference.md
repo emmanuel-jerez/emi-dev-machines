@@ -491,8 +491,8 @@ Both installers:
   the shared instructions; back up a regular file there as
   `AGENTS.md.backup-<timestamp>` before replacing it with the link, and leave
   any existing symlink alone (see [Codex CLI](#codex-cli));
-- install `~/.claude/CLAUDE.md` the same way, importing `~/.agents/AGENTS.md`
-  first and then adding the Claude Code-only workflows: second-opinion reviews by a fresh
+- install `~/.claude/CLAUDE.md` the same way as `~/.agents/AGENTS.md`,
+  importing `~/.agents/AGENTS.md` first and then adding the Claude Code-only workflows: second-opinion reviews by a fresh
   Claude subagent and monitoring updates about every 5 minutes with cleanup when monitoring
   ends; back up a differing file as `CLAUDE.md.backup-<timestamp>`;
 - copy every skill in `skills/` into both `~/.codex/skills` and
