@@ -890,7 +890,9 @@ This bootstrap relies on three things:
   account. gh-agent reads it itself and fetches its GitHub token on every run,
   from any directory, so it needs no line in `~/.config/bws/directories` and no
   `bws-secret-run`. The Claude Code settings seed denies reads of
-  `~/.config/bws/**`, which covers this file.
+  `~/.config/bws/**` as a backstop; interpreters and wrapped commands can still
+  read the file, as [Claude Code](#claude-code) explains, so the token's
+  protection is that agents never need to read it.
 - `gh-agent auth setup-git` makes git ask gh-agent for the token whenever it
   talks to `https://github.com`. Cloning and pulling this repository, bws-agent,
   and gh-agent depend on it, so the token needs Contents read access to all
@@ -1275,7 +1277,8 @@ every name is listed separately; a name that is not listed, such as
 
 The git rules deny `reset --hard`, path `checkout` (`checkout -- <path>`,
 `checkout <ref> -- <path>`, and a `checkout` whose last argument is `.`),
-working-tree `restore` (a last argument of `.`, `--worktree`, or `-W`),
+working-tree `restore` (a last argument of `.`, or `--worktree` or `-W`
+anywhere after `restore`),
 `clean -f` and `--force`, and force-pushes through `--force`, `-f`, or a
 `+refspec`. Each rule is written as `git *<command>*<flag>`, so it matches the
 flag anywhere after the subcommand: `git -C <dir> …`, `git reset HEAD --hard`,
@@ -1286,8 +1289,11 @@ creation and switching, and feature-branch pushes stay allowed.
 
 Matching anywhere over-blocks, which is the accepted direction:
 
-- `git clean -n` is denied when any later argument contains an `f` after a
-  dash, such as `-nf` or `--exclude=foo`.
+- `git clean -n` is denied when an `f` appears anywhere after a dashed
+  argument, such as `-nf`, `--exclude=foo`, or a path such as `config/`.
+- A branch or path that contains a guarded subcommand's name can trigger a
+  rule, such as `git diff feat/checkout-ui -- src/` or
+  `git commit -m "Clean up" -- file`.
 - `git restore --staged .` and other commands whose last argument is `.` are
   denied even when they only touch the index.
 - A `git commit -m` message, `git log --grep`, or `git stash push -m` that

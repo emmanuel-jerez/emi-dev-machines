@@ -33,8 +33,9 @@ machine brings it up to date without overwriting your own changes.
   published packages. These rules are a backstop, not a sandbox: an
   interpreter or wrapped command can still get past them, so real secrets
   belong in Bitwarden. Agents and `git pull` rebase instead of merging, and a
-  rebased branch is pushed with a lease. Optional git hooks can block commits
-  to `main` and destructive git commands.
+  rebased branch is pushed with a lease. An optional Claude Code hook,
+  git-guard, blocks commits and pushes to `main`, destructive git commands, and
+  force-pushes without a lease; this repository turns it on.
 - **Secrets and GitHub access without stored credentials**: secrets live in
   Bitwarden Secrets Manager. Two companion projects handle them:
   - **bws-agent** installs the `bws` CLI and runs commands with secrets
