@@ -659,7 +659,8 @@ xcode-select --install
 Step 3 builds gh-agent with Go before this repository is cloned, so on a new
 Mac install Homebrew from its official `.pkg`
 (<https://github.com/Homebrew/brew/releases/latest>) and run `brew install go`
-first. The installer then finds both and leaves them alone.
+first. The installer then leaves Homebrew alone and upgrades Go on every run,
+unless you pinned it with `brew pin go`.
 
 The installer still installs Homebrew when it is missing. Homebrew has no
 version-pinned, signed artifact that stays valid — it updates itself the first
