@@ -57,11 +57,11 @@ prints a pointer instead of invoking the wrong package manager.
   commands and npx for Codex agents.
 - `claude/config/settings.json`: seed for `~/.claude/settings.json`, installed
   when missing and merged on every full install, with backups for changes.
-- `codex/config/AGENTS.md`: seed for `~/.codex/AGENTS.md`, the global
-  instructions every agent shares. Codex loads it directly and Claude Code
-  imports it.
+- `agents/config/AGENTS.md`: seed for `~/.agents/AGENTS.md`, the global
+  instructions every agent shares. Codex reads it through a
+  `~/.codex/AGENTS.md` symlink and Claude Code imports it.
 - `claude/config/CLAUDE.md`: seed for `~/.claude/CLAUDE.md`, which imports
-  `~/.codex/AGENTS.md` and adds only Claude Code workflows.
+  `~/.agents/AGENTS.md` first and then adds only Claude Code workflows.
 - Both instruction seeds are installed on a fresh machine and refreshed on every
   full installer run. A differing file is backed up next to it as
   `AGENTS.md.backup-<timestamp>` or `CLAUDE.md.backup-<timestamp>` before
@@ -470,8 +470,9 @@ Both installers:
   memory and background memory consolidation disabled, and concise output; on
   reinstall, merge the seed into existing settings, preserving user-only keys
   and backing up changed files;
-- install `~/.codex/AGENTS.md` on a fresh machine and refresh it from the seed
-  on every full installer run, with the instructions every agent shares: the
+- install `~/.agents/AGENTS.md` on a fresh machine and refresh it from the seed
+  on every full installer run, with the instructions every agent shares:
+  running independent work in parallel by default; the
   required `mr-pr-description` skill and no attribution footer for pull request
   descriptions; fetching origin and fast-forwarding the default branch before
   starting work in a Git repository; deleting the Python environments an agent
@@ -486,8 +487,12 @@ Both installers:
   confirming before any write to an external service); back up a differing file next
   to it as `AGENTS.md.backup-<timestamp>` before replacement, leaving identical
   files and symlinks alone;
-- install `~/.claude/CLAUDE.md` the same way, importing `~/.codex/AGENTS.md` and
-  adding the Claude Code-only workflows: second-opinion reviews by a fresh
+- make `~/.codex/AGENTS.md` a symlink to `~/.agents/AGENTS.md`, so Codex reads
+  the shared instructions; back up a regular file there as
+  `AGENTS.md.backup-<timestamp>` before replacing it with the link, and leave
+  any existing symlink alone (see [Codex CLI](#codex-cli));
+- install `~/.claude/CLAUDE.md` the same way, importing `~/.agents/AGENTS.md`
+  first and then adding the Claude Code-only workflows: second-opinion reviews by a fresh
   Claude subagent and monitoring updates about every 5 minutes with cleanup when monitoring
   ends; back up a differing file as `CLAUDE.md.backup-<timestamp>`;
 - copy every skill in `skills/` into both `~/.codex/skills` and
@@ -853,17 +858,26 @@ Codex (when its syntax is supported) and Claude Code. If you re-enable memory or
 change the managed output style, the next full install resets those values,
 with a backup. A `--skills-only` refresh does not change these settings.
 
-Every full install also writes `~/.codex/AGENTS.md`, the global instructions
-every agent on the machine shares. Codex loads it directly, and the Claude Code
-seed imports it. It is installed with mode 644 on a fresh machine and refreshed
-from `codex/config/AGENTS.md` on every full installer run. A differing file is
-backed up next to it as `AGENTS.md.backup-<timestamp>`, and the installer prints
-the backup path. Identical files create no backup, and symlinks, including
-dangling ones, are left alone. To keep custom Codex instructions, keep them in a
-separate file and make `~/.codex/AGENTS.md` a symlink to it. Claude Code imports
-whatever that symlink points to. The import always reads `~/.codex/AGENTS.md`,
-so with a custom `CODEX_HOME` or an `AGENTS.override.md`, Codex and Claude Code
-read different files.
+Every full install also writes `~/.agents/AGENTS.md`, the global instructions
+every agent on the machine shares. It is installed with mode 644 on a fresh
+machine and refreshed from `agents/config/AGENTS.md` on every full installer
+run. A differing file is backed up next to it as
+`AGENTS.md.backup-<timestamp>`, and the installer prints the backup path.
+Identical files create no backup, and symlinks, including dangling ones, are
+left alone. To keep custom shared instructions across full installer runs,
+keep them in a separate file and make `~/.agents/AGENTS.md` a symlink to it.
+
+Codex reads global instructions only from `~/.codex/AGENTS.md` and cannot
+import another file, so the installer makes that path a symlink to
+`~/.agents/AGENTS.md`. Claude Code imports the same file, so both clients read
+one copy. On a machine that already has a regular `~/.codex/AGENTS.md`, the
+installer backs it up next to it as `AGENTS.md.backup-<timestamp>`, prints the
+backup path, and replaces it with the link. An existing symlink, live or
+dangling, is left alone, and if it points anywhere else the installer prints
+where, because Codex then does not read the shared file. Codex prefers a
+non-empty `~/.codex/AGENTS.override.md` over `AGENTS.md`, so the installer
+warns while that file exists. The link is always written under `~/.codex`, so
+with a custom `CODEX_HOME` Codex does not read the shared file.
 
 The shared instructions require the `mr-pr-description` skill before writing or
 updating pull request titles or descriptions and override any client's default PR
@@ -1031,8 +1045,8 @@ It also manages these machine-level assets in `~/.claude`:
   backed up next to it as `CLAUDE.md.backup-<timestamp>` before replacement
   with mode 644, and the installer prints the backup path. Identical files
   create no backup. Symlinks, including dangling ones, are left alone. The seed
-  starts with `@~/.codex/AGENTS.md`, so Claude Code follows the shared
-  instructions described under [Codex CLI](#codex-cli), and adds only Claude
+  starts with `@~/.agents/AGENTS.md`, so Claude Code loads the shared
+  instructions described under [Codex CLI](#codex-cli) first, then adds only Claude
   Code workflows: second-opinion reviews by a fresh Claude subagent and status
   updates about every 5 minutes while monitoring long work. To keep custom instructions across full installer
   runs, keep them in a separate file and make `~/.claude/CLAUDE.md` a symlink to

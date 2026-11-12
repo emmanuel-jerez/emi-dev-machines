@@ -10,9 +10,11 @@
 - Shell scripts must pass `bash -n`; checks must exercise the safe installer
   validation path, preserve user keys while merging managed keys into existing
   Codex config and Claude settings fixtures, preserve existing Codex hooks,
-  verify backups and idempotence, back up and refresh differing Claude and Codex
-  instructions fixtures, and preserve dangling `~/.claude/CLAUDE.md` and
-  `~/.codex/AGENTS.md` symlinks.
+  verify backups and idempotence, back up and refresh differing shared and
+  Claude instructions fixtures, back up a regular `~/.codex/AGENTS.md` before
+  replacing it with the link to `~/.agents/AGENTS.md`, and preserve dangling
+  `~/.agents/AGENTS.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md`
+  symlinks.
 - `./scripts/check.sh` and `tests/test-install.sh` must pass on Ubuntu, on
   Alpine, and on macOS. Anything installed or sourced onto a machine
   must therefore avoid GNU-only tooling: no `stat -c` outside the `file_mode`

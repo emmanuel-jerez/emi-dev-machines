@@ -57,9 +57,10 @@ which adds only Claude-specific workflow notes.
 - Never commit directly on `main`, push to `origin/main`, force-push, or bypass
   Git hooks.
 - Keep the user-global instruction seeds split by audience.
-  `codex/config/AGENTS.md` holds instructions every agent shares; Claude Code
-  imports it. `claude/config/CLAUDE.md` holds only Claude Code workflows, such as
-  second-opinion reviews and monitoring updates.
+  `agents/config/AGENTS.md` holds instructions every agent shares; it installs
+  to `~/.agents/AGENTS.md`, which Codex reads through a `~/.codex/AGENTS.md`
+  symlink and Claude Code imports. `claude/config/CLAUDE.md` holds only Claude
+  Code workflows, such as second-opinion reviews and monitoring updates.
 
 ## Repository Layout For Agents
 
@@ -77,14 +78,17 @@ which adds only Claude-specific workflow notes.
 - `claude/config/settings.json` - seed for `~/.claude/settings.json`, installed
   when missing and merged on every full install. Managed values win, user-only
   keys remain, and changed files are backed up before writing with mode 600.
-- `codex/config/AGENTS.md` - seed for `~/.codex/AGENTS.md`, the global
-  instructions shared by Codex and Claude Code.
+- `agents/config/AGENTS.md` - seed for `~/.agents/AGENTS.md`, the global
+  instructions every agent shares.
 - `claude/config/CLAUDE.md` - seed for `~/.claude/CLAUDE.md`, which imports
-  `~/.codex/AGENTS.md` and adds the Claude-only workflows.
+  `~/.agents/AGENTS.md` first and then adds the Claude-only workflows.
 - Both instruction seeds are installed on a fresh machine and refreshed on every
   full installer run. A differing file is backed up next to it as
   `<name>.backup-<timestamp>` before replacement; identical files and symlinks
   are left alone.
+- `~/.codex/AGENTS.md` is a symlink to `~/.agents/AGENTS.md`, because Codex
+  reads only that path and cannot import another file. A regular file there is
+  backed up and replaced by the link; any existing symlink is left alone.
 - `codex/rules/` - Codex execpolicy rules installed to `~/.codex/rules`.
 - `.agents/skills/emi-dev-machines/` - repository-local rules and workflows.
 - `scripts/lib/common.sh` - platform-neutral installer functions shared by

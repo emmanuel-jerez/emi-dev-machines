@@ -1,6 +1,6 @@
-@~/.codex/AGENTS.md
+@~/.agents/AGENTS.md
 
-The import above holds the instructions shared with Codex. Everything below is Claude Code only.
+The import above holds the instructions every agent on this machine shares, Codex included. Everything below is Claude Code only.
 
 # Second opinion
 
