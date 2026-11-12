@@ -29,6 +29,8 @@ which adds only Claude-specific workflow notes.
   so no artifact can be pinned or checksummed, and its official installer is the
   only supported path. Download that installer to a file and run it
   non-interactively -- never pipe it -- and gate the step on Homebrew's absence.
+  Separately, Go follows the latest stable release instead of a pinned version,
+  at the owner's request; `rules/security-env.md` says how it is verified.
 - Preserve user-owned configuration. Installer migrations must back up or leave
   existing files alone unless the user explicitly requests replacement.
 - Do not reintroduce Cursor assets. Cursor is not supported by this bootstrap.
@@ -48,6 +50,8 @@ which adds only Claude-specific workflow notes.
 - This bootstrap supports Ubuntu and macOS. Keep platform-neutral installer
   logic in `scripts/lib/common.sh` and put only genuinely platform-specific work
   in the platform entrypoint. Do not duplicate shared behavior per platform.
+  Shared shell code that puts one platform's install location on `PATH` must
+  guard it to that platform, so it cannot shadow the other platform's tools.
 - Installed and sourced code must stay portable across GNU, busybox, and BSD
   userland. `stat -c`, `sed -i`, and `sha256sum` are not portable; use the
   `file_mode` helper, rewrite through a temporary file, and use the platform's

@@ -17,9 +17,9 @@ machine brings it up to date without overwriting your own changes.
 
 ## What it sets up
 
-- **Developer tools**: Node.js 24, pnpm, Go, jq, uv with Python 3.14, and the
-  Claude Code and Codex CLIs. Downloads are pinned to a version and checked
-  before they are installed.
+- **Developer tools**: Node.js 24, pnpm, the latest stable Go, jq, uv with
+  Python 3.14, and the Claude Code and Codex CLIs. Downloads are pinned to a
+  version, or for Go to its signing key, and checked before they are installed.
 - **Shared agent skills and instructions**: one set of skills in `skills/` and
   one set of global instructions, installed for both Claude Code and Codex, so
   both agents follow the same workflows (git, pull requests, docs, testing,
@@ -64,7 +64,9 @@ Once gh-agent works, git can clone everything.
 Paste the contents of the prerequisites script into a terminal:
 [`scripts/prerequisites.sh`](scripts/prerequisites.sh) on Ubuntu, or
 [`scripts/prerequisites-macos.sh`](scripts/prerequisites-macos.sh) on macOS. On
-Ubuntu it installs `git`, `curl`, `unzip`, `nano`, and Go. On macOS it checks
+Ubuntu it installs `git`, `curl`, `unzip`, `nano`, and the latest Go from
+go.dev, then prints the `export PATH` line that puts Go on `PATH` for step 3.
+On macOS it checks
 that the Command Line Tools are present.
 
 ### 2. Install bws-agent
@@ -100,8 +102,10 @@ gh-agent auth status
 gh-agent auth setup-git
 ```
 
-`gh-agent auth status` should name your GitHub account. The first build may
-download a newer Go toolchain, so allow network access.
+On Ubuntu, run `export PATH="/usr/local/go/bin:$PATH"` first, as the
+prerequisites script prints, so the build finds Go. `gh-agent auth status`
+should name your GitHub account. The first build downloads Go modules, so allow
+network access.
 
 ### 4. Clone the repositories
 
