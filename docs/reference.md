@@ -948,8 +948,8 @@ attribution footer, without changing commit-message trailers. Before starting a
 task in a Git repository, every agent fetches origin and fast-forwards its
 detected default branch, pulling when on that branch or updating it without
 switching an existing task branch, worktree, or detached HEAD. This includes
-Codex runs that Claude Code launches and Claude Code subagents. It never forces
-updates: failures leave the branch unchanged and work continues on the current
+Codex runs that Claude Code launches and Claude Code subagents. This
+start-of-task update never forces: failures leave the branch unchanged and work continues on the current
 state unless the user says otherwise. Agents integrate changes by rebasing,
 never with merge commits, and pull with `--rebase`. When a branch conflicts
 with the default branch, for example after another pull request merged first,
