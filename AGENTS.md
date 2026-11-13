@@ -49,7 +49,9 @@ which adds only Claude-specific workflow notes.
   which the Claude Code settings seed and the Codex hooks seed enable because it
   only refuses agent npm and npx package commands. Keep pnpm enforcement scoped
   to agents and interactive shells; never put an npm blocker on `PATH`, where it
-  breaks programs that run npm themselves.
+  breaks programs that run npm themselves. This repository's own checked-in
+  `.claude/settings.json` is a per-project opt-in, not user-global
+  configuration.
 - This bootstrap supports Ubuntu and macOS. Keep platform-neutral installer
   logic in `scripts/lib/common.sh` and put only genuinely platform-specific work
   in the platform entrypoint. Do not duplicate shared behavior per platform.
@@ -76,7 +78,11 @@ which adds only Claude-specific workflow notes.
   `~/.claude/skills`.
 - `hooks/` - client-neutral `PreToolUse` guards for Claude Code and Codex. The
   npm guard is the one hook the config seeds enable.
-- `claude/hooks/` - Claude Code `PreToolUse` guards, installed but not enabled.
+- `claude/hooks/` - Claude Code `PreToolUse` guards, installed but not enabled
+  machine-wide.
+- `.claude/` - this repository's checked-in Claude Code project settings, which
+  turn on `git-guard` and the `.claude/hooks/` check hooks for sessions opened
+  here.
 - The Bitwarden Secrets Manager workflow is not in this repository. The
   bws-agent project owns it, and `install_bws_agent` in `scripts/lib/common.sh`
   runs that project's installer.

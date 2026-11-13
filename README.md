@@ -27,11 +27,15 @@ machine brings it up to date without overwriting your own changes.
   one set of global instructions, installed for both Claude Code and Codex, so
   both agents follow the same workflows (git, pull requests, docs, testing,
   code review).
-- **Guardrails**: agents use pnpm instead of npm, secret files are off limits
-  to Claude Code's file tools, and pnpm waits before installing newly
-  published packages. Agents and `git pull` rebase instead of merging, and a
-  rebased branch is pushed with a lease. Optional git hooks can block commits
-  to `main`.
+- **Guardrails**: agents use pnpm instead of npm, Claude Code is denied common
+  reads of secret files and `~/.ssh`, along with git commands that discard
+  uncommitted work or force-push, and pnpm waits before installing newly
+  published packages. These rules are a backstop, not a sandbox: an
+  interpreter or wrapped command can still get past them, so real secrets
+  belong in Bitwarden. Agents and `git pull` rebase instead of merging, and a
+  rebased branch is pushed with a lease. An optional Claude Code hook,
+  git-guard, blocks commits and pushes to `main`, destructive git commands, and
+  force-pushes without a lease; this repository turns it on.
 - **Secrets and GitHub access without stored credentials**: secrets live in
   Bitwarden Secrets Manager. Two companion projects handle them:
   - **bws-agent** installs the `bws` CLI and runs commands with secrets

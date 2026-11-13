@@ -3,12 +3,20 @@
 //   - never bypass Git hooks (--no-verify / -n on commit, --no-verify on push)
 //   - never commit directly on main
 //   - never push to main (branch arg or refspec target)
+//   - never discard uncommitted work (reset --hard, path checkout, working-tree
+//     restore, clean -f without -n)
+//   - never force-push except with --force-with-lease
 // Exit code 2 blocks the tool call and feeds stderr back to Claude.
 //
+// Tokens are stripped of surrounding quotes, so `bash -c 'git reset --hard'`
+// is inspected like the bare command. The permission deny rules in the seeded
+// settings miss these shell-wrapped forms (`bash -c`, `sh -c`, `eval`); this
+// guard is what catches them in projects that enable it.
+//
 // This is a deterministic backstop, not a security boundary: token-level
-// matching can be evaded with exotic quoting, and it may over-block shell
-// text (for example heredocs) that merely mentions a guarded git command.
-// Over-blocking is the accepted failure direction.
+// matching can be evaded with exotic quoting, and it over-blocks shell text
+// that merely mentions a guarded git command, such as heredocs or a quoted
+// `echo 'git reset --hard'`. Over-blocking is the accepted failure direction.
 import { execSync } from "node:child_process";
 import console from "node:console";
 import path from "node:path";
@@ -155,7 +163,7 @@ for (const segment of segments) {
   const tokens = segment
     .trim()
     .split(/\s+/)
-    .map((token) => token.replace(/^[({]+|[)}]+$/g, ""));
+    .map((token) => stripQuotes(token.replace(/^[({]+|[)}]+$/g, "")));
 
   if (tokens[0] === "cd" && tokens[1]) {
     const target = stripQuotes(tokens[1]);
@@ -184,6 +192,45 @@ for (const segment of segments) {
         : switchedToMain;
   }
 
+  if (subcommand === "reset" && rest.includes("--hard")) {
+    block(
+      "Blocked by git-guard.mjs: git reset --hard discards uncommitted work. Commit or stash first, or ask the user.",
+    );
+  }
+
+  if (
+    subcommand === "checkout" &&
+    (rest.includes("--") || rest.includes("."))
+  ) {
+    block(
+      "Blocked by git-guard.mjs: git checkout of paths discards uncommitted changes. Ask the user first.",
+    );
+  }
+
+  if (subcommand === "restore") {
+    const staged = rest.includes("--staged") || rest.includes("-S");
+    const worktree = rest.includes("--worktree") || rest.includes("-W");
+    if (!staged || worktree) {
+      block(
+        "Blocked by git-guard.mjs: git restore of the working tree discards uncommitted changes. Use --staged to unstage, or ask the user.",
+      );
+    }
+  }
+
+  if (subcommand === "clean") {
+    const force = rest.some(
+      (token) => token === "--force" || /^-[a-zA-Z]*f/.test(token),
+    );
+    const dryRun = rest.some(
+      (token) => token === "--dry-run" || /^-[a-zA-Z]*n/.test(token),
+    );
+    if (force && !dryRun) {
+      block(
+        "Blocked by git-guard.mjs: git clean -f deletes untracked files permanently. Run git clean -n and ask the user.",
+      );
+    }
+  }
+
   if (subcommand === "commit") {
     if (rest.includes("--no-verify") || rest.includes("-n")) {
       block(
@@ -206,6 +253,17 @@ for (const segment of segments) {
     if (rest.some(targetsMain)) {
       block(
         "Blocked by git-guard.mjs: never push to origin/main. Push the feature branch instead: git push -u origin HEAD.",
+      );
+    }
+    const forced = rest.some(
+      (token) =>
+        token === "--force" ||
+        /^-[a-zA-Z]*f[a-zA-Z]*$/.test(token) ||
+        (!token.startsWith("-") && token.startsWith("+")),
+    );
+    if (forced) {
+      block(
+        "Blocked by git-guard.mjs: plain force-pushes are not allowed. Use git push --force-with-lease --force-if-includes origin HEAD.",
       );
     }
     // A push with no refspec (or only HEAD) pushes the current branch, so

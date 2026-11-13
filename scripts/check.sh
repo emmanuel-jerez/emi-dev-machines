@@ -25,6 +25,8 @@ shell_files=(
   bin/pnpm-update
   bin/machine-update
   bin/git-proceed
+  .claude/hooks/check-baseline.sh
+  .claude/hooks/check-on-stop.sh
 )
 
 installer_files=(
@@ -55,6 +57,8 @@ portable_files=(
   bin/pnpm-update
   bin/machine-update
   bin/git-proceed
+  .claude/hooks/check-baseline.sh
+  .claude/hooks/check-on-stop.sh
 )
 
 prerequisite_files=(
@@ -81,6 +85,9 @@ required_paths=(
   "claude/hooks/git-guard.mjs"
   "claude/hooks/git-guard.test.mjs"
   "claude/hooks/README.md"
+  ".claude/settings.json"
+  ".claude/hooks/session-id.mjs"
+  ".claude/hooks/check-hooks.test.mjs"
   "hooks/npm-guard.mjs"
   "hooks/npm-guard.test.mjs"
   "codex/rules/pnpm-only.rules"
@@ -111,6 +118,16 @@ for managed_setting in '"autoMemoryEnabled": false' '"autoDreamEnabled": false' 
   '"defaultMode": "bypassPermissions"' '"skipDangerousModePermissionPrompt": true'; do
   grep -Fq "$managed_setting" "$repo_root/claude/config/settings.json" ||
     fail "the seeded Claude settings must contain $managed_setting"
+done
+# Deny rules are the machine-wide backstop for secrets and irreversible git
+# commands; docs/reference.md lists the variants they still miss.
+for required_deny in 'Read(//**/.envrc)' 'Read(//**/.env.staging)' 'Read(//**/.env.test)' \
+  'Read(~/.ssh/**)' 'Bash(git *push*--force)' 'Bash(git *push* -f)' 'Bash(git *push* +*)' \
+  'Bash(git *reset*--hard*)' 'Bash(git *checkout* -- *)' 'Bash(git *checkout* .)' \
+  'Bash(git *restore* .)' 'Bash(git *restore*--worktree*)' 'Bash(git *restore* -W*)' \
+  'Bash(git *clean* -*f*)' 'Bash(git *clean*--force*)'; do
+  grep -Fq "\"$required_deny\"" "$repo_root/claude/config/settings.json" ||
+    fail "the seeded Claude settings must deny $required_deny"
 done
 
 # A single leading slash anchors a path rule at the settings source, so a
@@ -170,7 +187,7 @@ fi
 for shell_file in "${shell_files[@]}"; do
   bash -n "$repo_root/$shell_file"
   case "$shell_file" in
-    bin/*) [[ -x "$repo_root/$shell_file" ]] || fail "$shell_file is not executable" ;;
+    bin/* | .claude/hooks/*) [[ -x "$repo_root/$shell_file" ]] || fail "$shell_file is not executable" ;;
   esac
 done
 
@@ -377,7 +394,8 @@ if command -v node >/dev/null 2>&1; then
   node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' \
     "$repo_root/claude/config/settings.json" ||
     fail "the seeded Claude settings must be valid JSON"
-  node --test "$repo_root"/claude/hooks/*.test.mjs "$repo_root"/hooks/*.test.mjs
+  node --test "$repo_root"/claude/hooks/*.test.mjs "$repo_root"/hooks/*.test.mjs \
+    "$repo_root"/.claude/hooks/*.test.mjs
 else
   printf 'skipping Node.js hook tests: node is not installed\n'
 fi

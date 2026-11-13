@@ -53,7 +53,12 @@ prints a pointer instead of invoking the wrong package manager.
   Code and Codex agents on pnpm. It is the one hook the config seeds enable. See
   [pnpm Only](#pnpm-only).
 - `claude/hooks/`: Claude Code `PreToolUse` guards copied into `~/.claude/hooks`
-  and left disabled. See [Claude Code Guard Hooks](#claude-code-guard-hooks).
+  and left disabled machine-wide. See
+  [Claude Code Guard Hooks](#claude-code-guard-hooks).
+- `.claude/`: this repository's own Claude Code project settings, which turn on
+  `git-guard` and the `.claude/hooks/` check hooks for sessions opened here.
+  The installer does not copy them. See
+  [Claude Code Guard Hooks](#claude-code-guard-hooks).
 - `codex/rules/pnpm-only.rules`: Codex execpolicy rules that forbid npm package
   commands and npx for Codex agents.
 - `claude/config/settings.json`: seed for `~/.claude/settings.json`, installed
@@ -482,7 +487,8 @@ Both installers:
   `~/.codex/rules/pnpm-only.rules`;
 - create `~/.claude/settings.json` if it is missing, with sessions starting in
   bypass-permissions mode (full machine access, no prompts), an inspection
-  command allowlist, deny rules for env and secret files and for agent npm and
+  command allowlist, deny rules for env and secret files, `.envrc`, `~/.ssh/`,
+  git commands that discard uncommitted work or force-push, and agent npm and
   npx package commands, the npm guard as its only enabled hook, automatic
   memory and background memory consolidation disabled, and concise output; on
   reinstall, merge the seed into existing settings, preserving user-only keys
@@ -884,7 +890,9 @@ This bootstrap relies on three things:
   account. gh-agent reads it itself and fetches its GitHub token on every run,
   from any directory, so it needs no line in `~/.config/bws/directories` and no
   `bws-secret-run`. The Claude Code settings seed denies reads of
-  `~/.config/bws/**`, which covers this file.
+  `~/.config/bws/**` as a backstop; interpreters and wrapped commands can still
+  read the file, as [Claude Code](#claude-code) explains, so the token's
+  protection is that agents never need to read it.
 - `gh-agent auth setup-git` makes git ask gh-agent for the token whenever it
   talks to `https://github.com`. Cloning and pulling this repository, bws-agent,
   and gh-agent depend on it, so the token needs Contents read access to all
@@ -1216,9 +1224,10 @@ It also manages these machine-level assets in `~/.claude`:
 - `~/.claude/hooks/`: the guard hooks described below, installed but not
   enabled, and the npm guard, which the settings seed enables.
 - `~/.claude/settings.json`: seeded with mode 600 when missing, with an
-  inspection command allowlist, deny rules for `.env` and its private variants,
-  `*.secret` and `*.token` files, `~/.config/bws/`, and agent npm and npx
-  package commands, and the npm guard hook. The seed sets
+  inspection command allowlist, deny rules for `.env`, its private variants,
+  and `.envrc`, `*.secret` and `*.token` files, `~/.config/bws/`, `~/.ssh/`,
+  git commands that discard uncommitted work or force-push, and agent npm and
+  npx package commands, and the npm guard hook. The seed sets
   `permissions.defaultMode: "bypassPermissions"`, so every session starts with
   full machine access and no permission prompts instead of Claude Code's
   built-in auto mode, and `skipDangerousModePermissionPrompt: true`, so the
@@ -1256,18 +1265,83 @@ Every path rule in the settings seed is anchored with `//` or `~/`. A single
 leading slash would anchor the rule at the settings source — `~/.claude` for
 user settings — so an unanchored rule would not apply inside projects at all.
 
-The deny rules name specific private env filenames rather than a broad `.env.*`
-glob, so committed `.env.example` templates stay readable. A deny at user scope
-beats every allow rule and cannot be relaxed by a project's own
-`.claude/settings.json`, which is why the list stays narrow.
+The deny rules name specific private env filenames (`.env`, `.env.local`,
+`.env.development`, `.env.production`, `.env.*.local`, `.env.staging`,
+`.env.test`, and `.envrc`) rather than a broad `.env.*` glob, so committed
+`.env.example` templates stay readable. A deny at user scope beats every allow
+rule, including an allow for `.env.example`, and cannot be relaxed by a
+project's own `.claude/settings.json`, which is why the list stays narrow.
+Claude Code does not expand brace patterns such as `.env.{dev,preview}`, so
+every name is listed separately; a name that is not listed, such as
+`.env.preview`, stays readable.
 
-Know the boundary: these rules constrain the file tools, not the shell. In
-bypass-permissions mode every Bash command runs without a prompt, so
-`cat` on a file in `~/.config/bws` still prints a BWS access token unless the
-session is sandboxed. The seed reduces accidental reads; it is not a containment
-boundary for a determined or careless session. Treat the `bws-env` skill and
-`bws-secret-run` as the operative protection, and enable `bws-guard.mjs` in
-projects that use BWS through an agent. bws-agent installs all three.
+The git rules deny `reset --hard`, path `checkout` (`checkout -- <path>`,
+`checkout <ref> -- <path>`, and a `checkout` whose last argument is `.`),
+working-tree `restore` (a last argument of `.`, or `--worktree` or `-W`
+anywhere after `restore`),
+`clean -f` and `--force`, and force-pushes through `--force`, `-f`, or a
+`+refspec`. Each rule is written as `git *<command>*<flag>`, so it matches the
+flag anywhere after the subcommand: `git -C <dir> …`, `git reset HEAD --hard`,
+and `git clean build -f` are all denied. `git push --force-with-lease` and
+`--force-if-includes` stay allowed because the shared instructions require them
+after a rebase, and `git clean -n`, `git restore --staged <file>`, branch
+creation and switching, and feature-branch pushes stay allowed.
+
+Matching anywhere over-blocks, which is the accepted direction:
+
+- `git clean -n` is denied when an `f` appears anywhere after a dashed
+  argument, such as `-nf`, `--exclude=foo`, or a path such as `config/`.
+- A branch or path that contains a guarded subcommand's name can trigger a
+  rule, such as `git diff feat/checkout-ui -- src/` or
+  `git commit -m "clean up" -- file`.
+- `git restore --staged .` and other commands whose last argument is `.` are
+  denied even when they only touch the index.
+- A `git commit -m` message, `git log --grep`, or `git stash push -m` that
+  mentions one of these commands is denied; write such a message to a file
+  and use `git commit -F <file>`.
+
+`git restore <file>` and `git checkout <file>` without `--` still run, because
+a rule broad enough to catch them would also block `git restore --staged` and
+ordinary branch switches.
+
+Know the boundary: deny rules are a backstop, not a containment boundary.
+`Read` rules block the file tools and common shell readers that name the path
+literally, such as `cat`, `head`, `grep`, `sed`, `awk`, `cp`, and `cat < .env`.
+They do not see reads by interpreters (`node -e`, `python3 -c`), shell globs
+(`cat .e?v`), `bash -c`, `eval`, command substitution, or `xargs`, and Bash
+deny rules miss the same wrapped forms of git commands. A dependency or script
+a command starts reads files without any check at all. Keep real secrets out of
+files agents can reach: treat the `bws-env` skill and `bws-secret-run` as the
+operative protection, and enable `bws-guard.mjs` in projects that use BWS
+through an agent. bws-agent installs all three. In projects that enable it,
+`git-guard.mjs` catches the shell-wrapped git commands.
+
+The seed does not enable Claude Code's sandbox. On Linux it enforces only
+concrete paths, not glob rules such as `//**/.env`, so it does not close the
+interpreter gap above, and with filesystem isolation on, `pnpm add` fails with
+a read-only store lock and piped `gh-agent` calls lose the BWS token that the
+`~/.config/bws` deny rule hides. A project can opt in with concrete paths in
+its own `.claude/settings.json`, which the OS enforces for every command and
+child process:
+
+```json
+{
+  "permissions": { "deny": ["Read(/.env)"] },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": { "denyRead": ["./.env.local"] }
+  }
+}
+```
+
+On Ubuntu the sandbox needs the `bubblewrap` and `socat` packages; without
+them Claude Code warns and runs every command unsandboxed unless
+`failIfUnavailable` is set. In bypass-permissions mode, keep
+`allowUnsandboxedCommands: false`, and set `network.strictAllowlist: true`
+when you restrict network hosts, because otherwise both retries outside the
+sandbox and hosts off the allowlist go through without a prompt.
 
 Skills are client-neutral on purpose. Keep them in `skills/` and let both
 clients read the same text rather than maintaining per-client copies. The
@@ -1296,7 +1370,11 @@ every repository.
 
 - `git-guard.mjs` blocks hook bypasses (`--no-verify`, `-n`), commits on `main`,
   and pushes that would land on `origin/main`, including the implicit `git push`
-  from a `main` checkout.
+  from a `main` checkout. It also blocks commands that discard uncommitted work
+  (`reset --hard`, path `checkout`, working-tree `restore`, and `clean -f`
+  without `-n`) and force-pushes other than `--force-with-lease`. It strips
+  quotes from each token, so `bash -c`, `sh -c`, and `eval` wrappers, which the
+  seeded deny rules miss, are caught too.
 
 The bws guard, `bws-guard.mjs`, moved to the bws-agent project, whose installer
 copies it to the same directory and whose README documents enabling it.
@@ -1326,10 +1404,31 @@ on the machine. The client-neutral npm guard is the exception described in
 ```
 
 The guard is a backstop, not a security boundary: it can be evaded with exotic
-quoting and may over-block shell text that merely mentions a guarded command.
-Over-blocking is the accepted failure direction. `claude/hooks/README.md`
-documents the details, and `./scripts/check.sh` runs its tests when Node.js is
-available.
+quoting and over-blocks shell text that merely mentions a guarded command, such
+as `echo 'git reset --hard'` or a heredoc. Over-blocking is the accepted
+failure direction. `claude/hooks/README.md` documents the details, and
+`./scripts/check.sh` runs its tests when Node.js is available.
+
+This repository opts in through its own checked-in `.claude/settings.json`.
+That file runs the repository's copy of `git-guard.mjs` and two check hooks for
+Claude Code sessions opened in this repository only:
+
+- A `SessionStart` hook records whether `./scripts/check.sh` passes before
+  Claude changes anything.
+- A `Stop` hook runs `./scripts/check.sh` when Claude tries to finish. If the
+  check passed at session start and now fails, it exits `2`, which sends Claude
+  back with the failure. It stays quiet when the check already failed at
+  session start, so Claude is never pushed to revert work it did not make. After
+  three failed attempts in one stop sequence it exits `1`, a non-blocking notice
+  to you, so a check Claude cannot satisfy does not loop forever.
+
+The check adds about 3 seconds when a session starts and each time Claude
+finishes a turn. The hooks keep their per-session state in `$TMPDIR`. The baseline is kept
+when a session ends, so a resumed session still compares against its real
+starting state; state files untouched for a week are pruned when a session
+starts. In
+interactive sessions Claude Code asks you to trust the repository before
+project hooks run.
 
 ### Cursor
 

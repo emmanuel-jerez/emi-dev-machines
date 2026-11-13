@@ -159,6 +159,61 @@ describe("git-guard commit protection", () => {
   });
 });
 
+describe("git-guard destructive commands", () => {
+  for (const [command, message] of [
+    ["git reset --hard", /reset --hard discards/],
+    ["git -C . reset --hard origin/main", /reset --hard discards/],
+    ["git checkout -- README.md", /checkout of paths/],
+    ["git checkout .", /checkout of paths/],
+    ["git checkout HEAD -- README.md", /checkout of paths/],
+    ["git restore .", /restore of the working tree/],
+    ["git restore README.md", /restore of the working tree/],
+    ["git restore --staged --worktree README.md", /restore of the working tree/],
+    ["git clean -fd", /clean -f deletes/],
+    ["git clean -xdf", /clean -f deletes/],
+    ["git clean --force", /clean -f deletes/],
+    ["git push --force origin chore/feature", /plain force-pushes/],
+    ["git push origin chore/feature -f", /plain force-pushes/],
+    ["git push -uf origin HEAD", /plain force-pushes/],
+    ["git push origin +chore/feature", /plain force-pushes/],
+  ]) {
+    test(`blocks ${command}`, () => {
+      const { status, stderr } = runGuard(bashPayload(command));
+      assert.equal(status, 2);
+      assert.match(stderr, message);
+    });
+  }
+
+  for (const command of [
+    "git checkout -b chore/next",
+    "git checkout main",
+    "git restore --staged README.md",
+    "git restore -S README.md",
+    "git clean -n",
+    "git clean -nfd",
+    "git push --force-with-lease --force-if-includes origin HEAD",
+    "git reset --soft HEAD~1",
+    "git reset HEAD README.md",
+  ]) {
+    test(`allows ${command}`, () => {
+      assert.equal(runGuard(bashPayload(command)).status, 0);
+    });
+  }
+});
+
+describe("git-guard shell wrappers", () => {
+  for (const command of [
+    "bash -c 'git reset --hard'",
+    'sh -c "git clean -fd"',
+    "eval git reset --hard",
+    "bash -c 'git commit --no-verify -m x'",
+  ]) {
+    test(`blocks ${command}`, () => {
+      assert.equal(runGuard(bashPayload(command)).status, 2);
+    });
+  }
+});
+
 describe("git-guard pass-through", () => {
   for (const [label, payload] of [
     ["non-git command", () => bashPayload("pnpm test")],
