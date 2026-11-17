@@ -11,9 +11,9 @@ Pick the dialect from the destination first, then lay the content out for a
 reader who is skimming a notification or a phone screen.
 
 Verified against docs.slack.dev on 2026-10-14. Slack changes formatting
-features often: when a detail matters and this skill seems out of date, read the
-live page (append `.md` to any docs.slack.dev URL for a Markdown copy) or use
-the `find-docs` skill.
+features often: when a detail matters and this skill seems out of date, look it
+up with the `find-docs` skill first; if Context7 cannot answer, read the live
+page (append `.md` to any docs.slack.dev URL for a Markdown copy).
 
 ## 1. Identify the destination
 
