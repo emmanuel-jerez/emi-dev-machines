@@ -142,7 +142,7 @@ object without `type` and with a unique `task_id`.
 
 **`task_card`** (M). `task_id`, `title`, and `status` are required. `status` is
 `in_progress`, `complete`, or `error`. The docs' own code samples also use
-`pending`, so check the live page. Optional `details` and `output` (each one
+`pending`, so check current docs (`find-docs`, then the live page). Optional `details` and `output` (each one
 `rich_text` block), `sources` (`{"type": "url", "url": ..., "text": ...}`
 elements), `icon`, and `hide_title`.
 

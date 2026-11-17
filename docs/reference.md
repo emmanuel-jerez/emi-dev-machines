@@ -250,6 +250,15 @@ other tools, and local primary sources such as installed package source and
 `--help` output. A question that needs a lasting, cited write-up goes to
 `research` rather than `find-docs`.
 
+The shared instruction seed, `agents/config/AGENTS.md`, backs this up with a
+"Software documentation lookups" rule that every agent loads at session start:
+any software engineering question or query, including conceptual overviews and
+comparisons, starts with `find-docs` and Context7, never training data. The
+rule lives in the always-loaded seed as well as the skill description because
+agents skipped the skill when a question read as conceptual rather than as an
+API lookup; a skill description alone only helps when the agent decides it
+applies.
+
 Do not otherwise edit an imported skill to reconcile it with local guidance. To
 refresh them, copy the upstream directories over the local ones, reapply the
 four kinds of edit above, and run `scripts/check.sh`: it fails if an imported
@@ -505,7 +514,10 @@ Both installers:
   environments it did not create or the user asked to keep; when writing or
   setting up database tests, running them in parallel against a local,
   throwaway database, with a run against the hosted database kept as a
-  pre-merge check where behavior depends on it; recording what each audit or
+  pre-merge check where behavior depends on it; looking up current
+  documentation with `find-docs` and Context7 before answering any software
+  engineering question, including conceptual overviews and comparisons;
+  recording what each audit or
   review fix teaches, and why the accepted fix won, in the
   repository's agent guidance; and the tools
   inventory (connected services, Codex local tools, what is not available, and
@@ -1124,7 +1136,10 @@ behavior depends on the hosted database, a run against it stays as a pre-merge
 check, using the one the repository names or reporting that it names none.
 Agents add new tests to a project whose database tests run only remotely, and
 move that setup to a local database only when the task covers test setup or
-speed; otherwise they propose the move in their report. When an agent fixes
+speed; otherwise they propose the move in their report. Any software
+engineering question, including a conceptual overview or a comparison, starts
+with the `find-docs` skill and a Context7 lookup of every library it names,
+never an answer from training data. When an agent fixes
 what an audit found, such as a performance or security sweep, or an issue a
 code review reported, it adds or sharpens the rule in the repository's agent
 guidance that would have prevented the mistake, in the same change. Unless the
