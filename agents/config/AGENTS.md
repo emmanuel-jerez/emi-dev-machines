@@ -58,8 +58,8 @@ it to its own file in `~/.agents/` and link it from here.
 
 - **When:** Any software engineering question, query, or task: a language, library, framework, SDK, CLI, API, build tool, database, or cloud service. This includes conceptual questions, overviews, and comparisons ("how does X handle Y", "X vs Y"), not only API syntax, and questions you think you can answer.
 - **Look it up first:** Load the `find-docs` skill and query Context7 before you answer, then follow the skill's source order for anything Context7 cannot answer. Look up every library a comparison names.
-- **Training data is not a source:** Don't answer from memory, even when you are confident. Libraries change faster than training data, and a confident overview hides which details are stale. Say which source answered each point.
-- **Lasting write-ups:** For a cited document rather than an inline answer, use the `research` skill, which also starts with Context7.
+- **Sources:** Follow the `find-docs` skill's "Source order", which never counts training data as a source, even when you are confident.
+- **Lasting write-ups:** For a cited document rather than an inline answer, use the `research` skill.
 
 # Lessons from audits and reviews
 
