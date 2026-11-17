@@ -54,6 +54,13 @@ it to its own file in `~/.agents/` and link it from here.
 - **Keep the remote run as confirmation:** When behavior depends on the hosted database, such as its connection pooler, extensions, or version, keep a run against it as a pre-merge check, not as the check after every change. Use the pre-merge check the repository names; if it names none, say so in your report rather than inventing one.
 - **Remote-only projects:** If a project's database tests run only against a remote database, add new tests to that setup. Move it to a local database only when the task covers test setup or test speed, and otherwise propose the move in your report.
 
+# Software documentation lookups
+
+- **When:** Any software engineering question, query, or task: a language, library, framework, SDK, CLI, API, build tool, database, or cloud service. This includes conceptual questions, overviews, and comparisons ("how does X handle Y", "X vs Y"), not only API syntax, and questions you think you can answer.
+- **Look it up first:** Load the `find-docs` skill and query Context7 before you answer, then follow the skill's source order for anything Context7 cannot answer. Look up every library a comparison names.
+- **Training data is not a source:** Don't answer from memory, even when you are confident. Libraries change faster than training data, and a confident overview hides which details are stale. Say which source answered each point.
+- **Lasting write-ups:** For a cited document rather than an inline answer, use the `research` skill, which also starts with Context7.
+
 # Lessons from audits and reviews
 
 - **When:** You fix problems an audit found (a sweep of a codebase for performance, security, accessibility, test value, dependencies, or any other concern), or you fix an issue a code review or review loop reported.

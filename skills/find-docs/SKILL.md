@@ -9,7 +9,10 @@ description: >-
 
   Always use for: API syntax questions, configuration options, version migration
   issues, "how do I" questions mentioning a library name, debugging that involves
-  library-specific behavior, setup instructions, and CLI tool usage.
+  library-specific behavior, setup instructions, and CLI tool usage. Also use for
+  conceptual, overview, and comparison questions about software ("how does X
+  handle Y", "X vs Y", "how do X and Y work with Z"): look up every library the
+  question names before answering.
 
   Use even when you think you know the answer -- do not rely on training data
   for API details, signatures, or configuration options as they are frequently

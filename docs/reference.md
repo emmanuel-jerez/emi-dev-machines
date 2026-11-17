@@ -250,6 +250,15 @@ other tools, and local primary sources such as installed package source and
 `--help` output. A question that needs a lasting, cited write-up goes to
 `research` rather than `find-docs`.
 
+The shared instruction seed, `agents/config/AGENTS.md`, backs this up with a
+"Software documentation lookups" rule that every agent loads at session start:
+any software engineering question or query, including conceptual overviews and
+comparisons, starts with `find-docs` and Context7, never training data. The
+rule lives in the always-loaded seed as well as the skill description because
+agents skipped the skill when a question read as conceptual rather than as an
+API lookup; a skill description alone only helps when the agent decides it
+applies.
+
 Do not otherwise edit an imported skill to reconcile it with local guidance. To
 refresh them, copy the upstream directories over the local ones, reapply the
 four kinds of edit above, and run `scripts/check.sh`: it fails if an imported
