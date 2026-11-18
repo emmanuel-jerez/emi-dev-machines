@@ -39,6 +39,10 @@
   becomes a second copy that drifts. The user-facing contract in
   `docs/reference.md` may describe the behavior in full; agent guidance points
   to the seed.
+- Keep one skill's sections consistent with each other. When a section says
+  an item does not count, such as an artifact that is evidence but not a
+  source, qualify that item in every other list in the skill that names it;
+  an agent satisfies whichever list it reads first.
 - Record what a platform deliberately does not do, and why, when the other
   platform automates it, including a guarantee added to only one platform,
   such as keeping a tool on `PATH` for login shells. The macOS Software Update

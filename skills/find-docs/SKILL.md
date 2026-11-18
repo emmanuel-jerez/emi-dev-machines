@@ -44,8 +44,9 @@ from the source that owns it.
      `llms.txt` / `llms-full.txt` index when it publishes one;
    - the project's own repository at the release in use: its README, `docs/`
      directory, changelog, release notes, migration guides, and source;
-   - the installed package: its bundled README and docs, source, type
-     definitions, and `--help` output or man pages;
+   - the installed package: its bundled README and docs, source, and `--help`
+     output or man pages. Its type definitions can confirm an exact signature,
+     but never count as the lookup on their own (see "Before writing code");
    - the vendor's API reference, specification, or OpenAPI schema.
 2. **Context7**, only when first-party sources cannot answer: the vendor
    publishes no usable docs, the docs site and repository are unreachable even
@@ -104,9 +105,8 @@ Look up before you build, not after the tools complain.
    release's tag. When the version crosses a major release, read the
    changelog and migration guide between the two.
 5. **Read the installed package** when the question is about exact
-   signatures, defaults, or behavior: its bundled docs, source, and type
-   definitions in the project's dependency directory, and its `--help`
-   output.
+   signatures, defaults, or behavior: its bundled docs, source, and `--help`
+   output, with its type definitions only to confirm what the docs say.
 6. **Stop after three attempts** that do not answer the question, and move to
    the Context7 fallback below.
 
