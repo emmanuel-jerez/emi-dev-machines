@@ -1,6 +1,6 @@
 ---
 name: git-proceed
-description: "Use when the user invokes git-proceed, requests complete branch-to-PR delivery, or asks for bounded commit or push steps that still need isolated-worktree, verification, and hook-safety rules without authorizing unrequested publication."
+description: "Use by default for all pull request work, opening a PR or updating an open one, unless the user explicitly opts out. Also use when the user invokes git-proceed, requests complete branch-to-PR delivery, or asks for bounded commit or push steps that still need isolated-worktree, verification, and hook-safety rules without authorizing unrequested publication."
 ---
 
 # Git Proceed
@@ -15,10 +15,11 @@ or plain prose — treat that as a request to run this workflow, even if this sk
 was not listed in the session's available skills. Start by inspecting repository
 state and preparing an isolated task worktree before making implementation edits.
 
-Also use this workflow when the user clearly asks for the complete delivery
-path, such as “open the pull request,” “branch and PR it,” or “ship this change
-end to end.” When the user asks for only bounded steps such as “commit and push
-this,” apply the relevant preparation, verification, commit, and push rules but
+Also run this workflow, without being asked by name, for all PR work, as the
+shared instructions' "Default for PR work" rule describes. Requests such as
+“open the pull request,” “branch and PR it,” “address the review comments,” or
+“ship this change end to end” are PR work. When the user asks for only bounded
+steps that stop short of a PR, such as “commit and push this,” apply the relevant preparation, verification, commit, and push rules but
 stop there. Do not infer permission to create a PR, launch review, or perform
 other external actions the user did not request. Agents never merge; step 15
 covers the handoff.

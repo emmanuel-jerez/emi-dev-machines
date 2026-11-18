@@ -8,7 +8,9 @@ description: Use when creating, updating, or inspecting GitHub pull requests. Ag
 Use this skill when you need to create, update, or inspect a GitHub pull request.
 On machines set up by emi-dev-machines, the tool is `gh-agent`.
 
-This skill covers only the tool. Title and description format come from the
+Creating or updating a pull request is PR work, which runs inside the
+`git-proceed` workflow as the shared instructions' "Default for PR work" rule
+describes. This skill covers only the tool. Title and description format come from the
 `mr-pr-description` skill, which you must load and follow before drafting or
 updating any title or description.
 
