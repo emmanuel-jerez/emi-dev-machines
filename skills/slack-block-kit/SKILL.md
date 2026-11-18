@@ -13,9 +13,8 @@ or worse, posts but renders without the part that mattered.
 Verified against docs.slack.dev on 2026-10-14. Block Kit grows quickly: alert,
 card, carousel, container, data_table, and data_visualization all arrived in
 2026. Before using a block or field this skill does not cover, or when a detail
-matters, look it up with the `find-docs` skill first; if Context7 cannot
-answer, read its live page. Append `.md` to any docs.slack.dev URL for a
-Markdown copy:
+matters, read its live page on docs.slack.dev, as the `find-docs` skill
+describes. Append `.md` to any docs.slack.dev URL for a Markdown copy:
 
 - Start from the index of every block, element, and composition object,
   <https://docs.slack.dev/reference/block-kit.md>, and follow its link to the
@@ -184,8 +183,7 @@ There is no `"type": "text"` text object; text objects are `plain_text` or
 1. Write a numbered block outline for the chosen surface before any JSON, and
    check each block and element against sections 2 and 3.
 2. Start from a template in [patterns.md](patterns.md) when one fits. Build each
-   block from current docs: `find-docs` first, then its live page if Context7
-   cannot answer.
+   block from its live docs.slack.dev page.
 3. Use descriptive `action_id`s such as `approve_request`, and unique
    `block_id`s on blocks your handlers need.
 4. Validate with Slack's public `blocks.validate` method. It needs no token or

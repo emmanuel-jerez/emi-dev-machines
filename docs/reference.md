@@ -226,8 +226,8 @@ apart from four kinds of edit:
   through its top recommendation, `prototype` judges its own walkthroughs and
   variants, and `diagnosing-bugs` drops its human-in-the-loop script and
   reports what it would need instead of asking for it.
-- `research` counts Context7 as a primary source and looks there first,
-  through `find-docs`.
+- `research` finds software sources through `find-docs`'s source order:
+  first-party docs first, Context7 only as a last resort.
 
 Where an imported skill covers the same task as a bootstrap skill or rule, the
 imported skill wins, and the bootstrap guidance defers to it:
@@ -244,16 +244,27 @@ imported skill wins, and the bootstrap guidance defers to it:
   `improve-codebase-architecture`, and `prototype` define.
 
 The bootstrap's own `find-docs` skill stays the inline documentation lookup.
-Context7, which it queries, counts as a primary source, and `research` looks
-there first as well. Anything Context7 cannot answer spills over to web search,
-other tools, and local primary sources such as installed package source and
-`--help` output. A question that needs a lasting, cited write-up goes to
-`research` rather than `find-docs`.
+It reads the vendor's first-party sources directly: the official docs site
+(its `llms.txt` or Markdown copy when one exists), the project's repository at
+the release in use, including changelogs and migration guides, and the
+installed package's bundled docs, source, and `--help` output. Web search only
+locates the vendor's own pages, and third-party write-ups are leads, never
+sources. Context7 is a last-resort fallback for when first-party docs cannot
+be found or reached, and `research` uses the same order. A question that needs
+a lasting, cited write-up goes to `research` rather than `find-docs`.
+
+First-party docs come first at the owner's request. Context7 is a third-party
+index: it can lag behind a vendor's newest release and ranks snippets that may
+mix versions, while the vendor's own docs and repository at the pinned release
+are the source of truth. Context7 stays as a fallback so a lookup still has a
+current source when a docs site is down or blocked; training data is never
+that fallback.
 
 The shared instruction seed, `agents/config/AGENTS.md`, backs this up with a
 "Software documentation lookups" rule that every agent loads at session start:
 any software engineering question or query, including conceptual overviews and
-comparisons, starts with `find-docs` and Context7, never training data. The
+comparisons, starts with `find-docs` and the vendor's first-party docs, never
+training data. The
 rule lives in the always-loaded seed as well as the skill description because
 agents skipped the skill when a question read as conceptual rather than as an
 API lookup; a skill description alone only helps when the agent decides it
@@ -271,8 +282,9 @@ the first edit, look up again when a tool error is unexpected, and name the
 sources in the final report. The seed rule points at that section by name
 rather than repeating it, and `git-proceed` points its implementation step at
 the seed rule and asks for the sources in the pull request description.
-Context7 stays first and training data stays excluded; local type definitions
-and tool output remain spill-over evidence rather than a substitute.
+First-party docs stay first and training data stays excluded; local type
+definitions and tool output are evidence rather than a substitute for the
+vendor's docs.
 
 Do not otherwise edit an imported skill to reconcile it with local guidance. To
 refresh them, copy the upstream directories over the local ones, reapply the
@@ -530,7 +542,8 @@ Both installers:
   setting up database tests, running them in parallel against a local,
   throwaway database, with a run against the hosted database kept as a
   pre-merge check where behavior depends on it; looking up current
-  documentation with `find-docs` and Context7 before answering any software
+  documentation with `find-docs`, from the vendor's first-party docs with
+  Context7 as a last resort, before answering any software
   engineering question, including conceptual overviews and comparisons, and
   before writing or changing code that uses a library, framework, or tool;
   recording what each audit or
@@ -1154,8 +1167,9 @@ Agents add new tests to a project whose database tests run only remotely, and
 move that setup to a local database only when the task covers test setup or
 speed; otherwise they propose the move in their report. Any software
 engineering question, including a conceptual overview or a comparison, starts
-with the `find-docs` skill and a Context7 lookup of every library it names,
-never an answer from training data. Code work does too: before the first edit,
+with the `find-docs` skill and a lookup of every library it names in the
+vendor's first-party docs, with Context7 only as a last resort, never an answer
+from training data. Code work does too: before the first edit,
 agents read the project's context and the version it uses, look up each API
 and pattern the change relies on, and treat passing type checks and lint as
 proof the code compiles, not that it follows the docs. Their reports name the
