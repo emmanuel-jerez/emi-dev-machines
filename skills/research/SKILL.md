@@ -7,6 +7,6 @@ Spin up a **background agent** to do the research, so you keep working while it 
 
 Its job:
 
-1. Investigate the question against **primary sources** (official docs, source code, specs, first-party APIs), not a secondary write-up of them. Follow every claim back to the source that owns it. Context7 counts as a primary source: an efficient index of the official docs and source it cites. Look there first, through the `find-docs` skill; anything it cannot answer spills over to web search, other tools, and local primary sources such as installed package source and `--help` output.
+1. Investigate the question against **primary sources** (official docs, source code, specs, first-party APIs), not a secondary write-up of them. Follow every claim back to the source that owns it. Find software sources the way the `find-docs` skill's "Source order" describes.
 2. Write the findings to a single Markdown file, citing each claim's source.
 3. Save it where the repo already keeps such notes; match the existing convention, and if there is none, put it somewhere sensible and say where.

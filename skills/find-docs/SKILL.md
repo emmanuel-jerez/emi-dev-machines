@@ -1,11 +1,14 @@
 ---
 name: find-docs
 description: >-
-  Retrieves up-to-date documentation, API references, and code examples for any
-  developer technology. Use this skill for any software engineering question or
+  Retrieves current documentation, API references, and code examples for any
+  developer technology from the vendor's own first-party sources: the official
+  docs site, the project's repository, changelogs and migration guides, and the
+  installed package. Use this skill for any software engineering question or
   query about a language, library, framework, SDK, CLI, API, build tool,
-  database, or cloud service -- even for well-known ones like React, Next.js, Prisma, Express, Tailwind, Django, or Spring Boot. Your
-  training data may not reflect recent API changes or version updates.
+  database, or cloud service -- even for well-known ones like React, Next.js,
+  Prisma, Express, Tailwind, Django, or Spring Boot. Your training data may not
+  reflect recent API changes or version updates.
 
   Always use for: API syntax questions, configuration options, version migration
   issues, "how do I" questions mentioning a library name, debugging that involves
@@ -14,50 +17,123 @@ description: >-
   handle Y", "X vs Y", "how do X and Y work with Z"): look up every library the
   question names before answering.
 
+  Also use before writing, changing, scaffolding, configuring, migrating, or
+  reviewing code that uses a library, framework, SDK, or tool: look up the APIs
+  and recommended patterns for the version the project uses before the first
+  edit, not after a type checker or linter rejects the code. Use it hardest
+  when that version may be newer than your training data.
+
   Use even when you think you know the answer -- do not rely on training data
   for any software answer, including API details, signatures, configuration
-  options, and conceptual comparisons, as it is frequently outdated. Always verify against current
-  docs. Query this before web search for any software question; web search is
-  a spill-over source in Source order.
-
-  Context7 is a primary source: an efficient index of the official docs and
-  source it cites. The research skill uses this lookup first too. For a lasting,
-  cited write-up rather than an inline answer, use the research skill.
+  options, and conceptual comparisons, as it is frequently outdated. Always
+  verify against the vendor's current docs. Context7 is a last-resort fallback
+  for when first-party docs cannot be found or reached. For a lasting, cited
+  write-up rather than an inline answer, use the research skill.
 ---
 
 # Documentation Lookup
 
-Retrieve current documentation and code examples for any library using the Context7 CLI.
+Read the documentation the vendor publishes for the version in use, straight
+from the source that owns it.
 
-Make sure the CLI is up to date before running commands:
+## Source order
 
-```bash
-pnpm add -g ctx7@latest
-```
+1. **First-party sources**, through the workflow below, in whatever order fits
+   the question:
+   - the vendor's official documentation site, preferring its Markdown copy or
+     `llms.txt` / `llms-full.txt` index when it publishes one;
+   - the project's own repository at the release in use: its README, `docs/`
+     directory, changelog, release notes, migration guides, and source;
+   - the installed package: its bundled README and docs, source, and `--help`
+     output or man pages. Its type definitions can confirm an exact signature,
+     but never count as the lookup on their own (see "Before writing code");
+   - the vendor's API reference, specification, or OpenAPI schema.
+2. **Context7**, only when first-party sources cannot answer: the vendor
+   publishes no usable docs, the docs site and repository are unreachable even
+   outside the sandbox, or three first-party attempts do not answer the
+   question.
 
-Or run directly without installing:
+Third-party write-ups, such as blogs, tutorials, forum answers, and AI
+summaries, are leads to a first-party page, never sources. Training data is
+never a source. Say which source answered, and why first-party sources did not
+when Context7 had to.
+
+## Before writing code
+
+Look up before you build, not after the tools complain.
+
+1. **Read the project's context first.** Its `AGENTS.md`, README, docs, and
+   existing code show the patterns it already chose. Follow those, and look up
+   anything they leave open.
+2. **Pin the version.** Read the manifest and lockfile for the exact version of
+   each library the change touches, and read the docs for that version: a
+   versioned docs URL, or the repository at that release's tag. A major version
+   newer than your training data, or one you do not recognize, means you know
+   nothing reliable about it; read its migration guide too.
+3. **List what the change uses.** Before the first edit, name the APIs,
+   configuration, conventions, and project-structure rules the change depends
+   on, such as routing, data loading, forms, environment variables, imports,
+   and server-only code. Look up each one; a lookup per library per session is
+   not enough.
+4. **Look up again when a tool surprises you.** A type error, lint rule, or
+   deprecation warning you did not expect means your model of the library is
+   wrong. Look up the rule and the recommended pattern instead of adjusting the
+   code until the tool passes.
+5. **Treat local artifacts as evidence, not as docs.** Installed type
+   definitions and their doc comments, scaffolder output, and compiler or
+   linter messages show what compiles, not what the docs recommend, so they
+   supplement the vendor's docs rather than replace them.
+6. **Say what you checked.** In the final report, name the docs each part of
+   the change relied on, and flag any part built without a lookup.
+
+## Workflow
+
+1. **Identify the library and version.** Use the name the project's manifest
+   and lockfile use, and the version they pin. With no project, use the
+   latest stable release and say so.
+2. **Find the official docs.** Start from the package's own metadata, such as
+   the `homepage`, `documentation`, or `repository` field in its manifest or
+   registry entry, or the docs link in its repository README. Use web search
+   only to locate the vendor's own domain or repository; confirm the page
+   belongs to the vendor before relying on it.
+3. **Prefer machine-readable copies.** Check for `/llms.txt` or
+   `/llms-full.txt` at the docs root, a `.md` version of the page, or the docs
+   source in the repository. They are smaller and easier to read than rendered
+   HTML.
+4. **Match the version.** Use the docs for the version in use: a versioned
+   path or version switcher on the docs site, or the repository at that
+   release's tag. When the version crosses a major release, read the
+   changelog and migration guide between the two.
+5. **Read the installed package** when the question is about exact
+   signatures, defaults, or behavior: its bundled docs, source, and `--help`
+   output, with its type definitions only to confirm what the docs say.
+6. **Stop after three attempts** that do not answer the question, and move to
+   the Context7 fallback below.
+
+Fetching docs needs network access. If the agent runtime sandboxes commands by
+default, run web fetches outside that sandbox. When a fetch fails with DNS or
+network errors such as ENOTFOUND, host resolution failures, or fetch failed,
+rerun it outside the sandbox instead of retrying inside it.
+
+Do not include sensitive or confidential information, such as API keys,
+passwords, credentials, personal data, or proprietary code, in a search query
+or a fetched URL.
+
+## Fallback: Context7
+
+Use Context7 only when Source order sends you here, and say why first-party
+sources did not answer. Context7 is a third-party index of official docs and
+source; it can lag behind the vendor's latest release, so prefer a
+version-specific library ID and check anything surprising against the
+vendor's docs once they are reachable.
+
+Run the CLI without installing it:
 
 ```bash
 pnpm dlx ctx7@latest <command>
 ```
 
-## Source order
-
-1. **Context7**, through the workflow below.
-2. **Everything Context7 cannot answer** spills over, in whatever order fits
-   the question: web search and the official docs or source it leads to, other
-   available tools, and local primary sources such as the installed package's
-   source and bundled docs, `--help` output, man pages, and the lockfile for
-   the version in use. Spill over when no library matches, three attempts do
-   not answer the question, the quota is exhausted, or Context7 is unreachable
-   even outside the sandbox.
-
-Training data is never a source. Say which source answered, and why Context7
-did not when it did not.
-
-## Workflow
-
-Two-step process: resolve the library name to an ID, then query docs with that ID.
+Two steps: resolve the library name to an ID, then query docs with that ID.
 
 ```bash
 # Step 1: Resolve library ID
@@ -67,112 +143,22 @@ pnpm dlx ctx7@latest library <name> <query>
 pnpm dlx ctx7@latest docs <libraryId> <query>
 ```
 
-You MUST call `ctx7 library` first to obtain a valid library ID UNLESS the user explicitly provides a library ID in the format `/org/project` or `/org/project/version`.
+- Call `ctx7 library` first to get a valid ID, unless the user gives one in the
+  format `/org/project` or `/org/project/version`. IDs need the `/` prefix.
+- Always pass a specific query, such as `"React useEffect cleanup function with
+  async operations"`, not `"hooks"`. The query affects ranking.
+- Pick the match by name, description relevance, code snippet count, source
+  reputation (High or Medium), and benchmark score. Use a version from the
+  `Versions` list when the project pins one:
+  `pnpm dlx ctx7@latest docs /vercel/next.js/v14.3.0-canary.87 "How to set up app router"`.
+- `ctx7 code <libraryId> <pattern>` greps a library's source at a version when
+  the repository itself is unreachable.
+- Run at most three Context7 commands per question.
+- Context7 needs network access; run it outside the sandbox on DNS or network
+  errors, as above.
+- It works without authentication. For higher rate limits, set
+  `CONTEXT7_API_KEY` or run `pnpm dlx ctx7@latest login`.
 
-IMPORTANT: Do not run these commands more than 3 times per question. If you cannot find what you need after 3 attempts, continue with the spill-over sources in Source order.
-
-Context7 needs network access. If the agent runtime sandboxes commands by default, run Context7 CLI requests outside that sandbox. When a Context7 CLI command fails with DNS or network errors such as ENOTFOUND, host resolution failures, or fetch failed, rerun it outside the sandbox instead of retrying inside it.
-
-## Step 1: Resolve a Library
-
-Resolves a package/product name to a Context7-compatible library ID and returns matching libraries.
-
-```bash
-pnpm dlx ctx7@latest library react "How to clean up useEffect with async operations"
-pnpm dlx ctx7@latest library nextjs "How to set up app router with middleware"
-pnpm dlx ctx7@latest library prisma "How to define one-to-many relations with cascade delete"
-```
-
-Always pass a `query` argument — it is required and directly affects result ranking. Use the user's intent to form the query, which helps disambiguate when multiple libraries share a similar name. Do not include any sensitive or confidential information such as API keys, passwords, credentials, personal data, or proprietary code in your query.
-
-### Result fields
-
-Each result includes:
-
-- **Library ID** — Context7-compatible identifier (format: `/org/project`)
-- **Name** — Library or package name
-- **Description** — Short summary
-- **Code Snippets** — Number of available code examples
-- **Source Reputation** — Authority indicator (High, Medium, Low, or Unknown)
-- **Benchmark Score** — Quality indicator (100 is the highest score)
-- **Versions** — List of versions if available. Use one of those versions if the user provides a version in their query. The format is `/org/project/version`.
-
-### Selection process
-
-1. Analyze the query to understand what library/package the user is looking for
-2. Select the most relevant match based on:
-   - Name similarity to the query (exact matches prioritized)
-   - Description relevance to the query's intent
-   - Documentation coverage (prioritize libraries with higher Code Snippet counts)
-   - Source reputation (consider libraries with High or Medium reputation more authoritative)
-   - Benchmark score (higher is better, 100 is the maximum)
-3. If multiple good matches exist, acknowledge this but proceed with the most relevant one
-4. If no good matches exist, clearly state this and continue with the spill-over sources in Source order
-5. For ambiguous queries, request clarification before proceeding with a best-guess match
-
-### Version-specific IDs
-
-If the user mentions a specific version, use a version-specific library ID:
-
-```bash
-# General (latest indexed)
-pnpm dlx ctx7@latest docs /vercel/next.js "How to set up app router"
-
-# Version-specific
-pnpm dlx ctx7@latest docs /vercel/next.js/v14.3.0-canary.87 "How to set up app router"
-```
-
-The available versions are listed in the `ctx7 library` output. Use the closest match to what the user specified.
-
-## Step 2: Query Documentation
-
-Retrieves up-to-date documentation and code examples for the resolved library.
-
-```bash
-pnpm dlx ctx7@latest docs /facebook/react "How to clean up useEffect with async operations"
-pnpm dlx ctx7@latest docs /vercel/next.js "How to add authentication middleware to app router"
-pnpm dlx ctx7@latest docs /prisma/prisma "How to define one-to-many relations with cascade delete"
-```
-
-### Writing good queries
-
-The query directly affects the quality of results. Be specific and include relevant details. Do not include any sensitive or confidential information such as API keys, passwords, credentials, personal data, or proprietary code in your query.
-
-| Quality | Example |
-|---------|---------|
-| Good | `"How to set up authentication with JWT in Express.js"` |
-| Good | `"React useEffect cleanup function with async operations"` |
-| Bad | `"auth"` |
-| Bad | `"hooks"` |
-
-Use the user's full question as the query when possible, vague one-word queries return generic results.
-
-The output contains two types of content: **code snippets** (titled, with language-tagged blocks) and **info snippets** (prose explanations with breadcrumb context).
-
-## Authentication
-
-Works without authentication. For higher rate limits:
-
-```bash
-# Option A: environment variable
-export CONTEXT7_API_KEY=your_key
-
-# Option B: OAuth login
-pnpm dlx ctx7@latest login
-```
-
-## Error Handling
-
-If a command fails with a quota error ("Monthly quota reached" or "quota exceeded"):
-1. Continue with the spill-over sources in Source order
-2. Note in the answer that the Context7 quota is exhausted and that `pnpm dlx ctx7@latest login` raises the limit
-3. Do not substitute potentially stale training knowledge
-
-Never fall back to training data. Always say why Context7 was not used and which source answered instead.
-
-## Common Mistakes
-
-- Library IDs require a `/` prefix — `/facebook/react` not `facebook/react`
-- Always run `ctx7 library` first — `pnpm dlx ctx7@latest docs react "hooks"` will fail without a valid ID
-- Use descriptive queries, not single words — `"React useEffect cleanup function"` not `"hooks"`
-- Do not include sensitive information (API keys, passwords, credentials) in queries
+If Context7 also fails, including a quota error ("Monthly quota reached" or
+"quota exceeded"), say that no current source could be reached and what you
+tried. Do not substitute training data.
