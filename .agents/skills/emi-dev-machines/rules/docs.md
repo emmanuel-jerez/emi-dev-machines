@@ -29,7 +29,10 @@
   dependent file. Do not restate the rule, including its commands, flags, or
   trigger list: restated copies drift apart, while a heading reference stays
   searchable and keeps one definition. A bullet label in the shared seed, such
-  as "Rebase, never merge", counts as a heading. A pointer stays a pointer
+  as "Rebase, never merge", counts as a heading. A pointer to a section of a
+  template another skill defines, such as a pull request description heading,
+  uses that template's exact heading too, never an invented one like "notes".
+  A pointer stays a pointer
   even when you write the rule and the pointer in the same change: when a
   bullet names another file's section, cut any clause that paraphrases that
   section's steps, because an always-loaded seed that summarizes a skill

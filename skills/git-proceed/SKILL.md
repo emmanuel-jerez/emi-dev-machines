@@ -154,7 +154,7 @@ files, caches, ports, databases, or Git state.
      change uses as the shared "Software documentation lookups" rule
      describes
    - put the sources the `find-docs` skill's "Before writing code" section
-     asks you to name in the PR description's verification or notes
+     asks you to name under the PR description's `## What to watch`
 6. Verify with the most relevant project-native command available:
    - tests, type checks, lint, format checks, build, or a focused smoke test
    - explain any verification that cannot be run
