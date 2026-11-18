@@ -275,8 +275,8 @@ debugging, and reviewing code, not only answering questions. Agents scoped by
 the question-only wording built features against a framework version newer
 than their training data with no lookup at all, relying on installed type
 definitions, scaffolder output, and lint errors until the code passed. Those
-artifacts show what compiles, not what the docs recommend. `find-docs` now has
-a "Before writing code" section: read the project's own context and the exact
+artifacts show what compiles, not what the docs recommend. `find-docs` has a
+"Before writing code" section: read the project's own context and the exact
 version in its lockfile, look up each API and pattern the change uses before
 the first edit, look up again when a tool error is unexpected, and name the
 sources in the final report. The seed rule points at that section by name
