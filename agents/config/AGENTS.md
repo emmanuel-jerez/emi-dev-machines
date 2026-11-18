@@ -14,6 +14,17 @@ it to its own file in `~/.agents/` and link it from here.
   or shared state, or when splitting the work would lose context and lower the
   quality of the result.
 
+# Pull request work
+
+- **Default for PR work:** Run all PR or MR work through the `git-proceed`
+  skill, even when the user does not name it. PR work is opening a pull request
+  or updating an open one, including new commits, review fixes, rebases, and
+  title or description changes. Skip `git-proceed` only when the user
+  explicitly says so for that task. Pushing commits to a branch that already
+  has an open pull request updates that pull request, so it is PR work. A
+  request that stops short of a pull request, such as "commit and push this"
+  on a branch without one, is not PR work.
+
 # PR titles and descriptions
 
 - **Required skill:** Before writing or updating any PR title or description,

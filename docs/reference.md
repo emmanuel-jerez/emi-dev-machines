@@ -109,8 +109,15 @@ included.
 
 ## Maintaining Bootstrap Changes
 
-The shared `git-proceed` skill treats delivery as a bounded branch-to-PR
-workflow: isolate the work, keep one requested outcome per review unit, verify
+Agents run all pull request work through the shared `git-proceed` skill by
+default, without the user naming it: opening a pull request and updating an
+open one, including new commits, review fixes, rebases, and title or
+description changes. Pushing to a branch that already has an open pull
+request counts as updating it. Only an explicit instruction for that task opts
+out. A request that stops short of a pull request, such as committing and
+pushing on a branch without one, keeps the skill's bounded steps and never
+opens one. The skill treats delivery
+as a bounded branch-to-PR workflow: isolate the work, keep one requested outcome per review unit, verify
 saved-plan assumptions, stabilize the branch and description before review,
 classify reviewer feedback without growing scope, record the lesson each review
 fix teaches in the repository's agent guidance, and finish with explicit
