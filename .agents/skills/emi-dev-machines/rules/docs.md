@@ -28,7 +28,8 @@
   that rule by its exact heading and add only what is specific to the
   dependent file. Do not restate the rule, including its commands, flags, or
   trigger list: restated copies drift apart, while a heading reference stays
-  searchable and keeps one definition. A bullet label in the shared seed, such
+  searchable and keeps one definition. A list of example requests that the
+  rule covers is a trigger list too. A bullet label in the shared seed, such
   as "Rebase, never merge", counts as a heading. A pointer to a section of a
   template another skill defines, such as a pull request description heading,
   uses that template's exact heading too, never an invented one like "notes".
@@ -45,7 +46,10 @@
 - Keep one skill's sections consistent with each other. When a section says
   an item does not count, such as an artifact that is evidence but not a
   source, qualify that item in every other list in the skill that names it;
-  an agent satisfies whichever list it reads first.
+  an agent satisfies whichever list it reads first. The same holds across
+  files: when a seed rule routes work to a skill, or excludes work from it,
+  check each boundary case against every section of that skill, such as a
+  bounded push to a branch that already has an open pull request.
 - Record what a platform deliberately does not do, and why, when the other
   platform automates it, including a guarantee added to only one platform,
   such as keeping a tool on `PATH` for login shells. The macOS Software Update
