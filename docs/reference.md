@@ -268,7 +268,8 @@ artifacts show what compiles, not what the docs recommend. `find-docs` now has
 a "Before writing code" section: read the project's own context and the exact
 version in its lockfile, look up each API and pattern the change uses before
 the first edit, look up again when a tool error is unexpected, and name the
-sources in the final report. `git-proceed` points its implementation step at
+sources in the final report. The seed rule points at that section by name
+rather than repeating it, and `git-proceed` points its implementation step at
 the seed rule and asks for the sources in the pull request description.
 Context7 stays first and training data stays excluded; local type definitions
 and tool output remain spill-over evidence rather than a substitute.

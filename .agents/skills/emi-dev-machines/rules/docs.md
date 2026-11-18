@@ -29,7 +29,11 @@
   dependent file. Do not restate the rule, including its commands, flags, or
   trigger list: restated copies drift apart, while a heading reference stays
   searchable and keeps one definition. A bullet label in the shared seed, such
-  as "Rebase, never merge", counts as a heading. The user-facing contract in
+  as "Rebase, never merge", counts as a heading. A pointer stays a pointer
+  even when you write the rule and the pointer in the same change: when a
+  bullet names another file's section, cut any clause that paraphrases that
+  section's steps, because an always-loaded seed that summarizes a skill
+  becomes a second copy that drifts. The user-facing contract in
   `docs/reference.md` may describe the behavior in full; agent guidance points
   to the seed.
 - Record what a platform deliberately does not do, and why, when the other

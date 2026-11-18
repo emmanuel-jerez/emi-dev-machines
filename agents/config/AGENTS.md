@@ -58,9 +58,8 @@ it to its own file in `~/.agents/` and link it from here.
 
 - **When:** Any software engineering question or query, and any code you write, change, scaffold, configure, migrate, debug, or review, that involves a language, library, framework, SDK, CLI, API, build tool, database, or cloud service. This includes conceptual questions, overviews, and comparisons ("how does X handle Y", "X vs Y"), not only API syntax, and work you think you already know how to do.
 - **Look it up first:** Load the `find-docs` skill and query Context7 before you answer or make the first edit, then follow the skill's source order for anything Context7 cannot answer. Look up every library a comparison names.
-- **Code changes:** Follow the `find-docs` skill's "Before writing code": read the project's own context and the version it uses, then look up each API and pattern before you first use it, not after a tool rejects it.
-- **Sources:** Follow the `find-docs` skill's "Source order", which never counts training data as a source, even when you are confident. Code that compiles and passes lint is not evidence that it follows the docs.
-- **Report it:** Say which sources the work relied on. If you skipped a lookup, say so and why, rather than presenting memory-based work as checked.
+- **Code changes:** Follow the `find-docs` skill's "Before writing code" section.
+- **Sources:** Follow the `find-docs` skill's "Source order", which never counts training data as a source, even when you are confident.
 - **Lasting write-ups:** For a cited document rather than an inline answer, use the `research` skill.
 
 # Lessons from audits and reviews
