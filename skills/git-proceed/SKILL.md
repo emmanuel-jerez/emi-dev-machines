@@ -16,10 +16,9 @@ was not listed in the session's available skills. Start by inspecting repository
 state and preparing an isolated task worktree before making implementation edits.
 
 Also run this workflow, without being asked by name, for all PR work, as the
-shared instructions' "Default for PR work" rule describes. For bounded steps
-that rule leaves out, such as “commit and push this” on a branch without an
-open PR, apply the relevant preparation, verification, commit, and push rules but
-stop there. Do not infer permission to create a PR, launch review, or perform
+shared instructions' "Default for PR work" rule describes. For Git work that
+rule leaves out, apply the relevant preparation, verification, commit, and push
+rules but stop there. Do not infer permission to create a PR, launch review, or perform
 other external actions the user did not request. Agents never merge; step 15
 covers the handoff.
 
