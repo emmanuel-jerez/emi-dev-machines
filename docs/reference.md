@@ -259,6 +259,20 @@ agents skipped the skill when a question read as conceptual rather than as an
 API lookup; a skill description alone only helps when the agent decides it
 applies.
 
+The same rule covers writing, changing, scaffolding, configuring, migrating,
+debugging, and reviewing code, not only answering questions. Agents scoped by
+the question-only wording built features against a framework version newer
+than their training data with no lookup at all, relying on installed type
+definitions, scaffolder output, and lint errors until the code passed. Those
+artifacts show what compiles, not what the docs recommend. `find-docs` now has
+a "Before writing code" section: read the project's own context and the exact
+version in its lockfile, look up each API and pattern the change uses before
+the first edit, look up again when a tool error is unexpected, and name the
+sources in the final report. `git-proceed` points its implementation step at
+the seed rule and asks for the sources in the pull request description.
+Context7 stays first and training data stays excluded; local type definitions
+and tool output remain spill-over evidence rather than a substitute.
+
 Do not otherwise edit an imported skill to reconcile it with local guidance. To
 refresh them, copy the upstream directories over the local ones, reapply the
 four kinds of edit above, and run `scripts/check.sh`: it fails if an imported
@@ -516,7 +530,8 @@ Both installers:
   throwaway database, with a run against the hosted database kept as a
   pre-merge check where behavior depends on it; looking up current
   documentation with `find-docs` and Context7 before answering any software
-  engineering question, including conceptual overviews and comparisons;
+  engineering question, including conceptual overviews and comparisons, and
+  before writing or changing code that uses a library, framework, or tool;
   recording what each audit or
   review fix teaches, and why the accepted fix won, in the
   repository's agent guidance; and the tools
@@ -1139,7 +1154,12 @@ move that setup to a local database only when the task covers test setup or
 speed; otherwise they propose the move in their report. Any software
 engineering question, including a conceptual overview or a comparison, starts
 with the `find-docs` skill and a Context7 lookup of every library it names,
-never an answer from training data. When an agent fixes
+never an answer from training data. Code work does too: before the first edit,
+agents read the project's context and the version it uses, look up each API
+and pattern the change relies on, and treat passing type checks and lint as
+proof the code compiles, not that it follows the docs. Their reports name the
+sources the work relied on and flag anything built without a lookup. When an
+agent fixes
 what an audit found, such as a performance or security sweep, or an issue a
 code review reported, it adds or sharpens the rule in the repository's agent
 guidance that would have prevented the mistake, in the same change. Unless the

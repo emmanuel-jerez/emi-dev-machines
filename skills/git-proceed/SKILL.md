@@ -150,6 +150,11 @@ files, caches, ports, databases, or Git state.
 5. Implement the requested change using the repo's existing patterns and the
    Scope Contract above. Record useful out-of-scope work instead of growing the
    branch.
+   - before the first edit, look up the libraries, frameworks, and tools the
+     change uses as the shared "Software documentation lookups" rule
+     describes, and repeat the lookup when a tool error surprises you
+   - list the sources the work relied on in the PR description's verification
+     or notes, and flag any part built without a lookup
 6. Verify with the most relevant project-native command available:
    - tests, type checks, lint, format checks, build, or a focused smoke test
    - explain any verification that cannot be run

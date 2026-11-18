@@ -14,6 +14,12 @@ description: >-
   handle Y", "X vs Y", "how do X and Y work with Z"): look up every library the
   question names before answering.
 
+  Also use before writing, changing, scaffolding, configuring, migrating, or
+  reviewing code that uses a library, framework, SDK, or tool: look up the APIs
+  and recommended patterns for the version the project uses before the first
+  edit, not after a type checker or linter rejects the code. Use it hardest
+  when that version may be newer than your training data.
+
   Use even when you think you know the answer -- do not rely on training data
   for any software answer, including API details, signatures, configuration
   options, and conceptual comparisons, as it is frequently outdated. Always verify against current
@@ -54,6 +60,34 @@ pnpm dlx ctx7@latest <command>
 
 Training data is never a source. Say which source answered, and why Context7
 did not when it did not.
+
+## Before writing code
+
+Look up before you build, not after the tools complain.
+
+1. **Read the project's context first.** Its `AGENTS.md`, README, docs, and
+   existing code show the patterns it already chose. Follow those, and look up
+   anything they leave open.
+2. **Pin the version.** Read the manifest and lockfile for the exact version of
+   each library the change touches, and pass a version-specific library ID when
+   Context7 lists one. A major version newer than your training data, or one
+   you do not recognize, means you know nothing reliable about it.
+3. **List what the change uses.** Before the first edit, name the APIs,
+   configuration, conventions, and project-structure rules the change depends
+   on, such as routing, data loading, forms, environment variables, imports,
+   and server-only code. Look up each one; a lookup per library per session is
+   not enough.
+4. **Look up again when a tool surprises you.** A type error, lint rule, or
+   deprecation warning you did not expect means your model of the library is
+   wrong. Look up the rule and the recommended pattern instead of adjusting the
+   code until the tool passes.
+5. **Treat local artifacts as evidence, not as docs.** Installed type
+   definitions and their doc comments, scaffolder output, and compiler or
+   linter messages are local primary sources in the spill-over step. They show
+   what compiles, not what the docs recommend, so they supplement the Context7
+   lookup rather than replace it.
+6. **Say what you checked.** In the final report, name the docs each part of
+   the change relied on, and flag any part built without a lookup.
 
 ## Workflow
 
