@@ -13,8 +13,8 @@ or worse, posts but renders without the part that mattered.
 Verified against docs.slack.dev on 2026-10-14. Block Kit grows quickly: alert,
 card, carousel, container, data_table, and data_visualization all arrived in
 2026. Before using a block or field this skill does not cover, or when a detail
-matters, read its live page on docs.slack.dev, as the `find-docs` skill
-describes. Append `.md` to any docs.slack.dev URL for a Markdown copy:
+matters, read its live page on docs.slack.dev, following the `find-docs`
+skill's "Source order". Append `.md` to any docs.slack.dev URL for a Markdown copy:
 
 - Start from the index of every block, element, and composition object,
   <https://docs.slack.dev/reference/block-kit.md>, and follow its link to the

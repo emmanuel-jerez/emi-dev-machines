@@ -12,8 +12,8 @@ reader who is skimming a notification or a phone screen.
 
 Verified against docs.slack.dev on 2026-10-14. Slack changes formatting
 features often: when a detail matters and this skill seems out of date, read
-the live page on docs.slack.dev, as the `find-docs` skill describes (append
-`.md` to any docs.slack.dev URL for a Markdown copy).
+the live page on docs.slack.dev, following the `find-docs` skill's "Source
+order" (append `.md` to any docs.slack.dev URL for a Markdown copy).
 
 ## 1. Identify the destination
 
