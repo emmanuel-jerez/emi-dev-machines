@@ -78,11 +78,11 @@ which adds only Claude-specific workflow notes.
   `~/.claude/skills`.
 - `hooks/` - client-neutral `PreToolUse` guards for Claude Code and Codex. The
   npm guard is the one hook the config seeds enable.
-- `claude/hooks/` - Claude Code `PreToolUse` guards, installed but not enabled
-  machine-wide.
-- `.claude/` - this repository's checked-in Claude Code project settings, which
-  turn on `git-guard` and the `.claude/hooks/` check hooks for sessions opened
-  here.
+- `hooks/project/` - shared check hooks for this repository.
+- `claude/hooks/README.md` - Claude Code setup instructions for the installed
+  shared guards.
+- `.claude/settings.json` and `.codex/hooks.json` - the project opt-ins to
+  `git-guard` and the shared `hooks/project/` checks for sessions opened here.
 - The Bitwarden Secrets Manager workflow is not in this repository. The
   bws-agent project owns it, and `install_bws_agent` in `scripts/lib/common.sh`
   runs that project's installer.

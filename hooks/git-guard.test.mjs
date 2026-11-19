@@ -1,4 +1,4 @@
-// Run with: node --test claude/hooks/*.test.mjs
+// Run with: node --test hooks/*.test.mjs
 import assert from "node:assert/strict";
 import { execSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";

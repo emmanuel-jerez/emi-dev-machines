@@ -35,8 +35,7 @@ Over-blocking is the accepted failure direction.
 
 ## Enabling
 
-Add the guard to a project's `.claude/settings.json` (recommended, scoped) or
-to `~/.claude/settings.json` (machine-wide):
+Add the guard to a project's `.claude/settings.json`:
 
 ```json
 {
@@ -59,15 +58,15 @@ to `~/.claude/settings.json` (machine-wide):
 A project that keeps its own copies under `.claude/hooks/` should point at
 `$CLAUDE_PROJECT_DIR` instead, so the guards travel with the repository.
 
-This repository points at its own `claude/hooks/git-guard.mjs` the same way:
+This repository points at its own `hooks/git-guard.mjs` the same way:
 its checked-in `.claude/settings.json` runs it through `$CLAUDE_PROJECT_DIR`,
-plus the `.claude/hooks/` check hooks that run `./scripts/check.sh` when a
+plus the `hooks/project/` check hooks that run `./scripts/check.sh` when a
 session starts and before Claude finishes. `docs/reference.md` describes them.
 
 ## Tests
 
 ```sh
-node --test claude/hooks/*.test.mjs hooks/*.test.mjs .claude/hooks/*.test.mjs
+node --test hooks/*.test.mjs hooks/project/*.test.mjs
 ```
 
 The tests spawn each hook as a subprocess and need only Node.js, `git`, and

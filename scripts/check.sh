@@ -25,8 +25,8 @@ shell_files=(
   bin/pnpm-update
   bin/machine-update
   bin/git-proceed
-  .claude/hooks/check-baseline.sh
-  .claude/hooks/check-on-stop.sh
+  hooks/project/check-baseline.sh
+  hooks/project/check-on-stop.sh
 )
 
 installer_files=(
@@ -57,8 +57,8 @@ portable_files=(
   bin/pnpm-update
   bin/machine-update
   bin/git-proceed
-  .claude/hooks/check-baseline.sh
-  .claude/hooks/check-on-stop.sh
+  hooks/project/check-baseline.sh
+  hooks/project/check-on-stop.sh
 )
 
 prerequisite_files=(
@@ -82,12 +82,13 @@ required_paths=(
   "skills/find-docs/SKILL.md"
   "claude/config/settings.json"
   "agents/config/AGENTS.md"
-  "claude/hooks/git-guard.mjs"
-  "claude/hooks/git-guard.test.mjs"
+  "hooks/git-guard.mjs"
+  "hooks/git-guard.test.mjs"
   "claude/hooks/README.md"
   ".claude/settings.json"
-  ".claude/hooks/session-id.mjs"
-  ".claude/hooks/check-hooks.test.mjs"
+  ".codex/hooks.json"
+  "hooks/project/session-id.mjs"
+  "hooks/project/check-hooks.test.mjs"
   "hooks/npm-guard.mjs"
   "hooks/npm-guard.test.mjs"
   "codex/rules/pnpm-only.rules"
@@ -187,7 +188,7 @@ fi
 for shell_file in "${shell_files[@]}"; do
   bash -n "$repo_root/$shell_file"
   case "$shell_file" in
-    bin/* | .claude/hooks/*) [[ -x "$repo_root/$shell_file" ]] || fail "$shell_file is not executable" ;;
+    bin/* | hooks/project/*) [[ -x "$repo_root/$shell_file" ]] || fail "$shell_file is not executable" ;;
   esac
 done
 
@@ -394,8 +395,11 @@ if command -v node >/dev/null 2>&1; then
   node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' \
     "$repo_root/claude/config/settings.json" ||
     fail "the seeded Claude settings must be valid JSON"
-  node --test "$repo_root"/claude/hooks/*.test.mjs "$repo_root"/hooks/*.test.mjs \
-    "$repo_root"/.claude/hooks/*.test.mjs
+  node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' \
+    "$repo_root/.codex/hooks.json" ||
+    fail "the Codex project hooks must be valid JSON"
+  node --test "$repo_root"/hooks/*.test.mjs \
+    "$repo_root"/hooks/project/*.test.mjs
 else
   printf 'skipping Node.js hook tests: node is not installed\n'
 fi

@@ -1,4 +1,4 @@
-// Claude Code PreToolUse guard for Bash tool calls. Enforces hard git
+// Claude Code and Codex PreToolUse guard for Bash tool calls. Enforces hard git
 // rules deterministically instead of relying on prose instructions:
 //   - never bypass Git hooks (--no-verify / -n on commit, --no-verify on push)
 //   - never commit directly on main
@@ -6,7 +6,7 @@
 //   - never discard uncommitted work (reset --hard, path checkout, working-tree
 //     restore, clean -f without -n)
 //   - never force-push except with --force-with-lease
-// Exit code 2 blocks the tool call and feeds stderr back to Claude.
+// Exit code 2 blocks the tool call and feeds stderr back to the agent.
 //
 // Tokens are stripped of surrounding quotes, so `bash -c 'git reset --hard'`
 // is inspected like the bare command. The permission deny rules in the seeded

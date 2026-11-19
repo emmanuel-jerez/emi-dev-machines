@@ -65,7 +65,7 @@ validate_repository() {
     "$repo_root/claude/config/settings.json"
     "$repo_root/claude/config/CLAUDE.md"
     "$repo_root/agents/config/AGENTS.md"
-    "$repo_root/claude/hooks/git-guard.mjs"
+    "$repo_root/hooks/git-guard.mjs"
     "$repo_root/hooks/npm-guard.mjs"
     "$repo_root/codex/rules/pnpm-only.rules"
     "$repo_root/scripts/check.sh"
@@ -169,16 +169,13 @@ install_agent_skills() {
   done
 }
 
-# The Claude-only guards in claude/hooks are installed but never enabled: a
-# hook in ~/.claude/settings.json would run for every repository on the
-# machine, so opting in stays a per-project decision documented in
-# claude/hooks/README.md. The client-neutral guards in hooks/ are installed
-# here too; only the settings seed decides which hooks run.
+# Copy the shared guards for Claude Code. The settings seed enables the npm
+# guard. Projects opt in to the Git guard as claude/hooks/README.md describes.
 install_claude_hooks() {
   local hook_file
 
   mkdir -p "$HOME/.claude/hooks"
-  for hook_file in "$repo_root"/claude/hooks/*.mjs "$repo_root"/hooks/*.mjs; do
+  for hook_file in "$repo_root"/hooks/*.mjs; do
     case "$hook_file" in
       *.test.mjs) continue ;;
     esac

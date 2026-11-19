@@ -1,8 +1,8 @@
 # Verification rules
 
 - Run `./scripts/check.sh` for changes to installers, shell commands, shared
-  skills, agent hooks (`claude/hooks/`, `hooks/`, `.claude/hooks/`), Claude
-  Code settings, including this repository's `.claude/settings.json`,
+  skills, agent hooks under `hooks/`, Claude
+  Code settings, this repository's `.claude/settings.json` and `.codex/hooks.json`,
   the `CLAUDE.md` and `AGENTS.md` instruction seeds, Codex rules, agent
   guidance, or docs. The repository has no CI, so this local check is the only
   automated one.
@@ -28,8 +28,8 @@
 - `shell/zshrc.custom` needs `zsh -n`, not `bash -n`, and
   `scripts/prerequisites-macos.sh` needs both because it is pasted into the
   macOS default shell.
-- Agent hook changes, including this repository's own `.claude/hooks/`, need
-  `node --test claude/hooks/*.test.mjs hooks/*.test.mjs .claude/hooks/*.test.mjs`. The
+- Agent hook changes, including this repository's own `hooks/project/`, need
+  `node --test hooks/*.test.mjs hooks/project/*.test.mjs`. The
   tests use only the Node.js test runner, so they must not gain third-party
   dependencies.
 - Keep `./scripts/check.sh` limited to non-privileged, reproducible
