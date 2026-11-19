@@ -1,8 +1,8 @@
 # Claude Code guard hooks
 
-Deterministic `PreToolUse` guards for the `Bash` tool. The installer copies them
-to `~/.claude/hooks/` but does **not** enable them, because a hook in
-`~/.claude/settings.json` runs for every repository on the machine.
+The installer copies both `PreToolUse` guards for the `Bash` tool to
+`~/.claude/hooks/`. The settings seed enables the npm guard, and each project
+can opt in to the Git guard.
 
 Each guard reads the hook payload on stdin, exits `0` to allow the call, and
 exits `2` to block it and feed its stderr message back to Claude.
@@ -21,9 +21,7 @@ exits `2` to block it and feed its stderr message back to Claude.
 transcript, moved to the bws-agent project. That project's installer copies it
 to `~/.claude/hooks/` as well, and its README documents enabling it.
 
-The client-neutral `npm-guard.mjs` from the repository's `hooks/` directory is
-copied here too. Unlike the git guard, the settings seed enables it; see the
-README's pnpm section.
+The `npm-guard.mjs` script keeps agent package commands on pnpm.
 
 Both are backstops, not security boundaries, and each may over-block.
 `git-guard.mjs` matches tokens, so exotic quoting can evade it, and because it

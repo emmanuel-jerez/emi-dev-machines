@@ -38,7 +38,7 @@ machine brings it up to date without overwriting your own changes.
   and a verification hook for Claude Code and Codex. The guard blocks commits
   and pushes to `main`, destructive Git commands, and force-pushes without a
   lease. The verification hook reports newly failing repository checks before
-  the agent finishes. Review and trust the Codex project hooks with `/hooks`.
+  the agent finishes.
 - **Secrets and GitHub access without stored credentials**: secrets live in
   Bitwarden Secrets Manager. Two companion projects handle them:
   - **bws-agent** installs the `bws` CLI and runs commands with secrets
@@ -165,7 +165,9 @@ claude
 codex
 ```
 
-In Codex, run `/hooks` once and trust the npm guard.
+In Codex, use `/hooks` to review and trust the npm guard. For sessions in this
+repository, trust the project and use `/hooks` for the Git guard and
+verification hooks too.
 
 ### 8. Add project secrets (optional)
 
