@@ -1,4 +1,4 @@
-// Prints "<session_id> <stop_hook_active>" from a Claude Code hook payload on
+// Prints "<session_id> <stop_hook_active>" from a project hook payload on
 // stdin. The project hooks use it to key per-session state files.
 import process from "node:process";
 

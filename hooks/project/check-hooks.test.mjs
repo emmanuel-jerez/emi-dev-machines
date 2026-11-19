@@ -1,4 +1,4 @@
-// Run with: node --test .claude/hooks/*.test.mjs
+// Run with: node --test hooks/project/*.test.mjs
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -32,12 +32,12 @@ function setCheck(passes) {
 }
 
 function runHook(name, payload) {
-  const result = spawnSync(path.join(hooksDir, name), {
+  const result = spawnSync(path.join(project, "hooks", "project", name), {
     input: JSON.stringify(payload),
     encoding: "utf8",
-    env: { ...process.env, CLAUDE_PROJECT_DIR: project, TMPDIR: state },
+    env: { ...process.env, TMPDIR: state },
   });
-  return { status: result.status, stderr: result.stderr };
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
 const start = (session = "s1") => runHook("check-baseline.sh", { session_id: session });
@@ -48,8 +48,8 @@ beforeEach(() => {
   project = mkdtempSync(path.join(tmpdir(), "check-hooks-project-"));
   state = mkdtempSync(path.join(tmpdir(), "check-hooks-state-"));
   mkdirSync(path.join(project, "scripts"));
-  mkdirSync(path.join(project, ".claude"));
-  symlinkSync(hooksDir, path.join(project, ".claude", "hooks"));
+  mkdirSync(path.join(project, "hooks"));
+  symlinkSync(hooksDir, path.join(project, "hooks", "project"));
 });
 
 afterEach(() => {
@@ -58,13 +58,13 @@ afterEach(() => {
 });
 
 describe("check-on-stop", () => {
-  test("lets Claude stop when the check passes", () => {
+  test("lets the agent stop when the check passes", () => {
     setCheck(true);
     start();
     assert.equal(stop(false).status, 0);
   });
 
-  test("sends Claude back when this session broke a passing check", () => {
+  test("sends the agent back when this session broke a passing check", () => {
     setCheck(true);
     start();
     setCheck(false);
@@ -80,9 +80,9 @@ describe("check-on-stop", () => {
     setCheck(false);
     assert.equal(stop(false).status, 2);
     assert.equal(stop(true).status, 2);
-    const { status, stderr } = stop(true);
-    assert.equal(status, 1);
-    assert.match(stderr, /still fails after 3 attempts/);
+    const { status, stdout } = stop(true);
+    assert.equal(status, 0);
+    assert.match(JSON.parse(stdout).systemMessage, /still fails after 3 attempts/);
   });
 
   test("starts counting again at the next user turn", () => {
@@ -97,6 +97,11 @@ describe("check-on-stop", () => {
   test("stays quiet when the check already failed at session start", () => {
     setCheck(false);
     start();
+    assert.equal(stop(false).status, 0);
+  });
+
+  test("lets the agent stop when no session baseline was recorded", () => {
+    setCheck(false);
     assert.equal(stop(false).status, 0);
   });
 
@@ -120,7 +125,7 @@ describe("check-on-stop", () => {
   });
 
   test("refreshes the baseline's age at each stop so a long session keeps it", () => {
-    setCheck(true);
+    setCheck(false);
     start();
     const baseline = path.join(state, "claude-check-baseline-s1");
     const sixDaysAgo = Date.now() / 1000 - 6 * 24 * 60 * 60;

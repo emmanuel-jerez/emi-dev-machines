@@ -52,13 +52,12 @@ prints a pointer instead of invoking the wrong package manager.
 - `hooks/npm-guard.mjs`: client-neutral `PreToolUse` guard that keeps Claude
   Code and Codex agents on pnpm. It is the one hook the config seeds enable. See
   [pnpm Only](#pnpm-only).
-- `claude/hooks/`: Claude Code `PreToolUse` guards copied into `~/.claude/hooks`
-  and left disabled machine-wide. See
-  [Claude Code Guard Hooks](#claude-code-guard-hooks).
-- `.claude/`: this repository's own Claude Code project settings, which turn on
-  `git-guard` and the `.claude/hooks/` check hooks for sessions opened here.
-  The installer does not copy them. See
-  [Claude Code Guard Hooks](#claude-code-guard-hooks).
+- `hooks/git-guard.mjs`: the Git guard shared by both clients. The installer copies
+  it into `~/.claude/hooks` for Claude Code projects to opt in. See
+  [Project Hooks](#project-hooks).
+- `.claude/settings.json` and `.codex/hooks.json`: this repository's opt-in to
+  the Git guard and the shared check scripts under `hooks/project/`. See
+  [Project Hooks](#project-hooks).
 - `codex/rules/pnpm-only.rules`: Codex execpolicy rules that forbid npm package
   commands and npx for Codex agents.
 - `claude/config/settings.json`: seed for `~/.claude/settings.json`, installed
@@ -570,7 +569,7 @@ Both installers:
   monitoring ends; back up a differing file as `CLAUDE.md.backup-<timestamp>`;
 - copy every skill in `skills/` into both `~/.codex/skills` and
   `~/.claude/skills`;
-- copy the Claude Code git guard and the npm guard into `~/.claude/hooks`;
+- copy the shared Git and npm guards into `~/.claude/hooks`;
   only the settings seed enables a hook, and only the npm guard;
 - run bws-agent's installer, which installs the pinned `bws` CLI, creates the
   private `~/.config/bws` directory, installs `bws-secret-run` and its helper
@@ -1421,17 +1420,17 @@ guard is the one hook the seed enables machine-wide: it reads only the proposed
 command and refuses npm and npx package commands, so the pnpm policy holds in
 every repository.
 
-### Claude Code Guard Hooks
+### Project Hooks
 
-`claude/hooks/` holds one deterministic `PreToolUse` guard for the `Bash` tool:
+`hooks/git-guard.mjs` is a deterministic `PreToolUse` guard for the `Bash` tool.
 
-- `git-guard.mjs` blocks hook bypasses (`--no-verify`, `-n`), commits on `main`,
-  and pushes that would land on `origin/main`, including the implicit `git push`
-  from a `main` checkout. It also blocks commands that discard uncommitted work
-  (`reset --hard`, path `checkout`, working-tree `restore`, and `clean -f`
-  without `-n`) and force-pushes other than `--force-with-lease`. It strips
-  quotes from each token, so `bash -c`, `sh -c`, and `eval` wrappers, which the
-  seeded deny rules miss, are caught too.
+It blocks hook bypasses (`--no-verify`, `-n`), commits on `main`, and pushes
+that would land on `origin/main`, including the implicit `git push` from a
+`main` checkout. It also blocks commands that discard uncommitted work
+(`reset --hard`, path `checkout`, working-tree `restore`, and `clean -f`
+without `-n`) and force-pushes other than `--force-with-lease`. It strips
+quotes from each token so it can inspect commands wrapped in `bash -c`,
+`sh -c`, and `eval`.
 
 The bws guard, `bws-guard.mjs`, moved to the bws-agent project, whose installer
 copies it to the same directory and whose README documents enabling it.
@@ -1466,26 +1465,25 @@ as `echo 'git reset --hard'` or a heredoc. Over-blocking is the accepted
 failure direction. `claude/hooks/README.md` documents the details, and
 `./scripts/check.sh` runs its tests when Node.js is available.
 
-This repository opts in through its own checked-in `.claude/settings.json`.
-That file runs the repository's copy of `git-guard.mjs` and two check hooks for
-Claude Code sessions opened in this repository only:
+This repository opts in through `.claude/settings.json` for Claude Code and
+`.codex/hooks.json` for Codex. Both configurations run the repository's copy
+of `git-guard.mjs` and the same check scripts for sessions opened here:
 
 - A `SessionStart` hook records whether `./scripts/check.sh` passes before
-  Claude changes anything.
-- A `Stop` hook runs `./scripts/check.sh` when Claude tries to finish. If the
-  check passed at session start and now fails, it exits `2`, which sends Claude
-  back with the failure. It stays quiet when the check already failed at
-  session start, so Claude is never pushed to revert work it did not make. After
-  three failed attempts in one stop sequence it exits `1`, a non-blocking notice
-  to you, so a check Claude cannot satisfy does not loop forever.
+  the agent changes anything.
+- A `Stop` hook runs `./scripts/check.sh` when the agent tries to finish and
+  the recorded baseline passed. A failure sends the agent back with the check
+  output. On the third consecutive failure in the same stop sequence, the
+  hook reports the failure and lets the turn end.
 
-The check adds about 3 seconds when a session starts and each time Claude
-finishes a turn. The hooks keep their per-session state in `$TMPDIR`. The baseline is kept
-when a session ends, so a resumed session still compares against its real
-starting state; state files untouched for a week are pruned when a session
-starts. In
-interactive sessions Claude Code asks you to trust the repository before
-project hooks run.
+The check adds about 3 seconds when a session starts and each time the agent
+finishes a turn with a passing baseline. The hooks keep their per-session
+state in `$TMPDIR`, or `/tmp` when it is unset. Resumed sessions keep their
+original baseline. A session start prunes state files untouched for a week.
+Claude Code asks you to trust the repository. In Codex, trust the project and
+review its hooks with `/hooks`. Codex requires review again when a hook
+definition changes. The configuration is checked into this repository and
+takes effect without running the installer.
 
 ### Cursor
 

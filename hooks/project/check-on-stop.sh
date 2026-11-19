@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
-# Stop hook: run scripts/check.sh before Claude finishes. Exit 2 sends Claude
-# back with the failure. It stays quiet when the check already failed at session
-# start, and after three failed attempts in one stop sequence it exits 1, a
-# non-blocking notice to the user, so a check Claude cannot satisfy does not
-# loop forever.
+# Stop hook: run scripts/check.sh before the agent finishes. Exit 2 sends the
+# agent back with the failure. This runs only after a passing baseline. After
+# three failed attempts in one stop sequence it warns the user and lets the
+# turn end.
 set -u
-dir=${CLAUDE_PROJECT_DIR:-$PWD}
+dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd) || exit 1
 state=${TMPDIR:-/tmp}
-read -r session active < <(node "$dir/.claude/hooks/session-id.mjs")
+read -r session active < <(node "$dir/hooks/project/session-id.mjs")
 baseline="$state/claude-check-baseline-$session"
 [ -e "$baseline" ] && touch "$baseline"
-[ "$(cat "$baseline" 2>/dev/null)" = fail ] && exit 0
+[ "$(cat "$baseline" 2>/dev/null)" = pass ] || exit 0
 counter="$state/claude-check-on-stop-$session"
 [ "$active" = true ] || rm -f "$counter"
 attempt=$(($(cat "$counter" 2>/dev/null || echo 0) + 1))
@@ -21,8 +20,8 @@ if output=$("$dir/scripts/check.sh" 2>&1); then
 fi
 if [ "$attempt" -ge 3 ]; then
   rm -f "$counter"
-  echo "check-on-stop: scripts/check.sh still fails after 3 attempts; stopping so you can decide." >&2
-  exit 1
+  printf '%s\n' '{"systemMessage":"scripts/check.sh still fails after 3 attempts. The turn can end."}'
+  exit 0
 fi
 printf 'scripts/check.sh failed (attempt %s of 3). Fix the cause before finishing:\n%s\n' \
   "$attempt" "$(printf '%s\n' "$output" | grep -m5 -iE 'fail|error')" >&2

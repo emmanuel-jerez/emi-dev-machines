@@ -34,9 +34,11 @@ machine brings it up to date without overwriting your own changes.
   published packages. These rules are a backstop, not a sandbox: an
   interpreter or wrapped command can still get past them, so real secrets
   belong in Bitwarden. Agents and `git pull` rebase instead of merging, and a
-  rebased branch is pushed with a lease. An optional Claude Code hook,
-  git-guard, blocks commits and pushes to `main`, destructive git commands, and
-  force-pushes without a lease; this repository turns it on.
+  rebased branch is pushed with a lease. This repository configures a Git guard
+  and a verification hook for Claude Code and Codex. The guard blocks commits
+  and pushes to `main`, destructive Git commands, and force-pushes without a
+  lease. The verification hook reports newly failing repository checks before
+  the agent finishes.
 - **Secrets and GitHub access without stored credentials**: secrets live in
   Bitwarden Secrets Manager. Two companion projects handle them:
   - **bws-agent** installs the `bws` CLI and runs commands with secrets
@@ -163,7 +165,9 @@ claude
 codex
 ```
 
-In Codex, run `/hooks` once and trust the npm guard.
+In Codex, use `/hooks` to review and trust the npm guard. For sessions in this
+repository, trust the project and use `/hooks` for the Git guard and
+verification hooks too.
 
 ### 8. Add project secrets (optional)
 

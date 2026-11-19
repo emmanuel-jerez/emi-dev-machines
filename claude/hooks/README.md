@@ -1,8 +1,8 @@
 # Claude Code guard hooks
 
-Deterministic `PreToolUse` guards for the `Bash` tool. The installer copies them
-to `~/.claude/hooks/` but does **not** enable them, because a hook in
-`~/.claude/settings.json` runs for every repository on the machine.
+The installer copies both `PreToolUse` guards for the `Bash` tool to
+`~/.claude/hooks/`. The settings seed enables the npm guard, and each project
+can opt in to the Git guard.
 
 Each guard reads the hook payload on stdin, exits `0` to allow the call, and
 exits `2` to block it and feed its stderr message back to Claude.
@@ -21,9 +21,7 @@ exits `2` to block it and feed its stderr message back to Claude.
 transcript, moved to the bws-agent project. That project's installer copies it
 to `~/.claude/hooks/` as well, and its README documents enabling it.
 
-The client-neutral `npm-guard.mjs` from the repository's `hooks/` directory is
-copied here too. Unlike the git guard, the settings seed enables it; see the
-README's pnpm section.
+The `npm-guard.mjs` script keeps agent package commands on pnpm.
 
 Both are backstops, not security boundaries, and each may over-block.
 `git-guard.mjs` matches tokens, so exotic quoting can evade it, and because it
@@ -35,8 +33,7 @@ Over-blocking is the accepted failure direction.
 
 ## Enabling
 
-Add the guard to a project's `.claude/settings.json` (recommended, scoped) or
-to `~/.claude/settings.json` (machine-wide):
+Add the guard to a project's `.claude/settings.json`:
 
 ```json
 {
@@ -59,15 +56,15 @@ to `~/.claude/settings.json` (machine-wide):
 A project that keeps its own copies under `.claude/hooks/` should point at
 `$CLAUDE_PROJECT_DIR` instead, so the guards travel with the repository.
 
-This repository points at its own `claude/hooks/git-guard.mjs` the same way:
+This repository points at its own `hooks/git-guard.mjs` the same way:
 its checked-in `.claude/settings.json` runs it through `$CLAUDE_PROJECT_DIR`,
-plus the `.claude/hooks/` check hooks that run `./scripts/check.sh` when a
+plus the `hooks/project/` check hooks that run `./scripts/check.sh` when a
 session starts and before Claude finishes. `docs/reference.md` describes them.
 
 ## Tests
 
 ```sh
-node --test claude/hooks/*.test.mjs hooks/*.test.mjs .claude/hooks/*.test.mjs
+node --test hooks/*.test.mjs hooks/project/*.test.mjs
 ```
 
 The tests spawn each hook as a subprocess and need only Node.js, `git`, and
