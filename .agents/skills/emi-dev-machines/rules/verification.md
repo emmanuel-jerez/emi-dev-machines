@@ -47,3 +47,5 @@
   for the life of the session id: never overwrite it and never delete it at
   `SessionEnd`, and prune stale state by age instead. Replacing it would record
   the session's own breakage as the baseline and silently disable the gate.
+  Refresh the age of any recorded baseline at `Stop`, including a failing
+  baseline that skips the check, so an active session keeps its original result.

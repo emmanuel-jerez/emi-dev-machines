@@ -125,7 +125,7 @@ describe("check-on-stop", () => {
   });
 
   test("refreshes the baseline's age at each stop so a long session keeps it", () => {
-    setCheck(true);
+    setCheck(false);
     start();
     const baseline = path.join(state, "claude-check-baseline-s1");
     const sixDaysAgo = Date.now() / 1000 - 6 * 24 * 60 * 60;

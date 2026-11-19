@@ -8,8 +8,8 @@ dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd) || exit 1
 state=${TMPDIR:-/tmp}
 read -r session active < <(node "$dir/hooks/project/session-id.mjs")
 baseline="$state/claude-check-baseline-$session"
+[ -e "$baseline" ] && touch "$baseline"
 [ "$(cat "$baseline" 2>/dev/null)" = pass ] || exit 0
-touch "$baseline"
 counter="$state/claude-check-on-stop-$session"
 [ "$active" = true ] || rm -f "$counter"
 attempt=$(($(cat "$counter" 2>/dev/null || echo 0) + 1))
