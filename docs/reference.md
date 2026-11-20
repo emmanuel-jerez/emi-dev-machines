@@ -225,8 +225,10 @@ apart from four kinds of edit:
   `code-review`'s GitLab `!67` issue-reference example.
 - Steps that ask the user something, wait on their input, make them do
   something, or interrupt them are removed, so every imported skill runs
-  without stopping for the user. Where such a step made a decision, the agent
-  now makes it: `code-review` defaults its fixed point to the merge-base with
+  without stopping for the user once its work has started. Starting a coding
+  task the user did not directly ask for still waits for their go-ahead, as
+  the exception after the next list describes. Where such a step made a
+  decision, the agent now makes it: `code-review` defaults its fixed point to the merge-base with
   the default branch, `tdd` writes its seams down instead of confirming them,
   design-it-twice chooses its own design, `improve-codebase-architecture` works
   through its top recommendation, `prototype` judges its own walkthroughs and
@@ -248,6 +250,11 @@ imported skill wins, and the bootstrap guidance defers to it:
   tests, and defers to `tdd` wherever both describe how to write a test.
 - `docs-maintenance` steps aside for the artifacts `research`,
   `improve-codebase-architecture`, and `prototype` define.
+
+The one exception is the shared instructions' "Approval before coding" rule.
+It applies before any imported skill starts a coding task. For example, when
+you report a bug without asking for a fix, `diagnosing-bugs` waits for your
+go-ahead before it writes its first failing test.
 
 The bootstrap's own `find-docs` skill stays the inline documentation lookup.
 It reads the vendor's first-party sources directly: the official docs site
@@ -1119,7 +1126,20 @@ non-empty `~/.codex/AGENTS.override.md` over `AGENTS.md`, so the installer
 warns while that file exists. The link is always written under `~/.codex`, so
 with a custom `CODEX_HOME` Codex does not read the shared file.
 
-The shared instructions tell every agent to run independent work, such as tool
+The shared instructions keep every agent from starting a coding task the user
+did not directly ask for. A direct request to make a change, such as "fix X",
+is the approval, and so is "proceed with this" after a change was discussed;
+the agent does not ask again. Otherwise, for example after a question, a
+problem report, a review, an investigation, or a task the agent worked out
+itself from a branch name or dirty files, the agent says what it would change, where, and how it would verify
+it, then waits for the user's go-ahead. Until then it does only read-only work:
+no edits, branches, worktrees, dependency installs, prototypes, or new tests.
+This holds whether the task would run through `git-proceed` or through a
+discovery, diagnosis, testing, or prototype workflow. An approval covers the
+task to its end, including the fixes its review loop makes, and a subagent
+works under the approval given to the session that launched it.
+
+The shared instructions also tell every agent to run independent work, such as tool
 calls, searches, builds, tests, and subagents, in parallel by default, and to
 stay sequential only when one step needs another's result, when two tasks
 would edit the same files or state, or when splitting the work would lower its

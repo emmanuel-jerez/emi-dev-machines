@@ -24,6 +24,10 @@
   owner ruled out, such as a new package repository after they chose distro
   packages, and do not rank one listed option above the others. The owner's
   answer is the requirement, even where another option looks more practical.
+  Before finishing a rule that decides what counts as a user's request or
+  approval, test it against the owner's own words in the conversation that
+  produced it, such as "git proceed with this". A rule that would block the
+  owner's own phrasing is wrong as written.
 - When a skill, workflow, or seed depends on a rule defined elsewhere, name
   that rule by its exact heading and add only what is specific to the
   dependent file. Do not restate the rule, including its commands, flags, or
@@ -49,7 +53,16 @@
   an agent satisfies whichever list it reads first. The same holds across
   files: when a seed rule routes work to a skill, or excludes work from it,
   check each boundary case against every section of that skill, such as a
-  bounded push to a branch that already has an open pull request.
+  bounded push to a branch that already has an open pull request. When a seed
+  rule limits what an agent may do, also check it against the seed's rules
+  that require an action, such as the start-of-task update in "Before starting
+  work", and allow that action by heading where the two meet; otherwise the
+  agent cannot follow both. When a seed rule must hold inside an imported
+  skill, record it as an exception at each place the "imported skill wins"
+  rule is stated: `AGENTS.md`, the local skill's Conflict Policy, and
+  `docs/reference.md`'s Imported Engineering Skills. Do not edit the imported
+  skill to make room for the rule, because those skills stay as upstream wrote
+  them, and an unrecorded exception loses to the skill's own trigger.
 - Record what a platform deliberately does not do, and why, when the other
   platform automates it, including a guarantee added to only one platform,
   such as keeping a tool on `PATH` for login shells. The macOS Software Update

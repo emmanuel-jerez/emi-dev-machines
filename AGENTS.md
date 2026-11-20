@@ -43,7 +43,9 @@ which adds only Claude-specific workflow notes.
 - The imported engineering skills listed in `docs/reference.md` stay as upstream wrote
   them, even where they use client-specific wording, apart from the edits the
   reference names. Where one covers the same task as a bootstrap skill or rule,
-  the imported skill wins; do not edit it to match.
+  the imported skill wins; do not edit it to match. The one exception is the
+  shared seed's "Approval before coding" rule, which gates every imported
+  skill before it starts a coding task.
 - Do not enable agent hooks in user-global configuration. Ship them disabled and
   document the per-project opt-in. The one exception is `hooks/npm-guard.mjs`,
   which the Claude Code settings seed and the Codex hooks seed enable because it

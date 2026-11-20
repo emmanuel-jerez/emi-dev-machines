@@ -27,7 +27,8 @@ machine brings it up to date without overwriting your own changes.
   one set of global instructions, installed for both Claude Code and Codex, so
   both agents follow the same workflows (git, pull requests, docs, testing,
   code review). Pull request work runs through the `git-proceed` workflow by
-  default unless you say otherwise.
+  default unless you say otherwise. Agents wait for your go-ahead before
+  starting a coding task you did not directly ask for.
 - **Guardrails**: agents use pnpm instead of npm, Claude Code is denied common
   reads of secret files and `~/.ssh`, along with git commands that discard
   uncommitted work or force-push, and pnpm waits before installing newly

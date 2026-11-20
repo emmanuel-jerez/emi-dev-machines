@@ -13,7 +13,8 @@ setup through PR creation, review, and a merge-ready handoff. A human merges.
 When the user explicitly says `git-proceed` — as `$git-proceed`, `/git-proceed`,
 or plain prose — treat that as a request to run this workflow, even if this skill
 was not listed in the session's available skills. Start by inspecting repository
-state and preparing an isolated task worktree before making implementation edits.
+state. Once the shared instructions' "Approval before coding" rule is met,
+prepare an isolated task worktree before making implementation edits.
 
 Also run this workflow, without being asked by name, for all PR work, as the
 shared instructions' "Default for PR work" rule describes. For Git work that
@@ -22,11 +23,16 @@ rules but stop there. Do not infer permission to create a PR, launch review, or 
 other external actions the user did not request. Agents never merge; step 15
 covers the handoff.
 
+Before step 3 creates a branch or worktree, apply the shared instructions'
+"Approval before coding" rule. Steps 1 and 2 are read-only and need no
+approval.
+
 If `git-proceed` is on `PATH` in `~/.local/bin`, it is only a discovery shim for
 this skill. Do not treat it as an autonomous implementation command.
 
 If the user gives no task beyond `git-proceed`, infer the task from the current
-branch name, dirty files, and recent conversation when possible. If the task
+branch name, dirty files, and recent conversation when possible, then apply
+the shared instructions' "Approval before coding" rule to it. If the task
 cannot be inferred safely, ask one concise clarification question after the
 repository-state inspection. Do not continue implementation in the primary clone
 just because the request was terse.

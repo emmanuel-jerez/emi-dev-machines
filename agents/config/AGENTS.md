@@ -5,6 +5,35 @@ These instructions apply to every coding agent on this machine. They live in `~/
 Keep this file as the entry point. When a topic grows past a few bullets, move
 it to its own file in `~/.agents/` and link it from here.
 
+# Approval before coding
+
+- **When:** Before you start a coding task the user did not directly ask for.
+  A coding task is any work that creates or changes code, tests,
+  configuration, or documentation in a project, whether it runs through
+  `git-proceed` or through a discovery, diagnosis, testing, or prototype
+  workflow.
+- **Direct requests are exempt:** A direct request to make the change, such as
+  "fix X" or "add Y", is the approval. So is an instruction to go ahead with
+  a change already discussed, such as "proceed with this" or "git proceed
+  with this". Do not ask again.
+- **Otherwise, ask first:** When the user asked a question, reported a problem,
+  or asked for a review, a plan, or an investigation, or when you find work
+  beyond what was asked, do not start the change. Say what you would change,
+  where, and how you would verify it, then stop and wait for the user's
+  go-ahead. A task you work out yourself, such as from a branch name or dirty
+  files with no instruction to go ahead, is not a direct request.
+- **Before approval:** Do only read-only work: read code, fetch, look up docs,
+  and run existing checks. The start-of-task update in "Before starting work"
+  is allowed. Do not edit or create files, make a branch or worktree, install
+  dependencies, or write a prototype or tests.
+- **Imported skills too:** This rule applies before any skill starts a coding
+  task, including one whose own steps begin by writing tests or code.
+- **Scope:** An approval covers that task to its end, including the fixes its
+  review loop makes. Work that widens the task needs a new approval.
+- **Subagents:** A subagent cannot ask the user. It works under the approval
+  given to the session that launched it, and reports work outside that
+  approval instead of starting it.
+
 # Parallel work
 
 - **Default to parallel:** Run independent work at the same time: tool calls,
