@@ -13,7 +13,8 @@ setup through PR creation, review, and a merge-ready handoff. A human merges.
 When the user explicitly says `git-proceed` — as `$git-proceed`, `/git-proceed`,
 or plain prose — treat that as a request to run this workflow, even if this skill
 was not listed in the session's available skills. Start by inspecting repository
-state and preparing an isolated task worktree before making implementation edits.
+state. Once the shared instructions' "Approval before coding" rule is met,
+prepare an isolated task worktree before making implementation edits.
 
 Also run this workflow, without being asked by name, for all PR work, as the
 shared instructions' "Default for PR work" rule describes. For Git work that
