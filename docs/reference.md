@@ -1119,7 +1119,19 @@ non-empty `~/.codex/AGENTS.override.md` over `AGENTS.md`, so the installer
 warns while that file exists. The link is always written under `~/.codex`, so
 with a custom `CODEX_HOME` Codex does not read the shared file.
 
-The shared instructions tell every agent to run independent work, such as tool
+The shared instructions keep every agent from starting a coding task the user
+did not directly ask for. A direct request to make a change, such as "fix X",
+is the approval, and the agent does not ask again. Otherwise, for example after
+a question, a problem report, a review, an investigation, or a task the agent
+inferred, the agent says what it would change, where, and how it would verify
+it, then waits for the user's go-ahead. Until then it does only read-only work:
+no edits, branches, worktrees, dependency installs, prototypes, or new tests.
+This holds whether the task would run through `git-proceed` or through a
+discovery, diagnosis, testing, or prototype workflow. An approval covers the
+task to its end, including the fixes its review loop makes, and a subagent
+works under the approval given to the session that launched it.
+
+The shared instructions also tell every agent to run independent work, such as tool
 calls, searches, builds, tests, and subagents, in parallel by default, and to
 stay sequential only when one step needs another's result, when two tasks
 would edit the same files or state, or when splitting the work would lower its

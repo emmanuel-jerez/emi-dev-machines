@@ -22,6 +22,10 @@ rules but stop there. Do not infer permission to create a PR, launch review, or 
 other external actions the user did not request. Agents never merge; step 15
 covers the handoff.
 
+Before step 3 creates a branch or worktree, apply the shared instructions'
+"Approval before coding" rule. Steps 1 and 2 are read-only and need no
+approval.
+
 If `git-proceed` is on `PATH` in `~/.local/bin`, it is only a discovery shim for
 this skill. Do not treat it as an autonomous implementation command.
 
