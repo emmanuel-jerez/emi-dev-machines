@@ -21,8 +21,11 @@ it to its own file in `~/.agents/` and link it from here.
   go-ahead. A task you infer, such as from a branch name or the conversation,
   is not a direct request.
 - **Before approval:** Do only read-only work: read code, fetch, look up docs,
-  and run existing checks. Do not edit or create files, make a branch or
-  worktree, install dependencies, or write a prototype or tests.
+  and run existing checks. The start-of-task update in "Before starting work"
+  is allowed. Do not edit or create files, make a branch or worktree, install
+  dependencies, or write a prototype or tests.
+- **Imported skills too:** This rule applies before any skill starts a coding
+  task, including one whose own steps begin by writing tests or code.
 - **Scope:** An approval covers that task to its end, including the fixes its
   review loop makes. Work that widens the task needs a new approval.
 - **Subagents:** A subagent cannot ask the user. It works under the approval

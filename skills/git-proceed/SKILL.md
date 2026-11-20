@@ -30,7 +30,8 @@ If `git-proceed` is on `PATH` in `~/.local/bin`, it is only a discovery shim for
 this skill. Do not treat it as an autonomous implementation command.
 
 If the user gives no task beyond `git-proceed`, infer the task from the current
-branch name, dirty files, and recent conversation when possible. If the task
+branch name, dirty files, and recent conversation when possible, then apply
+the shared instructions' "Approval before coding" rule to it. If the task
 cannot be inferred safely, ask one concise clarification question after the
 repository-state inspection. Do not continue implementation in the primary clone
 just because the request was terse.
