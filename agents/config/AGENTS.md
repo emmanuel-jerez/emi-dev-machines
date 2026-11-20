@@ -13,13 +13,15 @@ it to its own file in `~/.agents/` and link it from here.
   `git-proceed` or through a discovery, diagnosis, testing, or prototype
   workflow.
 - **Direct requests are exempt:** A direct request to make the change, such as
-  "fix X" or "add Y", is the approval. Do not ask again.
+  "fix X" or "add Y", is the approval. So is an instruction to go ahead with
+  a change already discussed, such as "proceed with this" or "git proceed
+  with this". Do not ask again.
 - **Otherwise, ask first:** When the user asked a question, reported a problem,
   or asked for a review, a plan, or an investigation, or when you find work
   beyond what was asked, do not start the change. Say what you would change,
   where, and how you would verify it, then stop and wait for the user's
-  go-ahead. A task you infer, such as from a branch name or the conversation,
-  is not a direct request.
+  go-ahead. A task you work out yourself, such as from a branch name or dirty
+  files with no instruction to go ahead, is not a direct request.
 - **Before approval:** Do only read-only work: read code, fetch, look up docs,
   and run existing checks. The start-of-task update in "Before starting work"
   is allowed. Do not edit or create files, make a branch or worktree, install

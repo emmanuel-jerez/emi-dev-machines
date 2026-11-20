@@ -254,9 +254,7 @@ imported skill wins, and the bootstrap guidance defers to it:
 The one exception is the shared instructions' "Approval before coding" rule.
 It applies before any imported skill starts a coding task. For example, when
 you report a bug without asking for a fix, `diagnosing-bugs` waits for your
-go-ahead before it writes its first failing test. When
-`improve-codebase-architecture` reaches its top recommendation, it waits
-before changing code.
+go-ahead before it writes its first failing test.
 
 The bootstrap's own `find-docs` skill stays the inline documentation lookup.
 It reads the vendor's first-party sources directly: the official docs site
@@ -1130,9 +1128,10 @@ with a custom `CODEX_HOME` Codex does not read the shared file.
 
 The shared instructions keep every agent from starting a coding task the user
 did not directly ask for. A direct request to make a change, such as "fix X",
-is the approval, and the agent does not ask again. Otherwise, for example after
-a question, a problem report, a review, an investigation, or a task the agent
-inferred, the agent says what it would change, where, and how it would verify
+is the approval, and so is "proceed with this" after a change was discussed;
+the agent does not ask again. Otherwise, for example after a question, a
+problem report, a review, an investigation, or a task the agent worked out
+itself from a branch name or dirty files, the agent says what it would change, where, and how it would verify
 it, then waits for the user's go-ahead. Until then it does only read-only work:
 no edits, branches, worktrees, dependency installs, prototypes, or new tests.
 This holds whether the task would run through `git-proceed` or through a

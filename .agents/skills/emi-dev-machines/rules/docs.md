@@ -24,6 +24,10 @@
   owner ruled out, such as a new package repository after they chose distro
   packages, and do not rank one listed option above the others. The owner's
   answer is the requirement, even where another option looks more practical.
+  Before finishing a rule that decides what counts as a user's request or
+  approval, test it against the owner's own words in the conversation that
+  produced it, such as "git proceed with this". A rule that would block the
+  owner's own phrasing is wrong as written.
 - When a skill, workflow, or seed depends on a rule defined elsewhere, name
   that rule by its exact heading and add only what is specific to the
   dependent file. Do not restate the rule, including its commands, flags, or
