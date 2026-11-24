@@ -773,7 +773,8 @@ FIXTURE
 
   # A failure after the old toolchain moved aside puts it back.
   fail_final_move=true
-  # Guards B0002: a failed Go swap restores the old toolchain.
+  # Covers part of B0002: a failed final move restores the old toolchain; the
+# signal trap and the staging directory's mode are not tested.
   if (install_go) 2>/dev/null; then fail 'reported success when the new Go could not be moved in'; fi
   fail_final_move=false
   assert_go_version go1.28.1
@@ -2088,7 +2089,8 @@ if [[ -x /usr/local/go/bin/go ]]; then
   [[ "$go_path_order" == "$shadow_home/.local/bin /usr/local/go/bin /usr/bin " ]] ||
     fail "unexpected Go PATH order after the managed shell block: $go_path_order"
   printf '/usr/local/go/bin wins over /usr/bin after the managed shell block\n'
-  # macOS keeps Homebrew's go ahead of a go.dev .pkg in /usr/local/go.
+  # macOS keeps Homebrew's go ahead of a go.dev .pkg in /usr/local/go (B0003;
+  # skipped where /usr/local/go is absent, so not its Guard).
   go_path_order_macos="$(HOME="$shadow_home" NVM_DIR="$temp_root/shadow-nvm" \
     PATH="/usr/bin:/bin:/usr/local/go/bin" bash -c "
       OSTYPE=darwin23
@@ -2134,8 +2136,8 @@ resolved_node="$(HOME="$brew_node_home" NVM_DIR="$brew_node_nvm" \
     . '$repo_root/shell/bashrc.custom'
     command -v node
   ")"
+# Guards B0001: nvm's Node must win over Homebrew's.
 [[ "$resolved_node" == "$brew_node_nvm_bin/node" ]] ||
-  # Guards B0001: nvm's Node must win over Homebrew's.
   fail "Homebrew node shadowed nvm node; resolved to: $resolved_node"
 printf 'nvm node wins over Homebrew node after the managed shell block\n'
 
@@ -2208,8 +2210,8 @@ resolved_both="$(env -u FNM_MULTISHELL_PATH HOME="$fnm_shell_home" NVM_DIR="$bot
     . '$repo_root/shell/bashrc.custom'
     command -v node
   ")"
+# Guards B0008: fnm must not displace nvm's Node.
 [[ "$resolved_both" == "$both_nvm/bin/node" ]] ||
-  # Guards B0008: fnm must not displace nvm's Node.
   fail "fnm's Node shadowed nvm's when both were loaded; resolved: $resolved_both"
 printf 'nvm node keeps priority when the shell loads both nvm and fnm\n'
 
@@ -2240,8 +2242,8 @@ printf '#!/bin/sh\necho default-node\n' > "$profile_default_bin/node"
 chmod +x "$profile_default_bin/node"
 resolved_login_node="$(env -u FNM_DIR -u FNM_MULTISHELL_PATH HOME="$profile_home" \
   PATH="/usr/bin:/bin" sh -c ". '$repo_root/shell/profile.custom'; command -v node")"
+# Guards B0009: login shells reach fnm's default Node.
 [[ "$resolved_login_node" == "$profile_default_bin/node" ]] ||
-  # Guards B0009: login shells reach fnm's default Node.
   fail "profile.custom did not put fnm's default Node on PATH; resolved: $resolved_login_node"
 loaded_path="$(env -u FNM_DIR HOME="$profile_home" FNM_MULTISHELL_PATH="$temp_root/loaded" \
   PATH="/usr/bin:/bin" sh -c ". '$repo_root/shell/profile.custom'; printf '%s' \"\$PATH\"")"

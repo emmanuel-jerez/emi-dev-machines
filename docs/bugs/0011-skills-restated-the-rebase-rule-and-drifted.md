@@ -4,8 +4,8 @@
 - **Fixed in:** PR #6
 - **Area:** `skills/git-proceed/SKILL.md`, `skills/github-pr/SKILL.md`
 - **Rule:** `.agents/skills/emi-dev-machines/rules/docs.md`, the rule for a
-- **Class:** [Restated rule in a dependent file](classes.md#restated-rule-in-a-dependent-file)
   skill, workflow, or seed that depends on a rule defined elsewhere
+- **Class:** [Restated rule in a dependent file](classes.md#restated-rule-in-a-dependent-file)
 
 ## Symptom
 

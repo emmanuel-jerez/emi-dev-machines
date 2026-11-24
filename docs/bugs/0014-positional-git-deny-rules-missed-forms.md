@@ -4,9 +4,9 @@
 - **Fixed in:** PR #9
 - **Area:** `claude/config/settings.json`
 - **Rule:** `.agents/skills/emi-dev-machines/rules/security-env.md`, the rule
-- **Class:** [Command guard matches only one spelling](classes.md#command-guard-matches-only-one-spelling)
   on writing a seeded Bash deny rule for a git command as
   `git *<command>*<flag>`
+- **Class:** [Command guard matches only one spelling](classes.md#command-guard-matches-only-one-spelling)
 - **Guard:** `scripts/check.sh`
 
 ## Symptom

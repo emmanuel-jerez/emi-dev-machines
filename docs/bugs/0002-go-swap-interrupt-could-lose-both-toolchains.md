@@ -4,7 +4,6 @@
 - **Fixed in:** PR #2
 - **Area:** `scripts/install.sh`
 - **Rule:** `.agents/skills/emi-dev-machines/rules/security-env.md` (replace an installed toolchain by unpacking beside it and restoring from every exit path)
-- **Guard:** `tests/test-install.sh`
 
 ## Symptom
 

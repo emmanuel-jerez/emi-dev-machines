@@ -291,7 +291,8 @@ a description only helps once the agent decides the skill applies (D0022,
 B0017).
 
 The same rule covers writing, changing, scaffolding, configuring, migrating,
-debugging, and reviewing code, not only answering questions. Installed type
+debugging, and reviewing code, not only answering questions, because agents
+read a question-only rule as not covering code work. Installed type
 definitions, scaffolder output, and lint errors show what compiles, not what
 the docs recommend (B0018). `find-docs` has a
 "Before writing code" section: read the project's own context and the exact

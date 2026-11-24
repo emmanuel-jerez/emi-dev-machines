@@ -68,8 +68,8 @@
   action goes ahead and Claude never sees the message. A `Stop` hook that runs a
   repository check must block only on failures the session caused, by comparing
   against a result recorded at `SessionStart`, and must stop blocking after a
-  few attempts, because an already-failing or unsatisfiable check can never
-  pass and would send Claude back every turn (B0016). `SessionStart` also fires on resume and compaction with the same session id,
+  few attempts, because a failure the session did not cause is not the agent's
+  to fix, and blocking on it sends Claude back every turn (B0016). `SessionStart` also fires on resume and compaction with the same session id,
   and a session can be resumed after it ends, so keep the first recorded result
   for the life of the session id: never overwrite it and never delete it at
   `SessionEnd`, and prune stale state by age instead, because a replaced

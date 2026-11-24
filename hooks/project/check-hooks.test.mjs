@@ -106,6 +106,8 @@ describe("check-on-stop", () => {
     assert.equal(stop(false).status, 0);
   });
 
+  // Covers part of B0015: a resumed or compacted session keeps its first
+  // baseline. Nothing tests that no SessionEnd hook deletes it.
   test("keeps the first baseline across resume and compaction", () => {
     setCheck(true);
     start();

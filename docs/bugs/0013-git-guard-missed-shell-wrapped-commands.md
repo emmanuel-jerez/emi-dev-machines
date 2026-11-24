@@ -4,9 +4,9 @@
 - **Fixed in:** PR #9
 - **Area:** `hooks/git-guard.mjs`
 - **Rule:** the header comment of `hooks/git-guard.mjs` on quote stripping, and
-- **Class:** [Command guard matches only one spelling](classes.md#command-guard-matches-only-one-spelling)
   `docs/reference.md`'s "Know the boundary" paragraph, which leaves the
   shell-wrapped git commands to `git-guard`
+- **Class:** [Command guard matches only one spelling](classes.md#command-guard-matches-only-one-spelling)
 - **Guard:** `hooks/git-guard.test.mjs`
 
 ## Symptom

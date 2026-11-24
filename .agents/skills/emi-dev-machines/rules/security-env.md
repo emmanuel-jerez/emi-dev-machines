@@ -35,7 +35,8 @@
   keep the checksum pin and record the exception and its reason in
   `docs/reference.md` (D0007).
 - Before documenting a removal command for a package, check whether a system
-  package manager also owns its files, and leave those to it (B0005, B0007).
+  package manager also owns its files, and leave those to it, because the
+  tool's own uninstall would delete files that package manager tracks (B0005).
 - A third-party tool whose only supported install path pipes a script into a
   shell stays a documented manual prerequisite. Homebrew is the reference case:
   verify it is present and stop with instructions rather than installing it.

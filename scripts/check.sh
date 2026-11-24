@@ -106,6 +106,7 @@ for required_path in "${required_paths[@]}" "${shell_files[@]}"; do
   [[ -f "$repo_root/$required_path" ]] || fail "missing $required_path"
 done
 
+# Cursor is not supported (D0001).
 [[ ! -e "$repo_root/cursor" ]] || fail "Cursor assets are no longer supported"
 [[ ! -e "$repo_root/codex/skills" ]] || fail "skills are shared; use skills/ instead of codex/skills"
 
@@ -166,8 +167,9 @@ done
 
 # Installed files travel without this repository's records, so a record ID in
 # one points nowhere (AGENTS.md, "Decision And Bug Records"). The records
-# skill is exempt: its IDs are format examples and test fixtures.
-if git -C "$repo_root" grep -nE '\b[BD][0-9]{4}\b' -- agents/config claude/config skills \
+# skill is exempt: its IDs are format examples and test fixtures. Keep the
+# paths in step with what scripts/lib/common.sh copies onto a machine.
+if git -C "$repo_root" grep -nE '\b[BD][0-9]{4}\b' -- agents/config claude/config claude/hooks skills \
   'hooks/*.mjs' shell bin codex ':!skills/records' ':!hooks/*.test.mjs' ':!hooks/project'; then
   fail "installed files must not cite this repository's record IDs"
 fi
@@ -205,6 +207,7 @@ repo_description_headings="$(awk '
 
 [[ "$(head -n 1 "$repo_root/CLAUDE.md")" == '@AGENTS.md' ]] ||
   fail "CLAUDE.md must start with @AGENTS.md"
+# Claude Code imports the shared instructions rather than keeping a copy (D0009).
 [[ "$(head -n 1 "$repo_root/claude/config/CLAUDE.md")" == '@~/.agents/AGENTS.md' ]] ||
   fail "claude/config/CLAUDE.md must start with @~/.agents/AGENTS.md"
 
@@ -277,7 +280,7 @@ if grep -Eq 'defaults write /Library|softwareupdate' "$repo_root/scripts/install
   fail "the macOS installer must leave Software Update settings to the user"
 fi
 
-# Homebrew publishes no pinned, signed artifact that stays valid (brew updates
+# D0002: Homebrew publishes no pinned, signed artifact that stays valid (brew updates
 # itself on first use), so the macOS installer runs Homebrew's official
 # installer. It must detect an existing Homebrew before installing, and run the
 # installer non-interactively from a file -- the generic curl|shell guard above
@@ -297,7 +300,7 @@ grep -Eq '^UV_INSTALLER_SHA256="[0-9a-f]{64}"$' "$repo_root/scripts/install.sh" 
 grep -Fq 'UV_NO_MODIFY_PATH=1' "$repo_root/scripts/install.sh" ||
   fail "uv's installer must not modify shell rc files"
 
-# Both installers install pnpm's standalone executable from one pinned release
+# D0008: both installers install pnpm's standalone executable from one pinned release
 # archive, verified by a checked-in SHA-256 for each platform, and keep pnpm's
 # setup away from rc files, which the managed shell block owns. Corepack no
 # longer manages pnpm.
@@ -369,7 +372,7 @@ grep -Fq 'approval_policy = "on-request"' "$repo_root/scripts/lib/common.sh" ||
   fail "missing Codex approval default"
 grep -Fq 'sandbox_mode = "workspace-write"' "$repo_root/scripts/lib/common.sh" ||
   fail "missing Codex sandbox default"
-# Ubuntu's Node comes from fnm, a release zip pinned by SHA-256 per
+# D0011: Ubuntu's Node comes from fnm, a release zip pinned by SHA-256 per
 # architecture, not from a system package repository with sudo.
 grep -Eq '^FNM_X64_ZIP_SHA256="[0-9a-f]{64}"$' "$repo_root/scripts/install.sh" &&
   grep -Eq '^FNM_ARM64_ZIP_SHA256="[0-9a-f]{64}"$' "$repo_root/scripts/install.sh" ||
