@@ -125,7 +125,7 @@ rule and the `records` skill describe; `.agents/records.json` sets the layout.
 - Files the installer copies onto a machine, such as the seeds, `skills/`,
   `hooks/*.mjs`, and `shell/`, never cite a record ID, because the records do
   not travel with them. The `records` skill is the exception: its IDs are
-  format examples.
+  format examples (D0027).
 
 ## Verification
 

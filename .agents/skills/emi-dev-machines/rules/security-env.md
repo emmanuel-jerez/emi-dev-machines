@@ -51,7 +51,7 @@
 - Replace an installed toolchain or binary by unpacking beside it and moving it
   into place, and restore the previous copy from every exit path, signals
   included (B0002). A privileged staging directory must be readable by the code that
-  checks it. A pasted prerequisites copy of such an install keeps the same
+  checks it (B0002). A pasted prerequisites copy of such an install keeps the same
   staging, cleanup trap, and verification steps as the installer (B0004).
 - Existing user configuration is user-owned. Back it up before replacing it, or
   preserve it and document the manual migration path.

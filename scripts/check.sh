@@ -169,7 +169,7 @@ for seed in agents/config/AGENTS.md claude/config/CLAUDE.md; do
 done
 
 # Installed files travel without this repository's records, so a record ID in
-# one points nowhere (AGENTS.md, "Decision And Bug Records"). The records
+# one points nowhere (D0027; AGENTS.md, "Decision And Bug Records"). The records
 # skill is exempt: its IDs are format examples and test fixtures. Keep the
 # paths in step with what scripts/lib/common.sh copies onto a machine.
 if git -C "$repo_root" grep -nwE '[BD][0-9]{4}' -- agents/config claude/config claude/hooks skills \
@@ -434,7 +434,7 @@ if command -v node >/dev/null 2>&1; then
     fail "the Codex project hooks must be valid JSON"
   # The repository's own decision and bug records (AGENTS.md, "Decision And
   # Bug Records"). This repository holds the tool's source, so it runs that
-  # copy rather than the installed command.
+  # copy rather than the installed command (D0030).
   (cd "$repo_root" && INIT_CWD="$repo_root" node skills/records/scripts/agent-records.mjs check) ||
     fail "the decision and bug records check failed"
   node --test "$repo_root"/hooks/*.test.mjs "$repo_root"/tests/*.test.mjs \
