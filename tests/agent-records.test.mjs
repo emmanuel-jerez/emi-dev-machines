@@ -99,9 +99,12 @@ test('index keeps the README text around its Index, and init leaves existing fil
   const root = repo();
   const readme = path.join(root, 'docs/decisions/README.md');
   writeFileSync(readme, `${readFileSync(readme, 'utf8')}\n## How we decide\n\nBy talking.\n`);
+  const bugs = path.join(root, 'docs/bugs/README.md');
+  writeFileSync(bugs, `${readFileSync(bugs, 'utf8')}\n# Appendix\n\nProject text.\n`);
   addRecords(root);
   const text = readFileSync(readme, 'utf8');
   assert.match(text, /\| Use shell \| Active \|[\s\S]*## How we decide\n\nBy talking\.\n$/);
+  assert.match(readFileSync(bugs, 'utf8'), /\| Guarded bug \|[\s\S]*# Appendix\n\nProject text\.\n$/);
   assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
 
   const other = mkdtempSync(path.join(tmpdir(), 'agent-records-'));

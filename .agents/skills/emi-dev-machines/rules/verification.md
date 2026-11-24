@@ -48,8 +48,9 @@
   Test an unusual accepted value, such as a glob or an untracked file, from
   validation through to use.
 - A tool that generates part of a file rewrites only its own section, bounded
-  by headings or markers, and keeps the text before and after it, because the
-  rest is the project's. A setup command leaves files that already existed
+  by markers or by its heading and the next heading of the same or a higher
+  level, and keeps the text before and after it, because the rest is the
+  project's. A setup command leaves files that already existed
   untouched. Test both with project text after the generated section.
 - A tool that compares a typed path with one a program reports, such as the
   repository root from `git rev-parse --show-toplevel`, resolves symlinks in

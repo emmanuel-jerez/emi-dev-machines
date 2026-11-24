@@ -353,7 +353,8 @@ function indexSection(text) {
   const heading = /^## Index[ \t]*\r?$/m.exec(text);
   if (!heading) return null;
   const rest = text.slice(heading.index + heading[0].length);
-  const next = /^## /m.exec(rest);
+  // The section runs to the next heading of its level or higher; deeper headings are its own.
+  const next = /^#{1,2} /m.exec(rest);
   return { start: heading.index, end: next ? heading.index + heading[0].length + next.index : text.length };
 }
 
