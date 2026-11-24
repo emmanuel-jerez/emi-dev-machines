@@ -169,12 +169,14 @@ Documentation that still describes behavior from before the pull request is
 stale and waits for the staleness cleanup. Everything else is a note, recorded
 in the description and never acted on. The loop never stops to ask the
 maintainer anything. Decisions a finding needs are made with the repository's
-conflict policy and kept in a decision log the reviewers also see. Each issue
+conflict policy and kept in a decision log the reviewers also see; a decision
+the `records` skill counts also gets a decision record where the repository
+keeps records. Each issue
 fix and redesign also records its lesson in the repository's agent guidance:
 the rule and, unless it is self-evident, why the accepted fix won over the
 alternatives. A non-obvious bug also gets its guardrail, and its incident goes
-in a bug record where the repository keeps records. The lesson moves or goes with its fix when the pull request is
-narrowed or the design is replaced, and later reviews read that guidance as
+in a bug record where the repository keeps records. The lesson moves or goes
+with its fix when the pull request is narrowed or the design is replaced, and later reviews read that guidance as
 standards. An issue that keeps coming back is handled automatically:
 
 - A finding whose fix would undo an earlier fix is an unclear requirement: the

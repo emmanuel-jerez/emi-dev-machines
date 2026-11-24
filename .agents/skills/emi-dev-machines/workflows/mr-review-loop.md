@@ -67,8 +67,9 @@ repository:
   standards sources, so later reviews check the rule as well as the fix.
 - A lesson belongs to its fix: it moves with the fix when a narrowing breaks
   the fix out, and it goes when a redesign replaces the fix.
-- A fix for a bug whose cause was not obvious also takes the guardrail the
-  shared `Decision and bug records` instructions require, in the same commit.
+- A fix for a bug whose cause was not obvious also takes the guardrail and bug
+  record the shared `Decision and bug records` instructions require, in the
+  same commit.
 - Notes, flip-flops, stale documentation, and logged decisions record no
   lesson. A logged decision the `records` skill counts also gets a decision
   record, as the shared `Decision and bug records` instructions require;

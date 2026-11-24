@@ -41,6 +41,8 @@ belongs to both, put it in the shared file rather than editing two copies.
 
 ## Rule Loading
 
+Each rules file starts with an `Applies to` line naming the files it covers,
+which `agent-records` uses to route a lookup; a new rules file needs one too.
 Read when relevant:
 
 - `rules/git.md` for branches, worktrees, commits, pushes, or GitHub pull

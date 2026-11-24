@@ -37,8 +37,8 @@ Run the `code-review` skill with these inputs:
   user's.
 - **Standards sources**: AGENTS.md, CLAUDE.md,
   .agents/skills/emi-dev-machines/SKILL.md, the files under
-  .agents/skills/emi-dev-machines/rules/, and the records those rules cite in
-  docs/decisions/ and docs/bugs/, in addition to anything else the skill
+  .agents/skills/emi-dev-machines/rules/, and the records AGENTS.md and those
+  rules cite in docs/decisions/ and docs/bugs/, in addition to anything else the skill
   finds.
 
 ## Output

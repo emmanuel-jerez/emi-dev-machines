@@ -170,7 +170,7 @@ done
 
 # Installed files travel without this repository's records, so a record ID in
 # one points nowhere (D0027; AGENTS.md, "Decision And Bug Records"). The records
-# skill is exempt: its IDs are format examples and test fixtures. Keep the
+# skill is exempt: its IDs are format examples. Keep the
 # paths in step with what scripts/lib/common.sh copies onto a machine.
 if git -C "$repo_root" grep -nwE '[BD][0-9]{4}' -- agents/config claude/config claude/hooks skills \
   'hooks/*.mjs' shell bin codex ':!skills/records' ':!hooks/*.test.mjs' ':!hooks/project'; then
