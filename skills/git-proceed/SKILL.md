@@ -79,7 +79,8 @@ the way.
   without belonging in the current PR.
 - The lesson an audit or review fix records under the shared
   `Lessons from audits and reviews` instructions is part of that fix, not
-  adjacent work.
+  adjacent work, and so are the guardrail and record a non-obvious bug gets
+  under the shared `Decision and bug records` instructions.
 
 When the task comes from a saved plan, treat unverified implementation details
 as leads. Confirm paths, APIs, names, assumptions, and external behavior against

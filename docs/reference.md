@@ -44,7 +44,9 @@ prints a pointer instead of invoking the wrong package manager.
 - `skills/`: client-neutral agent skills copied into both `~/.codex/skills` and
   `~/.claude/skills`, including guidance for current documentation lookup, git
   workflows, pull request descriptions, GitHub pull requests through gh-agent,
-  documentation maintenance, test-value audits (`test-audit`), pnpm-only
+  documentation maintenance, test-value audits (`test-audit`), decision and
+  bug records with the guardrails that stop a bug returning (`records`, see
+  [Decision And Bug Records](#decision-and-bug-records)), pnpm-only
   package management, Slack message and canvas formatting
   (`slack-formatting`), Slack Block Kit layouts for messages, modals, and Home
   tabs (`slack-block-kit`), and the imported engineering skills described in
@@ -83,6 +85,8 @@ prints a pointer instead of invoking the wrong package manager.
   `~/.profile` on Ubuntu, that puts fnm's default Node on `PATH` for login
   shells that never load the interactive block.
 - `bin/git-proceed`: discovery shim for the `git-proceed` skill.
+- `bin/agent-records`: runs the `records` skill's tool from the installed skill
+  (see [Decision And Bug Records](#decision-and-bug-records)).
 - `bin/codex-update`, `bin/pnpm-update`, and `bin/machine-update`: explicit
   update commands
   installed into `~/.local/bin`
@@ -119,7 +123,9 @@ opens one. The skill treats delivery
 as a bounded branch-to-PR workflow: isolate the work, keep one requested outcome per review unit, verify
 saved-plan assumptions, stabilize the branch and description before review,
 classify reviewer feedback without growing scope, record the lesson each review
-fix teaches in the repository's agent guidance, and finish with explicit
+fix teaches in the repository's agent guidance (and, for a non-obvious bug, its
+guardrail and bug record, as [Decision And Bug Records](#decision-and-bug-records)
+describes), and finish with explicit
 `Before merge:` and `After merge:` instructions. It runs independent reads,
 checks, and reviews in parallel by default, and keeps edits, Git writes,
 external writes, and the publication chain in order. Agents never merge: gh-agent
@@ -162,7 +168,8 @@ maintainer anything. Decisions a finding needs are made with the repository's
 conflict policy and kept in a decision log the reviewers also see. Each issue
 fix and redesign also records its lesson in the repository's agent guidance:
 the rule and, unless it is self-evident, why the accepted fix won over the
-alternatives. The lesson moves or goes with its fix when the pull request is
+alternatives. A non-obvious bug also gets its guardrail, and its incident goes
+in a bug record where the repository keeps records. The lesson moves or goes with its fix when the pull request is
 narrowed or the design is replaced, and later reviews read that guidance as
 standards. An issue that keeps coming back is handled automatically:
 
@@ -249,7 +256,8 @@ imported skill wins, and the bootstrap guidance defers to it:
   `test-audit` skill adds a value check and an audit workflow for existing
   tests, and defers to `tdd` wherever both describe how to write a test.
 - `docs-maintenance` steps aside for the artifacts `research`,
-  `improve-codebase-architecture`, and `prototype` define.
+  `improve-codebase-architecture`, and `prototype` define, and for the
+  decision and bug records the bootstrap's `records` skill writes.
 
 The one exception is the shared instructions' "Approval before coding" rule.
 It applies before any imported skill starts a coding task. For example, when
@@ -584,6 +592,8 @@ Both installers:
   enabling it, installs the `bws-env` skill, and removes the `project-devctl`
   earlier releases installed; see [BWS Agent](#bws-agent);
 - install a `git-proceed` discovery shim into `~/.local/bin/git-proceed`;
+- install `agent-records` into `~/.local/bin/agent-records`, which runs the
+  tool that ships with the installed `records` skill;
 - copy `shell/common.sh`, `shell/bashrc.custom`, `shell/zshrc.custom`, and
   `shell/profile.custom` into
   `~/.config/emi-dev-machines`;
@@ -1208,18 +1218,70 @@ reason is self-evident, the rule says why the accepted fix won and which obvious
 alternative was rejected, so a later agent neither undoes the fix nor retries
 an approach that already failed. Lessons go in the repository's `AGENTS.md` or
 the files it points to, with `CLAUDE.md` kept for Claude Code-only lessons and
-an architectural rationale going into the repository's decision records when
-it keeps them. A repository without agent guidance gets an `AGENTS.md`; a
+a decision's rationale going into the repository's decision records when it
+keeps them. A repository without agent guidance gets an `AGENTS.md`; a
 third-party project gets the rule proposed in the report instead. One-off slips
 such as typos are skipped, an existing rule is sharpened rather than repeated,
 an audit that only reports proposes the rule with each finding, and the final
-report and pull request description name the guidance that changed. The file
+report and pull request description name the guidance that changed. Any
+change that makes a decision or fixes a bug whose cause was not obvious, by
+any route, also writes a decision or bug record in the same change and guards
+the bug with the strongest guardrail that fits, as
+[Decision And Bug Records](#decision-and-bug-records) describes; the incident
+goes in the record, not the guidance. The file
 also carries the tools inventory: connected services, Codex local tools, what is
 not available, and the rule to confirm before any write to an external service.
 
 The installer also seeds `~/.codex/hooks.json` when it is missing and refreshes
 `~/.codex/rules/pnpm-only.rules` on every run. Both keep Codex agents on pnpm;
 see [pnpm Only](#pnpm-only), including the one-time `/hooks` trust step.
+
+### Decision And Bug Records
+
+The shared instructions' "Decision and bug records" rule sends agents to the
+`records` skill whenever a change makes a decision or fixes a bug whose cause
+was not obvious from its symptom. A repository that keeps records has one file
+per decision in `docs/decisions/` (context, the choice, rejected alternatives,
+when to revisit) and one per such bug in `docs/bugs/` (symptom, cause, fix,
+how to avoid it), with recurring kinds of bug summed up in
+`docs/bugs/classes.md`. The guidance keeps the rules and cites records by ID,
+such as `D0007` or `B0016`.
+
+For every non-obvious bug, and every decision that rules something out,
+agents take the strongest guardrail that fits, in this order: make the mistake impossible by
+design, a static check, a test, a hook, and a prose rule only for what still
+needs judgment. A bug record's `Guard` line names the checks that fail when
+its cause comes back, and each must cite the record.
+
+`agent-records`, installed into `~/.local/bin`, runs the tool that ships in the
+skill at `scripts/agent-records.mjs`, from the Claude Code copy first and the
+Codex copy otherwise. It needs Node.js and no packages.
+
+| Command | Behavior |
+| --- | --- |
+| `agent-records <paths>` | Lists the topic files, active decisions, and bug records for those files or folders, each bug with its lesson and guards. Paths resolve where they were typed. |
+| `agent-records staged` | Lists only the unguarded bug records for the staged files, for a pre-commit hook. Prints nothing when none match. |
+| `agent-records check` | Fails on header lines and titles that are missing, repeated or unreadable; record files misnamed or numbered twice; a bug record without its lesson; an Area entry that matches no file; a guard the project does not run, that is not a file, or that does not cite its record; a decision Status that does not start with Active, Proposed, or Superseded; a guard that `guardRequirements` demands but the record lacks; a Class link to a missing class, or a class without its records line; a missing record README or classes file, a README without its Index heading, or a stale index; a dead link or heading anchor; a cited record ID with no record; an unrouted topic file; and guidance over its byte budget. Each problem names its file. |
+| `agent-records index` | Writes the generated index tables and bug-class lists. |
+| `agent-records new bug\|decision <title>` | Creates the next numbered record from its template. |
+| `agent-records init` | Creates `.agents/records.json`, both record folders with their READMEs, and `classes.md` where missing. It never overwrites a file. |
+
+`.agents/records.json` sets each repository's layout and which files count as
+guards; the skill's "Wire it into the project" section lists its keys. Agents
+propose setting records up in a repository of the owner's at its first
+decision or non-obvious bug, and never set them up in a third-party project.
+
+A full installer run puts the command on `PATH`; a `--skills-only` run
+refreshes the skill and its tool but not the command, so an existing machine
+needs one full run first. The command is installed per machine, not vendored
+into each project, so a project's CI, or a machine without this bootstrap,
+does not have it. The skill
+has projects skip the records check there with a message rather than fail on
+the missing command.
+
+Imported engineering skills that mention ADRs, such as
+`improve-codebase-architecture`, still write them where they say
+(`docs/adr/`), because imported skills win for the tasks they cover.
 
 ### Skill Backup Cleanup On An Upgraded Machine
 

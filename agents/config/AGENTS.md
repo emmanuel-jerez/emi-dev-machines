@@ -97,16 +97,23 @@ it to its own file in `~/.agents/` and link it from here.
 # Software documentation lookups
 
 - **When:** Any software engineering question or query, and any code you write, change, scaffold, configure, migrate, debug, or review, that involves a language, library, framework, SDK, CLI, API, build tool, database, or cloud service. This includes conceptual questions, overviews, and comparisons ("how does X handle Y", "X vs Y"), not only API syntax, and work you think you already know how to do.
-- **Look it up first:** Load the `find-docs` skill and follow its "Source order" before you answer or make the first edit, even when you are confident. Look up every library a comparison names.
+- **Look it up first:** Follow the `find-docs` skill's "Source order" before you answer or make the first edit, even when you are confident. Look up every library a comparison names.
 - **Code changes:** Follow the `find-docs` skill's "Before writing code" section.
 - **Lasting write-ups:** For a cited document rather than an inline answer, use the `research` skill.
+
+# Decision and bug records
+
+- **When:** A change makes a decision or fixes a bug whose cause was not obvious from its symptom, by any route, not only an audit or review. The `records` skill's "When to write a record" section says which decisions and bugs count.
+- **Guard every such bug:** Whether or not the repository keeps records, take the strongest guardrail the `records` skill's "Choose the strongest guardrail" section allows.
+- **Repositories with records:** Where a repository keeps them (`docs/decisions/`, `docs/bugs/`, or `.agents/records.json`), follow the `records` skill's "Before the first edit" section before editing, and write the record in the same change.
+- **Repositories without records:** Follow the `records` skill's "Set it up" section.
 
 # Lessons from audits and reviews
 
 - **When:** You fix problems an audit found (a sweep of a codebase for performance, security, accessibility, test value, dependencies, or any other concern), or you fix an issue a code review or review loop reported.
-- **Record the rule:** In the same change, add or sharpen the rule in the repository's agent guidance that would have kept a future agent from making the mistake. Write a general instruction: what to do or avoid, and how to recognize the case. Do not log the incident.
+- **Record the rule:** In the same change, add or sharpen the rule in the repository's agent guidance that would have kept a future agent from making the mistake. Write a general instruction: what to do or avoid, and how to recognize the case. Keep the incident out of the guidance; it goes in a bug record as "Decision and bug records" describes.
 - **Record why the fix was accepted:** Unless the reason is self-evident, say in a sentence or two why the accepted fix won: the constraint or trade-off it serves, and any obvious alternative that was rejected, with the reason. Without that history, a future agent may undo the fix or retry an approach that already failed.
-- **Where:** Use the guidance the repository already has. Prefer its `AGENTS.md`, or the rules or docs that file points to for the topic, because every agent reads it; use `CLAUDE.md` only for a lesson about Claude Code alone, or when the repository keeps its shared guidance there. When the repository keeps architecture decision records (ADRs), put an architectural decision's rationale in one and keep the rule short. Sharpen an existing rule rather than adding a parallel one. Create a topic file only when none fits, and link it from the entrypoint. Never put the rule in vendored or imported third-party guidance.
+- **Where:** Use the guidance the repository already has. Prefer its `AGENTS.md`, or the rules or docs that file points to for the topic, because every agent reads it; use `CLAUDE.md` only for a lesson about Claude Code alone, or when the repository keeps its shared guidance there. When the repository keeps decision records, put a decision's rationale in one and keep the rule short. Sharpen an existing rule rather than adding a parallel one. Create a topic file only when none fits, and link it from the entrypoint. Never put the rule in vendored or imported third-party guidance.
 - **No guidance yet:** In a repository without agent guidance, create an `AGENTS.md` for the rule. In a third-party project, such as an upstream open-source repository, propose the rule in your report instead.
 - **Skip:** A one-off slip, such as a typo, that no rule would prevent. When a clear rule already covers the mistake, make that rule easier to find or follow instead of repeating it.
 - **Audits that only report:** Propose the rule and its reason with each finding, so whoever fixes it can record them. This doesn't apply to code reviewers; the agent that fixes a review issue records its lesson.

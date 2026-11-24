@@ -1,0 +1,423 @@
+// Tests for skills/records/scripts/agent-records.mjs, through its command line only.
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, test } from 'node:test';
+
+const tool = path.resolve(import.meta.dirname, '../skills/records/scripts/agent-records.mjs');
+const made = [];
+afterEach(() => {
+  while (made.length > 0) rmSync(made.pop(), { recursive: true, force: true });
+});
+
+function run(cwd, ...args) {
+  const env = { ...process.env };
+  delete env.INIT_CWD;
+  const result = spawnSync(process.execPath, [tool, ...args], { cwd, encoding: 'utf8', env });
+  return { code: result.status, out: result.stdout, err: result.stderr };
+}
+
+function write(root, file, text) {
+  mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+  writeFileSync(path.join(root, file), text);
+}
+
+const BUG = (n, title, area, extra = '', lesson = 'Never do the thing.') => `# ${n}. ${title}
+
+- **Found:** 2026-01-01, in review
+- **Fixed in:** PR #1
+- **Area:** ${area}
+- **Rule:** AGENTS.md
+${extra}
+## Symptom
+
+It broke.
+
+## Cause
+
+The thing.
+
+## Fix
+
+Stopped doing it.
+
+## How to avoid it
+
+${lesson}
+`;
+
+const DECISION = (n, title, status, area = '') => `# ${n}. ${title}
+
+- **Status:** ${status}
+- **Date:** 2026-01-01
+- **Decided by:** the owner
+- **Where:** PR #1
+${area ? `- **Area:** ${area}\n` : ''}
+## Context
+
+Why.
+
+## Decision
+
+What.
+`;
+
+/** A repository set up by `agent-records init`, with one source file, a guard and a topic. */
+function repo(config = {}) {
+  const root = mkdtempSync(path.join(tmpdir(), 'agent-records-'));
+  made.push(root);
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  write(root, '.agents/records.json', JSON.stringify({ guards: ['tests/*.test.mjs'], ...config }));
+  write(root, 'AGENTS.md', '# Guidance\n\nSee [the shell rules](docs/agents/shell.md).\n');
+  write(root, 'docs/agents/shell.md', '# Shell rules\n\n- **Applies to:** `scripts/`, `*.sh`\n');
+  write(root, 'scripts/install.sh', 'echo hi\n');
+  write(root, 'tests/install.test.mjs', '// Guards B0002.\n');
+  assert.equal(run(root, 'init').code, 0);
+  return root;
+}
+
+function addRecords(root) {
+  write(root, 'docs/bugs/0001-unguarded-bug.md', BUG('0001', 'Unguarded bug', '`scripts/install.sh`'));
+  write(root, 'docs/bugs/0002-guarded-bug.md', BUG('0002', 'Guarded bug', '`scripts/`', '- **Guard:** `tests/install.test.mjs`\n'));
+  write(root, 'docs/decisions/0001-use-shell.md', DECISION('0001', 'Use shell', 'Active', '`scripts/install.sh`'));
+  write(root, 'docs/decisions/0002-use-perl.md', DECISION('0002', 'Use perl', 'Superseded by [0001](0001-use-shell.md)', '`scripts/install.sh`'));
+  assert.equal(run(root, 'index').code, 0);
+}
+
+test('init scaffolds a repository that passes check, and never overwrites', () => {
+  const root = repo();
+  assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+  write(root, 'docs/bugs/README.md', '# Mine\n\n## Index\n');
+  const again = run(root, 'init');
+  assert.match(again.out, /Nothing to create/);
+  assert.match(readFileSync(path.join(root, 'docs/bugs/README.md'), 'utf8'), /^# Mine/);
+});
+
+test('index keeps the README text around its Index, and init leaves existing files alone', () => {
+  const root = repo();
+  const readme = path.join(root, 'docs/decisions/README.md');
+  writeFileSync(readme, `${readFileSync(readme, 'utf8')}\n## How we decide\n\nBy talking.\n`);
+  const bugs = path.join(root, 'docs/bugs/README.md');
+  writeFileSync(bugs, `${readFileSync(bugs, 'utf8')}\n# Appendix\n\nProject text.\n`);
+  addRecords(root);
+  const text = readFileSync(readme, 'utf8');
+  assert.match(text, /\| Use shell \| Active \|[\s\S]*## How we decide\n\nBy talking\.\n$/);
+  assert.match(readFileSync(bugs, 'utf8'), /\| Guarded bug \|[\s\S]*# Appendix\n\nProject text\.\n$/);
+  assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+
+  const other = mkdtempSync(path.join(tmpdir(), 'agent-records-'));
+  made.push(other);
+  execFileSync('git', ['init', '-q'], { cwd: other });
+  const mine = '# Our decisions\n\n## Index\n\n| hand | made |\n\n## Notes\n\nKeep.\n';
+  write(other, 'docs/decisions/README.md', mine);
+  assert.equal(run(other, 'init').code, 0);
+  assert.equal(readFileSync(path.join(other, 'docs/decisions/README.md'), 'utf8'), mine);
+});
+
+test('index fills an Index heading at the end of a file or with CRLF endings', () => {
+  for (const ending of ['# Bugs\n\n## Index', '# Bugs\r\n\r\n## Index\r\n']) {
+    const root = repo();
+    write(root, 'docs/bugs/README.md', ending);
+    addRecords(root);
+    assert.match(readFileSync(path.join(root, 'docs/bugs/README.md'), 'utf8'), /\| Unguarded bug \|/);
+    assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+  }
+});
+
+test('check refuses a repository that keeps no records', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'agent-records-'));
+  made.push(root);
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  const result = run(root, 'check');
+  assert.equal(result.code, 2);
+  assert.match(result.err, /run agent-records init/);
+});
+
+test('lookup names the topic, active decisions, and bugs with lessons and guards', () => {
+  const root = repo();
+  addRecords(root);
+  const { code, out } = run(root, 'scripts/install.sh');
+  assert.equal(code, 0);
+  assert.match(out, /docs\/agents\/shell\.md {2}Shell rules/);
+  assert.match(out, /D0001 Use shell/);
+  assert.doesNotMatch(out, /D0002/, 'a superseded decision governs nothing');
+  assert.match(out, /B0001 Unguarded bug[\s\S]*Lesson: Never do the thing\./);
+  assert.match(out, /B0002 Guarded bug[\s\S]*Guarded by: tests\/install\.test\.mjs/);
+});
+
+test('lookup resolves paths where they were typed and expands folders', () => {
+  const root = repo();
+  addRecords(root);
+  execFileSync('git', ['add', '-A'], { cwd: root });
+  const fromScripts = run(path.join(root, 'scripts'), 'install.sh');
+  assert.match(fromScripts.out, /B0001/);
+  const folder = run(root, 'scripts');
+  assert.match(folder.out, /B0001 Unguarded bug \(scripts\/install\.sh\)/);
+  write(root, 'scripts/new/untracked.sh', 'echo\n');
+  assert.match(run(root, 'scripts').out, /B0002 Guarded bug \([^)]*scripts\/new\/untracked\.sh/);
+  const missing = run(root, 'scripts/nope.sh');
+  assert.match(missing.err, /scripts\/nope\.sh does not exist/);
+});
+
+test('staged lists only unguarded bug records, and nothing when none match', () => {
+  const root = repo();
+  addRecords(root);
+  assert.equal(run(root, 'staged').out, '');
+  execFileSync('git', ['add', 'scripts/install.sh'], { cwd: root });
+  const { out } = run(root, 'staged');
+  assert.match(out, /B0001/);
+  assert.doesNotMatch(out, /B0002/);
+});
+
+test('index writes the tables and class lists, and check fails until it runs', () => {
+  const root = repo();
+  write(
+    root,
+    'docs/bugs/classes.md',
+    `${readFileSync(path.join(root, 'docs/bugs/classes.md'), 'utf8')}\n## Repeated submit\n\nA double tap.\n\nRecords: none yet.\n`,
+  );
+  addRecords(root);
+  write(root, 'docs/bugs/0003-double-tap.md', BUG('0003', 'Double tap', '`scripts/install.sh`', '- **Class:** [Repeated submit](classes.md#repeated-submit)\n'));
+  assert.match(run(root, 'check').err, /docs\/bugs\/README\.md: out of date/);
+  run(root, 'index');
+  assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+  assert.match(readFileSync(path.join(root, 'docs/bugs/README.md'), 'utf8'), /\| \[0003\]\(0003-double-tap\.md\) \| Double tap \| PR #1 \|/);
+  assert.match(readFileSync(path.join(root, 'docs/decisions/README.md'), 'utf8'), /\| Use perl \| Superseded by \[0001\]\(0001-use-shell\.md\) \|/);
+  assert.match(readFileSync(path.join(root, 'docs/bugs/classes.md'), 'utf8'), /Records: \[B0003\]\(0003-double-tap\.md\)\./);
+});
+
+/** Run check on a repository with one broken thing and return its error output. */
+function checkError(mutate, config) {
+  const root = repo(config);
+  addRecords(root);
+  mutate(root);
+  run(root, 'index');
+  const result = run(root, 'check');
+  assert.equal(result.code, 1, `expected a failure, got:\n${result.out}`);
+  return result.err;
+}
+
+test('check rejects broken record headers', () => {
+  assert.match(
+    checkError((root) => write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`scripts/install.sh`').replace(/- \*\*Rule:.*\n/, ''))),
+    /0003-x\.md: missing the "Rule" line/,
+  );
+  assert.match(
+    checkError((root) => write(root, 'docs/decisions/0003-x.md', DECISION('0003', 'X', 'Maybe'))),
+    /Status must start with Active, Proposed or Superseded/,
+  );
+  assert.match(checkError((root) => write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', 'the scripts'))), /Area line names no file/);
+  assert.match(checkError((root) => write(root, 'docs/bugs/0003-x.md', BUG('0004', 'X', '`scripts/`'))), /title number does not match/);
+  assert.match(checkError((root) => write(root, 'docs/bugs/3-x.md', 'stray')), /3-x\.md: not named NNNN/);
+  assert.match(
+    checkError((root) => write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`scripts/install.sh`').replace(/## How to avoid it[\s\S]*/, ''))),
+    /no "How to avoid it" section/,
+  );
+});
+
+test('check rejects an Area that names a path that no longer exists', () => {
+  assert.match(
+    checkError((root) => write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`scripts/gone.sh`'))),
+    /Area names scripts\/gone\.sh, which matches no file in the repository/,
+  );
+  // A bare file name or extension is a pattern, not a path, and a superseded decision is history.
+  const root = repo();
+  addRecords(root);
+  write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`install.sh`, `*.sh`, `install*`'));
+  write(root, 'docs/decisions/0003-x.md', DECISION('0003', 'X', 'Superseded by [0001](0001-use-shell.md)', '`scripts/gone.sh`'));
+  run(root, 'index');
+  assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+});
+
+test('check rejects any Area entry the lookup cannot match', () => {
+  for (const entry of ['`gone.sh`', '`*.py`', '`Dockerfile*`', '`lib/**/*.sh`'])
+    assert.match(
+      checkError((root) => write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', entry))),
+      new RegExp(`Area names ${entry.slice(1, -1).replace(/[.*?]/g, '\\$&')}, which matches no file`),
+    );
+});
+
+test('a slashless glob Area matches by file name', () => {
+  const root = repo();
+  addRecords(root);
+  write(root, 'docs/bugs/0003-x.md', BUG('0003', 'Named by glob', '`inst*.sh`'));
+  run(root, 'index');
+  assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+  assert.match(run(root, 'scripts/install.sh').out, /B0003 Named by glob/);
+});
+
+test('check holds guards to files the project runs that cite the record', () => {
+  const guarded = (guard) => (root) =>
+    write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`scripts/install.sh`', `- **Guard:** ${guard}\n`));
+  assert.match(checkError(guarded('`tests/install.test.mjs`')), /Guard tests\/install\.test\.mjs does not cite B0003/);
+  assert.match(checkError(guarded('`scripts/install.sh`')), /Guard scripts\/install\.sh is not a check the project runs/);
+  assert.match(checkError(guarded('`tests/missing.test.mjs`')), /names tests\/missing\.test\.mjs, which is not a file/);
+  assert.match(checkError(guarded('none')), /Guard line names no check/);
+  // A later "!" pattern excludes what an earlier one allowed.
+  assert.match(
+    checkError(() => {}, { guards: ['tests/*.test.mjs', '!tests/install.test.mjs'] }),
+    /0002-guarded-bug\.md: its Guard tests\/install\.test\.mjs is not a check the project runs/,
+  );
+  assert.match(
+    checkError(() => {}, { guards: ['tests/*.test.mjs'], guardRequirements: [{ area: 'scripts/', guard: 'lint.config.js', reason: 'tests skip scripts' }] }),
+    /0002-guarded-bug\.md: its Area names scripts\/, so its Guard needs lint\.config\.js too: tests skip scripts/,
+  );
+});
+
+test('check rejects dead links, missing anchors and unknown record IDs', () => {
+  assert.match(checkError((root) => write(root, 'AGENTS.md', '# G\n\n[x](docs/agents/shell.md) [y](nope.md)\n')), /AGENTS\.md: links to nope\.md, which does not exist/);
+  assert.match(
+    checkError((root) => write(root, 'AGENTS.md', '# G\n\n[x](docs/agents/shell.md#nowhere)\n')),
+    /links to docs\/agents\/shell\.md#nowhere, which has no such heading/,
+  );
+  assert.match(checkError((root) => write(root, 'AGENTS.md', '# G\n\n[x](docs/agents/shell.md) See B0042.\n')), /AGENTS\.md: cites B0042, which has no record/);
+  assert.match(
+    checkError((root) => write(root, 'tests/install.test.mjs', '// Guards B0002 and D0099.\n'), { guards: ['tests/*.test.mjs'], citers: ['tests/*.mjs'] }),
+    /tests\/install\.test\.mjs: cites D0099/,
+  );
+});
+
+test('check routes every topic and enforces budgets', () => {
+  assert.match(checkError((root) => write(root, 'AGENTS.md', '# G\n')), /AGENTS\.md: does not name docs\/agents\/shell\.md/);
+  assert.match(checkError((root) => write(root, 'docs/agents/shell.md', '# Shell\n')), /shell\.md: missing the "Applies to" line/);
+  assert.match(
+    checkError((root) => write(root, 'AGENTS.md', `# G\n\n[x](docs/agents/shell.md)\n\n- ${'a'.repeat(50)}\n`), { budgets: { entry: { file: 1000, bullet: 40 } } }),
+    /AGENTS\.md:5: a 52-byte bullet, over the 40-byte cap/,
+  );
+});
+
+test('new fills in the template from the folder README, and index escapes pipes', () => {
+  const root = repo();
+  const readme = path.join(root, 'docs/bugs/README.md');
+  writeFileSync(readme, readFileSync(readme, 'utf8').replace('- **Rule:**', '- **Ticket:** JIRA-n\n- **Rule:**'));
+  const { out } = run(root, 'new', 'bug', 'a | b');
+  assert.match(readFileSync(path.join(root, out.trim()), 'utf8'), /- \*\*Ticket:\*\* JIRA-n/);
+  run(root, 'index');
+  assert.match(readFileSync(readme, 'utf8'), /\| a \\\| b \|/);
+});
+
+test('new numbers the next record from its template', () => {
+  const root = repo();
+  addRecords(root);
+  const { code, out } = run(root, 'new', 'bug', 'Cache', 'served stale data!');
+  assert.equal(code, 0);
+  assert.equal(out.trim(), 'docs/bugs/0003-cache-served-stale-data.md');
+  const text = readFileSync(path.join(root, out.trim()), 'utf8');
+  assert.match(text, /^# 0003\. Cache served stale data!\n/);
+  assert.match(text, /- \*\*Found:\*\* \d{4}-\d{2}-\d{2},/);
+  assert.equal(run(root, 'new', 'idea', 'x').code, 2);
+});
+
+test('check reads file lists larger than a default child-process buffer', () => {
+  const root = repo({ citers: ['notes/**/*.txt'] });
+  addRecords(root);
+  // About 1.2 MB of untracked file names, past Node's 1 MiB execFileSync default.
+  const stem = 'n'.repeat(230);
+  for (let dir = 0; dir < 10; dir++) {
+    mkdirSync(path.join(root, 'notes', `d${dir}`), { recursive: true });
+    for (let i = 0; i < 500; i++) writeFileSync(path.join(root, 'notes', `d${dir}`, `${stem}${i}.txt`), '');
+  }
+  const result = run(root, 'check');
+  assert.equal(result.code, 0, result.err);
+});
+
+test('a glob in an Area matches the files it names', () => {
+  const root = repo();
+  addRecords(root);
+  write(root, 'docs/bugs/0003-x.md', BUG('0003', 'Globbed bug', '`scripts/*.sh`'));
+  run(root, 'index');
+  assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+  assert.match(run(root, 'scripts/install.sh').out, /B0003 Globbed bug/);
+  assert.doesNotMatch(run(root, 'docs/agents/shell.md').out, /B0003/);
+});
+
+test('a title after -- is taken as words, not paths', () => {
+  const root = repo();
+  const { out } = run(root, 'new', 'bug', '--', '--config', 'leaked');
+  assert.equal(out.trim(), 'docs/bugs/0001-config-leaked.md');
+});
+
+test('a path after -- is looked up even when it names a command', () => {
+  const root = repo();
+  const { code, err } = run(root, '--', 'check');
+  assert.equal(code, 0);
+  assert.match(err, /check does not exist; looking it up as written/);
+});
+
+test('check reports a folder named as a Guard instead of crashing', () => {
+  const err = checkError((root) => write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`scripts/install.sh`', '- **Guard:** `scripts`\n')));
+  assert.match(err, /0003-x\.md: its Guard scripts is not a check the project runs/);
+  const viaPattern = checkError(
+    (root) => write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`scripts/install.sh`', '- **Guard:** `tests`\n')),
+    { guards: ['tests', 'tests/*.test.mjs'] },
+  );
+  assert.match(viaPattern, /its Guard names tests, which is not a file/);
+});
+
+test('lookup through a symlinked path finds the same records', () => {
+  const root = repo();
+  addRecords(root);
+  const link = `${root}-link`;
+  symlinkSync(root, link);
+  made.push(link);
+  assert.match(run(root, path.join(link, 'scripts/install.sh')).out, /B0001 Unguarded bug \(scripts\/install\.sh\)/);
+});
+
+test('a wrapped header line keeps every entry for lookup and check', () => {
+  const root = repo();
+  addRecords(root);
+  write(root, 'docs/agents/shell.md', '# Shell rules\n\n- **Applies to:** `*.sh`,\n  `scripts/`\n');
+  write(root, 'tests/other.test.mjs', '// Guards B0003.\n');
+  write(
+    root,
+    'docs/bugs/0003-x.md',
+    BUG('0003', 'Wrapped', '`AGENTS.md`, and the script it runs\n  in `scripts/install.sh`', '- **Guard:** `tests/install.test.mjs`,\n  `tests/other.test.mjs`\n'),
+  );
+  run(root, 'index');
+  const err = run(root, 'check').err;
+  assert.match(err, /0003-x\.md: its Guard tests\/install\.test\.mjs does not cite B0003/);
+  assert.doesNotMatch(err, /other\.test\.mjs/);
+  assert.match(run(root, 'scripts/install.sh').out, /docs\/agents\/shell\.md[\s\S]*B0003 Wrapped/);
+});
+
+test('check reports a header line no reader would see', () => {
+  assert.match(
+    checkError((root) =>
+      write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`scripts/install.sh`').replace('- **Rule:**', 'Rule: none\n- **Rule:**')),
+    ),
+    /0003-x\.md:6: "Rule: none" is neither the title/,
+  );
+});
+
+test('a record with CRLF line endings reads like any other', () => {
+  const root = repo();
+  addRecords(root);
+  write(root, 'docs/bugs/0003-x.md', BUG('0003', 'Windows', '`scripts/install.sh`').replace(/\n/g, '\r\n'));
+  run(root, 'index');
+  assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+  assert.match(run(root, 'scripts/install.sh').out, /B0003 Windows[\s\S]*Lesson: Never do the thing\./);
+});
+
+test('check reports a header field given twice', () => {
+  assert.match(
+    checkError((root) => write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`scripts/install.sh`').replace('- **Rule:**', '- **Area:** `AGENTS.md`\n- **Rule:**'))),
+    /0003-x\.md:6: a second "Area" line/,
+  );
+});
+
+test('lookup keeps a symlink under its own name, and skips links out of the repository', () => {
+  const root = repo();
+  addRecords(root);
+  symlinkSync('install.sh', path.join(root, 'scripts/link.sh'));
+  write(root, 'docs/bugs/0003-x.md', BUG('0003', 'Linked', '`scripts/link.sh`'));
+  const outside = mkdtempSync(path.join(tmpdir(), 'agent-records-out-'));
+  made.push(outside);
+  symlinkSync(outside, path.join(root, 'scripts/out'));
+  run(root, 'index');
+  assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+  assert.match(run(root, 'scripts/link.sh').out, /B0003 Linked/);
+  const out = run(root, 'scripts/out');
+  assert.equal(out.code, 0, out.err);
+});

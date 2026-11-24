@@ -25,6 +25,7 @@ shell_files=(
   bin/pnpm-update
   bin/machine-update
   bin/git-proceed
+  bin/agent-records
   hooks/project/check-baseline.sh
   hooks/project/check-on-stop.sh
 )
@@ -57,6 +58,7 @@ portable_files=(
   bin/pnpm-update
   bin/machine-update
   bin/git-proceed
+  bin/agent-records
   hooks/project/check-baseline.sh
   hooks/project/check-on-stop.sh
 )
@@ -142,6 +144,23 @@ fi
 for claude_skill_copy in "$repo_root"/claude/skills/*; do
   [[ ! -e "$claude_skill_copy" ]] ||
     fail "skills must stay client-neutral in skills/, not duplicated per client"
+done
+
+# A seed names a skill's section by its exact heading (rules/docs.md), so the
+# pointer must resolve: `name` skill's "Heading" needs `## Heading` in
+# skills/name/SKILL.md. A renamed heading otherwise leaves agents following a
+# section that no longer exists.
+for seed in agents/config/AGENTS.md claude/config/CLAUDE.md; do
+  tr '\n' ' ' < "$repo_root/$seed" |
+    { grep -oE '`[a-z0-9-]+` skill'"'"'s "[^"]+"' || true; } |
+    while IFS= read -r pointer; do
+      skill_name="${pointer#\`}"
+      skill_name="${skill_name%%\`*}"
+      heading="${pointer#*\"}"
+      heading="${heading%\"}"
+      grep -Fxq "## $heading" "$repo_root/skills/$skill_name/SKILL.md" 2>/dev/null ||
+        fail "$seed points to the $skill_name skill's \"$heading\" section, which skills/$skill_name/SKILL.md lacks"
+    done
 done
 
 # Every MR/PR entrypoint must route to the shared description skill.
@@ -398,10 +417,10 @@ if command -v node >/dev/null 2>&1; then
   node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' \
     "$repo_root/.codex/hooks.json" ||
     fail "the Codex project hooks must be valid JSON"
-  node --test "$repo_root"/hooks/*.test.mjs \
+  node --test "$repo_root"/hooks/*.test.mjs "$repo_root"/tests/*.test.mjs \
     "$repo_root"/hooks/project/*.test.mjs
 else
-  printf 'skipping Node.js hook tests: node is not installed\n'
+  printf 'skipping Node.js hook and agent-records tests: node is not installed\n'
 fi
 
 # Codex refuses to load a rules file whose match examples fail, so loading it

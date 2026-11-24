@@ -29,9 +29,36 @@
   `scripts/prerequisites-macos.sh` needs both because it is pasted into the
   macOS default shell.
 - Agent hook changes, including this repository's own `hooks/project/`, need
-  `node --test hooks/*.test.mjs hooks/project/*.test.mjs`. The
-  tests use only the Node.js test runner, so they must not gain third-party
-  dependencies.
+  `node --test hooks/*.test.mjs hooks/project/*.test.mjs`, and changes to the
+  `records` skill's tool need `node --test tests/agent-records.test.mjs`;
+  `./scripts/check.sh` runs both. The tests use only the Node.js test runner,
+  so they must not gain third-party dependencies.
+- A Node tool that reads a command's output with `execFileSync` or
+  `spawnSync` sets `maxBuffer` well above Node's 1 MiB default. File lists from
+  `git ls-files` pass that limit in a large repository and crash the tool with
+  `ENOBUFS`; `tests/agent-records.test.mjs` covers the records tool.
+- When one part of a tool validates input that another part interprets, such
+  as a check that accepts a record's Area and the lookup that matches files
+  against it, validate by running the interpreting function itself on real
+  data, such as every Area entry against the repository's files, rather than
+  restating its syntax in the validator, because a restated syntax drifts.
+  Read the data both parts see from one helper, too, such as one file list.
+  Parse a structured file, such as a record's header, once into one shape
+  that every reader uses, and have the check fail on any part the parser
+  could not read, rather than letting each reader match its own regex.
+  Test an unusual accepted value, such as a glob or an untracked file, from
+  validation through to use.
+- A tool that generates part of a file rewrites only its own section, bounded
+  by markers or by its heading and the next heading of the same or a higher
+  level, and keeps the text before and after it, because the rest is the
+  project's. A setup command leaves files that already existed
+  untouched. Test both with project text after the generated section.
+- A tool that compares a typed path with one a program reports, such as the
+  repository root from `git rev-parse --show-toplevel`, resolves symlinks in
+  the folders on both sides first, because macOS puts `/tmp` and `/var` behind
+  symlinks and an unresolved path silently matches nothing. The last part keeps
+  its own name, since Git tracks a symlink as a file under that name. A tool that reads files named in
+  data, such as a record's Guard, checks each is a file before reading it.
 - Keep `./scripts/check.sh` limited to non-privileged, reproducible
   validation. No BWS token, system mutation, or real installation belongs in
   it.

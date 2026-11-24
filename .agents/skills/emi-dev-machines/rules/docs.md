@@ -32,7 +32,10 @@
   that rule by its exact heading and add only what is specific to the
   dependent file. Do not restate the rule, including its commands, flags, or
   trigger list: restated copies drift apart, while a heading reference stays
-  searchable and keeps one definition. A list of example requests that the
+  searchable and keeps one definition. In a seed, write a pointer to a
+  bootstrap skill's section as `` `name` skill's "Heading" ``:
+  `./scripts/check.sh` fails when that heading is missing from the skill, so
+  a renamed section cannot strand the pointer. A list of example requests that the
   rule covers is a trigger list too. A bullet label in the shared seed, such
   as "Rebase, never merge", counts as a heading. A pointer to a section of a
   template another skill defines, such as a pull request description heading,
@@ -47,6 +50,11 @@
   The user-facing contract in
   `docs/reference.md` may describe the behavior in full; agent guidance points
   to the seed.
+- When a skill tells agents to call a command this bootstrap installs from a
+  project's own files, such as a hook, a check script, or CI, it also says
+  what those files do where the command is not installed, and it defers to a
+  repository that names its own command for the same job. Projects outlive
+  the machine that set them up.
 - Keep one skill's sections consistent with each other. When a section says
   an item does not count, such as an artifact that is evidence but not a
   source, qualify that item in every other list in the skill that names it;
