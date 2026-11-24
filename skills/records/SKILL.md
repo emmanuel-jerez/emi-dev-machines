@@ -57,9 +57,9 @@ header fails the check, because no tool reads it. Then run
 by hand. Never rewrite an accepted decision: mark it superseded and write a
 new one.
 
-Keep the guidance to rules. Give a rule's reason in a clause and cite its
-record (`D0007`, `B0016`); the story of rejected options and past failures
-goes in the record. Keep a bug record's "How to avoid it" section to a
+Keep the guidance to rules and their reasons, and cite each rule's record
+(`D0007`, `B0016`); only the narration of past incidents and of rejected
+options goes in the record. Keep a bug record's "How to avoid it" section to a
 sentence or two, because the command prints it as the lesson.
 
 ## Choose the strongest guardrail
@@ -85,7 +85,9 @@ or in the pull request description where there is no record:
 5. **A prose rule** in the guidance, only for what still needs judgment.
 
 A check that covers the whole cause, in every file the record's Area names,
-goes on the record's `Guard` line. `agent-records check` then fails when a
+goes on the record's `Guard` line. Before adding the line, show the check
+failing with each part of the fix reverted; a check that covers only part of
+the cause cites the record in a comment instead. `agent-records check` then fails when a
 guard is deleted, renamed, or stops citing the record, so a protection cannot
 vanish silently. Leave the Guard line out while any part of the cause still
 needs judgment or a manual check.
@@ -152,5 +154,6 @@ up in a third-party repository; propose the rule in your report instead.
    to this skill rather than copying it.
 3. Wire the check and the hook as above.
 4. Backfill decisions and non-obvious bugs from the pull request history and
-   from any "rejected because" or incident stories in the guidance, then cut
-   those stories down to a rule and a record ID.
+   from any "rejected because" or incident stories in the guidance. Then delete
+   only the sentences that narrate a past incident, keep each rule and its
+   reason as written rather than rewording them, and cite the record.

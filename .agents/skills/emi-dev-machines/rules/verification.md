@@ -1,5 +1,7 @@
 # Verification rules
 
+- **Applies to:** `scripts/check.sh`, `tests/`, `hooks/`, `bin/`, `*.sh`, `*.mjs`
+
 - Run `./scripts/check.sh` for changes to installers, shell commands, shared
   skills, agent hooks under `hooks/`, Claude
   Code settings, this repository's `.claude/settings.json` and `.codex/hooks.json`,
@@ -8,7 +10,7 @@
   automated one.
 - When several installer steps locate the same tool, give them one shared
   lookup, and test a case where separate lookups would disagree, such as a
-  non-executable file of that name on `PATH`.
+  non-executable file of that name on `PATH` (B0010).
 - Do not run the real bootstrap scripts as a test. They intentionally change the
   host. Extend the repository's temporary-home test instead.
 - Shell scripts must pass `bash -n`; checks must exercise the safe installer
@@ -67,12 +69,12 @@
   repository check must block only on failures the session caused, by comparing
   against a result recorded at `SessionStart`, and must stop blocking after a
   few attempts. Otherwise a check that was already failing, or one the user's
-  request makes unsatisfiable, sends Claude back every turn: in testing it
-  spent three extra turns on breakage it rightly refused to revert.
+  request makes unsatisfiable, sends Claude back every turn (B0016).
   `SessionStart` also fires on resume and compaction with the same session id,
   and a session can be resumed after it ends, so keep the first recorded result
   for the life of the session id: never overwrite it and never delete it at
   `SessionEnd`, and prune stale state by age instead. Replacing it would record
-  the session's own breakage as the baseline and silently disable the gate.
-  Refresh the age of any recorded baseline at `Stop`, including a failing
-  baseline that skips the check, so an active session keeps its original result.
+  the session's own breakage as the baseline and silently disable the gate
+  (B0015). Refresh the age of any recorded baseline at `Stop`, including a
+  failing baseline that skips the check, so an active session keeps its
+  original result (B0023).

@@ -1,0 +1,38 @@
+{
+  "entry": "AGENTS.md",
+  "router": ".agents/skills/emi-dev-machines/SKILL.md",
+  "topics": ".agents/skills/emi-dev-machines/rules",
+  "decisions": "docs/decisions",
+  "bugs": "docs/bugs",
+  "classes": "docs/bugs/classes.md",
+  "documents": [
+    "README.md",
+    "CLAUDE.md",
+    "docs/reference.md",
+    "docs/agents/issue-tracker.md",
+    ".agents/skills/emi-dev-machines/workflows/agent-guidance-audit.md",
+    ".agents/skills/emi-dev-machines/workflows/durable-execution.md",
+    ".agents/skills/emi-dev-machines/workflows/mr-review-loop.md",
+    ".agents/skills/emi-dev-machines/workflows/system-mr-review.md"
+  ],
+  "citers": [
+    "scripts/**/*.sh",
+    "tests/test-install.sh",
+    "hooks/**/*.mjs",
+    "hooks/**/*.sh",
+    "bin/*"
+  ],
+  "guards": [
+    "scripts/check.sh",
+    "tests/test-install.sh",
+    "tests/*.test.mjs",
+    "hooks/*.test.mjs",
+    "hooks/project/*.test.mjs"
+  ],
+  "guardRequirements": [],
+  "budgets": {
+    "entry": { "file": 9000 },
+    "topic": { "file": 8000 }
+  },
+  "checkAreas": true
+}

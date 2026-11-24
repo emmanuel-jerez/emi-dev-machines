@@ -94,6 +94,7 @@ describe("check-on-stop", () => {
     assert.match(stop(false).stderr, /attempt 1 of 3/);
   });
 
+  // Guards B0016: the Stop gate blocks only on failures the session caused.
   test("stays quiet when the check already failed at session start", () => {
     setCheck(false);
     start();
@@ -105,6 +106,8 @@ describe("check-on-stop", () => {
     assert.equal(stop(false).status, 0);
   });
 
+  // Covers part of B0015: a resumed or compacted session keeps its first
+  // baseline. Nothing tests that no SessionEnd hook deletes it.
   test("keeps the first baseline across resume and compaction", () => {
     setCheck(true);
     start();
@@ -124,6 +127,7 @@ describe("check-on-stop", () => {
     assert.equal(existsSync(path.join(state, "claude-check-baseline-s1")), true);
   });
 
+  // Guards B0023: a failing baseline's age is refreshed at each stop too.
   test("refreshes the baseline's age at each stop so a long session keeps it", () => {
     setCheck(false);
     start();

@@ -421,7 +421,7 @@ function overBudget(file, text, budget) {
     for (const [index, line] of text.split('\n').entries()) {
       const bytes = Buffer.byteLength(line);
       if (line.startsWith('- ') && bytes > budget.bullet)
-        problems.push(`${file}:${index + 1}: a ${bytes}-byte bullet, over the ${budget.bullet}-byte cap; give the reason in a clause and leave the story to its record`);
+        problems.push(`${file}:${index + 1}: a ${bytes}-byte bullet, over the ${budget.bullet}-byte cap; move any narration of past incidents to its record, or split the bullet`);
     }
   return problems;
 }

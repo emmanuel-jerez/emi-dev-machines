@@ -104,8 +104,12 @@ prints a pointer instead of invoking the wrong package manager.
 - `scripts/lib/common.sh`: the platform-neutral installer functions both
   installers source, so shared behavior is written once.
 - `scripts/check.sh`: non-privileged validation for repository assets and
-  installer defaults. It runs locally on Ubuntu, macOS, and Alpine; there is no
-  CI.
+  installer defaults, including this repository's records check, run from the
+  in-tree tool, and a check that no installed file cites a record ID. It runs
+  locally on Ubuntu, macOS, and Alpine; there is no CI.
+- `docs/decisions/`, `docs/bugs/`, and `.agents/records.json`: this
+  repository's own decision and bug records and their layout (see
+  [Decision And Bug Records](#decision-and-bug-records)).
 
 Bundled Codex system skills from `~/.codex/skills/.system` are intentionally not
 included.
@@ -165,12 +169,14 @@ Documentation that still describes behavior from before the pull request is
 stale and waits for the staleness cleanup. Everything else is a note, recorded
 in the description and never acted on. The loop never stops to ask the
 maintainer anything. Decisions a finding needs are made with the repository's
-conflict policy and kept in a decision log the reviewers also see. Each issue
+conflict policy and kept in a decision log the reviewers also see; a decision
+the `records` skill counts also gets a decision record where the repository
+keeps records. Each issue
 fix and redesign also records its lesson in the repository's agent guidance:
 the rule and, unless it is self-evident, why the accepted fix won over the
 alternatives. A non-obvious bug also gets its guardrail, and its incident goes
-in a bug record where the repository keeps records. The lesson moves or goes with its fix when the pull request is
-narrowed or the design is replaced, and later reviews read that guidance as
+in a bug record where the repository keeps records. The lesson moves or goes
+with its fix when the pull request is narrowed or the design is replaced, and later reviews read that guidance as
 standards. An issue that keeps coming back is handled automatically:
 
 - A finding whose fix would undo an earlier fix is an unclear requirement: the
@@ -289,14 +295,14 @@ training data. The
 rule lives in the always-loaded seed as well as the skill description because
 agents skipped the skill when a question read as conceptual rather than as an
 API lookup; a skill description alone only helps when the agent decides it
-applies.
+applies (D0022, B0017).
 
 The same rule covers writing, changing, scaffolding, configuring, migrating,
 debugging, and reviewing code, not only answering questions. Agents scoped by
 the question-only wording built features against a framework version newer
 than their training data with no lookup at all, relying on installed type
 definitions, scaffolder output, and lint errors until the code passed. Those
-artifacts show what compiles, not what the docs recommend. `find-docs` has a
+artifacts show what compiles, not what the docs recommend (B0018). `find-docs` has a
 "Before writing code" section: read the project's own context and the exact
 version in its lockfile, look up each API and pattern the change uses before
 the first edit, look up again when a tool error is unexpected, and name the
@@ -1244,14 +1250,16 @@ was not obvious from its symptom. A repository that keeps records has one file
 per decision in `docs/decisions/` (context, the choice, rejected alternatives,
 when to revisit) and one per such bug in `docs/bugs/` (symptom, cause, fix,
 how to avoid it), with recurring kinds of bug summed up in
-`docs/bugs/classes.md`. The guidance keeps the rules and cites records by ID,
-such as `D0007` or `B0016`.
+`docs/bugs/classes.md`. The guidance keeps the rules and cites records by ID:
+`D` or `B` and the record's four-digit number.
 
 For every non-obvious bug, and every decision that rules something out,
 agents take the strongest guardrail that fits, in this order: make the mistake impossible by
 design, a static check, a test, a hook, and a prose rule only for what still
 needs judgment. A bug record's `Guard` line names the checks that fail when
-its cause comes back, and each must cite the record.
+its cause comes back, and each must cite the record. A check goes there only
+when it is shown failing with each part of the fix reverted; one that covers
+part of the cause cites the record in a comment instead.
 
 `agent-records`, installed into `~/.local/bin`, runs the tool that ships in the
 skill at `scripts/agent-records.mjs`, from the Claude Code copy first and the
@@ -1270,6 +1278,11 @@ Codex copy otherwise. It needs Node.js and no packages.
 guards; the skill's "Wire it into the project" section lists its keys. Agents
 propose setting records up in a repository of the owner's at its first
 decision or non-obvious bug, and never set them up in a third-party project.
+
+This repository keeps its own records, backfilled from its pull requests.
+`./scripts/check.sh` runs the in-tree tool's check, and fails when a file the
+installer copies onto a machine cites a record ID, because the records do not
+travel with it.
 
 A full installer run puts the command on `PATH`; a `--skills-only` run
 refreshes the skill and its tool but not the command, so an existing machine

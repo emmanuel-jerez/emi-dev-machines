@@ -28,15 +28,15 @@ which adds only Claude-specific workflow notes.
   One allowed exception is Homebrew on macOS: it self-updates on first use,
   so no artifact can be pinned or checksummed, and its official installer is the
   only supported path. Download that installer to a file and run it
-  non-interactively -- never pipe it -- and gate the step on Homebrew's absence.
+  non-interactively -- never pipe it -- and gate the step on Homebrew's absence (D0002).
   A second exception is Node on Ubuntu: fnm, the owner's chosen Node manager,
   installs the latest LTS and does not checksum the archive it downloads. Pin
-  and verify fnm itself, and document the gap rather than hiding it.
+  and verify fnm itself, and document the gap rather than hiding it (D0010, D0011).
   Separately, Go follows the latest stable release instead of a pinned version,
-  at the owner's request; `rules/security-env.md` says how it is verified.
+  at the owner's request; `rules/security-env.md` says how it is verified (D0005).
 - Preserve user-owned configuration. Installer migrations must back up or leave
   existing files alone unless the user explicitly requests replacement.
-- Do not reintroduce Cursor assets. Cursor is not supported by this bootstrap.
+- Do not reintroduce Cursor assets. Cursor is not supported by this bootstrap (D0001).
 - Keep skills in `skills/` client-neutral and installed to every supported
   client. Only genuinely client-specific assets, such as Claude Code hooks and
   settings, belong in a client directory.
@@ -45,7 +45,7 @@ which adds only Claude-specific workflow notes.
   reference names. Where one covers the same task as a bootstrap skill or rule,
   the imported skill wins; do not edit it to match. The one exception is the
   shared seed's "Approval before coding" rule, which gates every imported
-  skill before it starts a coding task.
+  skill before it starts a coding task (D0026).
 - Do not enable agent hooks in user-global configuration. Ship them disabled and
   document the per-project opt-in. The one exception is `hooks/npm-guard.mjs`,
   which the Claude Code settings seed and the Codex hooks seed enable because it
@@ -58,7 +58,7 @@ which adds only Claude-specific workflow notes.
   logic in `scripts/lib/common.sh` and put only genuinely platform-specific work
   in the platform entrypoint. Do not duplicate shared behavior per platform.
   Shared shell code that puts one platform's install location on `PATH` must
-  guard it to that platform, so it cannot shadow the other platform's tools.
+  guard it to that platform, so it cannot shadow the other platform's tools (B0003, B0008).
 - Installed and sourced code must stay portable across GNU, busybox, and BSD
   userland. `stat -c`, `sed -i`, and `sha256sum` are not portable; use the
   `file_mode` helper, rewrite through a temporary file, and use the platform's
@@ -107,10 +107,28 @@ which adds only Claude-specific workflow notes.
   backed up and replaced by the link; any existing symlink is left alone.
 - `codex/rules/` - Codex execpolicy rules installed to `~/.codex/rules`.
 - `.agents/skills/emi-dev-machines/` - repository-local rules and workflows.
+- `docs/decisions/` and `docs/bugs/` - this repository's decision and bug
+  records; `.agents/records.json` sets their layout (see "Decision And Bug
+  Records").
 - `scripts/lib/common.sh` - platform-neutral installer functions shared by
   `scripts/install.sh` (Ubuntu) and `scripts/install-macos.sh` (macOS).
 - `shell/common.sh` - shell commands shared by `shell/bashrc.custom` and
   `shell/zshrc.custom`.
+
+## Decision And Bug Records
+
+This repository keeps records as the shared seed's "Decision and bug records"
+rule and the `records` skill describe; `.agents/records.json` sets the layout.
+
+- Before the first edit, run `agent-records <files>`, or
+  `node skills/records/scripts/agent-records.mjs <files>` where the command is
+  not installed yet, and read what it names.
+- Rules here and in `.agents/skills/emi-dev-machines/rules/` cite their
+  records as the `records` skill's "When to write a record" section says.
+- Files the installer copies onto a machine, such as the seeds, `skills/`,
+  `hooks/*.mjs`, and `shell/`, never cite a record ID, because the records do
+  not travel with them. The `records` skill is the exception: its IDs are
+  format examples (D0027).
 
 ## Verification
 

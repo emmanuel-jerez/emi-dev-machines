@@ -1,5 +1,7 @@
 # Git and pull-request rules
 
+- **Applies to:** `.github/`, `bin/git-proceed`, `skills/git-proceed/`, `skills/github-pr/`, `skills/mr-pr-description/`, `hooks/git-guard.mjs`
+
 - Use an isolated task worktree for implementation work.
 - Never commit directly on `main`, push to `origin/main`, or bypass hooks.
 - Rebase and push rebased branches as the shared seed's "Rebase, never merge",
@@ -7,7 +9,7 @@
   force-push `main`.
 - Preserve unrelated work and use non-destructive Git inspection before cleanup.
 - Run pull-request work through `git-proceed`, as the shared seed's "Default
-  for PR work" rule describes.
+  for PR work" rule describes (D0024).
 - This repository is on GitHub. Open, update, and read pull requests with
   gh-agent, as the `github-pr` skill describes. Agents never merge.
 

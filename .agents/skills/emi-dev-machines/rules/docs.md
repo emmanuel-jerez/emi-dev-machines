@@ -1,16 +1,19 @@
 # Documentation rules
 
+- **Applies to:** `*.md`
+
 - Keep `README.md` high level: why the bootstrap exists, what it sets up, and
   the step-by-step install. Keep `docs/reference.md` aligned with the exact
   prerequisite, installer, verification, and cleanup behavior, and keep the
-  README's steps consistent with it.
+  README's steps consistent with it (D0003).
 - Manual commands in the docs, such as migration or cleanup steps, follow the
   same rules as installer code. After rebasing onto a change to a rule,
-  recheck the commands and any "the one exception" wording against it.
+  recheck the commands and any "the one exception" wording against it
+  (B0007).
 - Update the closest document in the same change as a behavior change; remove
   obsolete examples rather than leaving competing instructions.
 - State the supported tools plainly. Do not describe removed Cursor behavior as
-  current support.
+  current support (D0001).
 - Keep reusable skill guidance client-neutral in `skills/` and avoid manually
   maintained client-specific copies. The imported engineering skills are the
   exception: keep them as upstream publishes them, apart from the edits the
@@ -27,7 +30,7 @@
   Before finishing a rule that decides what counts as a user's request or
   approval, test it against the owner's own words in the conversation that
   produced it, such as "git proceed with this". A rule that would block the
-  owner's own phrasing is wrong as written.
+  owner's own phrasing is wrong as written (B0025).
 - When a skill, workflow, or seed depends on a rule defined elsewhere, name
   that rule by its exact heading and add only what is specific to the
   dependent file. Do not restate the rule, including its commands, flags, or
@@ -36,7 +39,7 @@
   bootstrap skill's section as `` `name` skill's "Heading" ``:
   `./scripts/check.sh` fails when that heading is missing from the skill, so
   a renamed section cannot strand the pointer. A list of example requests that the
-  rule covers is a trigger list too. A bullet label in the shared seed, such
+  rule covers is a trigger list too (B0021). A bullet label in the shared seed, such
   as "Rebase, never merge", counts as a heading. A pointer to a section of a
   template another skill defines, such as a pull request description heading,
   uses that template's exact heading too, never an invented one like "notes".
@@ -46,7 +49,8 @@
   section's steps, because an always-loaded seed that summarizes a skill
   becomes a second copy that drifts. When you change a rule's content, grep
   for every file that names it and reduce each one to a pointer that names
-  the exact heading, in the same change; fixing paraphrases one review at a time leaves the rest drifting.
+  the exact heading, in the same change; fixing paraphrases one review at a
+  time leaves the rest drifting (B0020).
   The user-facing contract in
   `docs/reference.md` may describe the behavior in full; agent guidance points
   to the seed.
@@ -58,14 +62,14 @@
 - Keep one skill's sections consistent with each other. When a section says
   an item does not count, such as an artifact that is evidence but not a
   source, qualify that item in every other list in the skill that names it;
-  an agent satisfies whichever list it reads first. The same holds across
+  an agent satisfies whichever list it reads first (B0019). The same holds across
   files: when a seed rule routes work to a skill, or excludes work from it,
   check each boundary case against every section of that skill, such as a
-  bounded push to a branch that already has an open pull request. When a seed
+  bounded push to a branch that already has an open pull request (B0022). When a seed
   rule limits what an agent may do, also check it against the seed's rules
   that require an action, such as the start-of-task update in "Before starting
   work", and allow that action by heading where the two meet; otherwise the
-  agent cannot follow both. When a seed rule must hold inside an imported
+  agent cannot follow both (B0024). When a seed rule must hold inside an imported
   skill, record it as an exception at each place the "imported skill wins"
   rule is stated: `AGENTS.md`, the local skill's Conflict Policy, and
   `docs/reference.md`'s Imported Engineering Skills. Do not edit the imported
@@ -77,4 +81,5 @@
   and Homebrew sections are the reference examples.
 - When a change makes an installed command depend on state that only a full
   installer run creates, say which existing machines need that run before any
-  documented shortcut, such as copying the `~/.local/bin` wrappers, works.
+  documented shortcut, such as copying the `~/.local/bin` wrappers, works
+  (B0006).
