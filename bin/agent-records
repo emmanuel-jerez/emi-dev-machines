@@ -12,5 +12,6 @@ done
 
 printf 'agent-records: the records skill is not installed in %s or %s.\n' \
   "$HOME/.claude/skills" "$HOME/.codex/skills" >&2
-printf 'Run emi-dev-machines/scripts/install.sh, or install.sh --skills-only.\n' >&2
+printf 'Run emi-dev-machines/scripts/install.sh on Ubuntu or scripts/install-macos.sh on macOS,\n' >&2
+printf 'or either one with --skills-only.\n' >&2
 exit 1

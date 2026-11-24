@@ -14,7 +14,9 @@ depend on an agent reading prose.
 
 The `agent-records` command does the bookkeeping. If it is not on `PATH`, run
 `node <this skill's folder>/scripts/agent-records.mjs` instead. Run
-`agent-records --help` for every command.
+`agent-records --help` for every command. Where a repository's own guidance
+names its own records commands, such as `pnpm records`, use those instead:
+`agent-records` would rewrite its generated files in a different form.
 
 ## Before the first edit
 
@@ -94,6 +96,10 @@ arriving is a sign that rung 1 or 2 was skipped.
 
 ## Wire it into the project
 
+- The command is installed per machine, so CI and machines without it lack
+  it. Guard each call with `command -v agent-records` and print that the
+  records check was skipped when it is absent, so a commit or CI run on such a
+  machine does not fail on a missing command.
 - The project's check command runs `agent-records check`. It fails on a
   missing header line, an unknown Status, an Area path that no longer exists,
   a guard that is not run or does not cite its record, a stale index, a dead

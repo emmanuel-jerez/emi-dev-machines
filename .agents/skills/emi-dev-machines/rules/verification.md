@@ -36,6 +36,11 @@
   `spawnSync` sets `maxBuffer` well above Node's 1 MiB default. File lists from
   `git ls-files` pass that limit in a large repository and crash the tool with
   `ENOBUFS`; `tests/agent-records.test.mjs` covers the records tool.
+- When one part of a tool validates input that another part interprets, such
+  as a check that accepts a record's Area and the lookup that matches files
+  against it, route both through one function and test an unusual accepted
+  value, such as a glob, from validation through to use. A value the check
+  passes but the lookup cannot read fails silently.
 - Keep `./scripts/check.sh` limited to non-privileged, reproducible
   validation. No BWS token, system mutation, or real installation belongs in
   it.

@@ -262,3 +262,26 @@ test('check reads file lists larger than a default child-process buffer', () => 
   const result = run(root, 'check');
   assert.equal(result.code, 0, result.err);
 });
+
+test('a glob in an Area matches the files it names', () => {
+  const root = repo();
+  addRecords(root);
+  write(root, 'docs/bugs/0003-x.md', BUG('0003', 'Globbed bug', '`scripts/*.sh`'));
+  run(root, 'index');
+  assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+  assert.match(run(root, 'scripts/install.sh').out, /B0003 Globbed bug/);
+  assert.doesNotMatch(run(root, 'docs/agents/shell.md').out, /B0003/);
+});
+
+test('a title after -- is taken as words, not paths', () => {
+  const root = repo();
+  const { out } = run(root, 'new', 'bug', '--', '--config', 'leaked');
+  assert.equal(out.trim(), 'docs/bugs/0001-config-leaked.md');
+});
+
+test('a path after -- is looked up even when it names a command', () => {
+  const root = repo();
+  const { code, err } = run(root, '--', 'check');
+  assert.equal(code, 0);
+  assert.match(err, /check does not exist; looking it up as written/);
+});

@@ -107,10 +107,14 @@ function section(text, heading) {
   return match?.[1]?.trim().replace(/\s*\n\s*/g, ' ') || undefined;
 }
 
-/** `*.ext` matches by extension, a bare file name by name, a path itself and the files in it. */
+/**
+ * `*.ext` matches by extension, a bare file name by name, a path with `*` or `?` as a glob, and
+ * any other path itself and the files in it.
+ */
 function areaNamesFile(area, file) {
-  if (area.startsWith('*.')) return file.endsWith(area.slice(1));
+  if (area.startsWith('*.') && !area.includes('/')) return file.endsWith(area.slice(1));
   if (!area.includes('/')) return path.posix.basename(file) === area;
+  if (/[*?]/.test(area)) return globRegex(area).test(file);
   return file === area || file.startsWith(area.endsWith('/') ? area : `${area}/`);
 }
 
@@ -619,34 +623,38 @@ function init(repo) {
   writeIndexes(repo);
   console.log(created.length > 0 ? `Created:\n${created.map((file) => `  ${file}`).join('\n')}` : 'Nothing to create.');
   console.log(
-    'Next: name the records policy in the agent guidance, run `agent-records check` from the project check, and `agent-records staged` from the pre-commit hook. See the records skill.',
+    'Next: name the records policy in the agent guidance, run `agent-records check` from the project check and `agent-records staged` from the pre-commit hook, each skipped with a message where the command is not installed. See the records skill, "Wire it into the project".',
   );
 }
 
 // --- main ----------------------------------------------------------------------
 
 function main(argv) {
+  // Everything after `--` is a word, never a command or an option.
   const args = [];
   let configPath;
-  let paths = false;
+  let afterDashes = -1;
   for (let i = 0; i < argv.length; i++) {
-    if (!paths && argv[i] === '--') paths = true;
-    else if (!paths && argv[i] === '--config') configPath = argv[++i];
-    else if (!paths && (argv[i] === '-h' || argv[i] === '--help')) {
+    if (afterDashes < 0 && argv[i] === '--') afterDashes = args.length;
+    else if (afterDashes < 0 && argv[i] === '--config') {
+      configPath = argv[++i];
+      if (configPath === undefined) throw new UsageError('agent-records: --config needs a file.');
+    } else if (afterDashes < 0 && (argv[i] === '-h' || argv[i] === '--help')) {
       console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 20).map((line) => line.replace(/^\/\/ ?/, '')).join('\n'));
       return;
-    } else args.push(paths ? { path: argv[i] } : argv[i]);
+    } else args.push(argv[i]);
   }
   const root = repoRoot();
   const repo = makeRepo(root, loadConfig(root, configPath));
-  const [command, ...rest] = args;
+  const [command, ...rest] = afterDashes === 0 ? [undefined, ...args] : args;
+  if (command === undefined && args.length > 0) return lookup(repo, args);
   if (command === undefined) throw new UsageError('agent-records: name the files to look up, or a command; see agent-records --help.');
   if (command === 'check') return check(repo);
   if (command === 'index') return writeIndexes(repo);
   if (command === 'staged') return staged(repo);
   if (command === 'init') return init(repo);
   if (command === 'new') return newRecord(repo, rest[0], rest.slice(1));
-  return lookup(repo, args.map((arg) => (typeof arg === 'string' ? arg : arg.path)));
+  return lookup(repo, args);
 }
 
 try {

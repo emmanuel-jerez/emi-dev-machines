@@ -50,6 +50,11 @@
   The user-facing contract in
   `docs/reference.md` may describe the behavior in full; agent guidance points
   to the seed.
+- When a skill tells agents to call a command this bootstrap installs from a
+  project's own files, such as a hook, a check script, or CI, it also says
+  what those files do where the command is not installed, and it defers to a
+  repository that names its own command for the same job. Projects outlive
+  the machine that set them up.
 - Keep one skill's sections consistent with each other. When a section says
   an item does not count, such as an artifact that is evidence but not a
   source, qualify that item in every other list in the skill that names it;
