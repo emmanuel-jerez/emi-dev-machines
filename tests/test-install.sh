@@ -1937,7 +1937,8 @@ assert_line 'user_owned=1' "${zprofile_backups[0]}"
 assert_line 'user_owned=1' "$HOME/.zprofile"
 
 # A block from before the rename is replaced in place, keeping the rest of the
-# file, its mode, and a backup of the old content.
+# file, its mode, and a backup of the old content. Guards B0026: on macOS this
+# fails if the multi-line block reaches awk through -v.
 legacy_rc="$HOME/.legacy-rc"
 cat > "$legacy_rc" <<'EOF'
 before=1
