@@ -51,7 +51,8 @@ Start each with `agent-records new decision <title>` or
 `agent-records new bug <title>`, which picks the next number and fills in the
 template from the folder's README. Fill every required header line, and
 delete an optional one (`Area` on a decision, `Class`, `Guard`) that does not
-apply. Then run
+apply. A header line may wrap onto indented lines; any other line in the
+header fails the check, because no tool reads it. Then run
 `agent-records index`; never edit the generated index tables or class lists
 by hand. Never rewrite an accepted decision: mark it superseded and write a
 new one.

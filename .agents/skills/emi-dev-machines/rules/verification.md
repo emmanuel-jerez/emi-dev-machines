@@ -42,6 +42,9 @@
   data, such as every Area entry against the repository's files, rather than
   restating its syntax in the validator, because a restated syntax drifts.
   Read the data both parts see from one helper, too, such as one file list.
+  Parse a structured file, such as a record's header, once into one shape
+  that every reader uses, and have the check fail on any part the parser
+  could not read, rather than letting each reader match its own regex.
   Test an unusual accepted value, such as a glob or an untracked file, from
   validation through to use.
 - A tool that generates part of a file rewrites only its own section, bounded

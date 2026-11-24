@@ -96,19 +96,43 @@ function makeRepo(root, config) {
 
 // --- parsing -----------------------------------------------------------------
 
-function field(text, name) {
-  return new RegExp(`^- \\*\\*${name}:\\*\\* (.+)$`, 'm').exec(text)?.[1];
+/**
+ * A record or topic file, parsed once so that lookup, index and check all read the same thing.
+ * The header is the text before the first `## ` heading: its `# ` title and its
+ * `- **Field:** value` lines, where an indented line continues the field above it. Any other
+ * header line is kept in `unread`, and check() reports it, because no reader would see it.
+ */
+function parseDoc(raw) {
+  const text = raw.replace(/\r\n?/g, '\n');
+  const fields = new Map();
+  const unread = [];
+  let title;
+  let current;
+  const lines = text.split('\n');
+  let line = 0;
+  for (; line < lines.length && !lines[line].startsWith('## '); line++) {
+    const value = lines[line];
+    const fieldLine = /^- \*\*([^*]+):\*\*(?: (.*))?$/.exec(value);
+    if (fieldLine) {
+      current = fieldLine[1];
+      fields.set(current, (fieldLine[2] ?? '').trim());
+    } else if (current !== undefined && /^\s+\S/.test(value)) fields.set(current, `${fields.get(current)} ${value.trim()}`.trim());
+    else if (value.trim() === '') current = undefined;
+    else if (title === undefined && value.startsWith('# ')) title = value.slice(2).trim();
+    else unread.push({ line: line + 1, value });
+  }
+  const sections = new Map();
+  for (const part of lines.slice(line).join('\n').split(/^(?=## )/m)) {
+    const heading = /^## (.+)$/m.exec(part)?.[1]?.trim();
+    const body = part.replace(/^## .*\n?/, '').trim().replace(/\s*\n\s*/g, ' ');
+    if (heading !== undefined && body) sections.set(heading, body);
+  }
+  return { text, title, fields, sections, unread };
 }
 
 /** The files a header line names in backticks: a repository path, a bare file name or `*.ext`. */
 function backticked(value) {
   return [...(value ?? '').matchAll(/`([^`]+)`/g)].map((match) => match[1]);
-}
-
-/** The text under a `## heading`, as one line. */
-function section(text, heading) {
-  const match = new RegExp(`^## ${heading}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(text);
-  return match?.[1]?.trim().replace(/\s*\n\s*/g, ' ') || undefined;
 }
 
 /**
@@ -185,9 +209,9 @@ function readRecords(repo, folder) {
     .sort()
     .map((name) => {
       const file = `${dir}/${name}`;
-      const text = repo.read(file);
-      const title = /^# \d{4}\. (.+)$/m.exec(text)?.[1] ?? name;
-      return { id: FIELDS[folder].prefix + name.slice(0, 4), file, title, text, folder };
+      const doc = parseDoc(repo.read(file));
+      const title = /^\d{4}\. (.+)$/.exec(doc.title ?? '')?.[1] ?? name;
+      return { id: FIELDS[folder].prefix + name.slice(0, 4), file, title, doc, folder };
     });
 }
 
@@ -199,8 +223,8 @@ function readTopics(repo) {
     .sort()
     .map((name) => {
       const file = `${dir}/${name}`;
-      const text = repo.read(file);
-      return { file, title: /^# (.+)$/m.exec(text)?.[1] ?? name, text, areas: backticked(field(text, 'Applies to')) };
+      const doc = parseDoc(repo.read(file));
+      return { file, title: doc.title ?? name, doc, areas: backticked(doc.fields.get('Applies to')) };
     });
 }
 
@@ -215,9 +239,12 @@ function readClasses(repo) {
   return { preamble, classes, missing: false };
 }
 
-const guards = (record) => backticked(field(record.text, 'Guard'));
+const field = (record, name) => record.doc.fields.get(name);
+const areas = (record) => backticked(field(record, 'Area'));
+const guards = (record) => backticked(field(record, 'Guard'));
+const superseded = (record) => Boolean(field(record, 'Status')?.startsWith('Superseded'));
 const recordClasses = (record) =>
-  [...(field(record.text, 'Class') ?? '').matchAll(/\]\([^)#]*#([^)]+)\)/g)].map((match) => match[1]);
+  [...(field(record, 'Class') ?? '').matchAll(/\]\([^)#]*#([^)]+)\)/g)].map((match) => match[1]);
 
 // --- lookup ------------------------------------------------------------------
 
@@ -256,7 +283,7 @@ function printRecords(found, withLesson) {
   for (const { item, named } of found) {
     console.log(`  ${item.id} ${item.title} (${which(named)})`);
     console.log(`        ${item.file}`);
-    const lesson = withLesson ? section(item.text, 'How to avoid it') : undefined;
+    const lesson = withLesson ? item.doc.sections.get('How to avoid it') : undefined;
     // A terminal cannot follow a relative link, so keep only its text.
     if (lesson) console.log(`        Lesson: ${lesson.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')}`);
     const guardedBy = guards(item);
@@ -264,12 +291,11 @@ function printRecords(found, withLesson) {
   }
 }
 
-const bugArea = (record) => backticked(field(record.text, 'Area'));
 
 function staged(repo) {
   const files = repo.git('diff', '--cached', '--name-only', '-z');
   // The project's check, which the hook runs next, fails on a guarded bug's cause by itself.
-  const unguarded = matching(readRecords(repo, 'bugs'), bugArea, files).filter(({ item }) => guards(item).length === 0);
+  const unguarded = matching(readRecords(repo, 'bugs'), areas, files).filter(({ item }) => guards(item).length === 0);
   if (unguarded.length === 0) return;
   console.log('Bug records for the files in this commit that no check guards. Check the change does not bring one back:');
   printRecords(unguarded, true);
@@ -279,11 +305,11 @@ function lookup(repo, args) {
   const files = typedFiles(repo, args);
   const topics = matching(readTopics(repo), (topic) => topic.areas, files);
   const decisions = matching(
-    readRecords(repo, 'decisions').filter((record) => !field(record.text, 'Status')?.startsWith('Superseded')),
-    (record) => backticked(field(record.text, 'Area')),
+    readRecords(repo, 'decisions').filter((record) => !superseded(record)),
+    areas,
     files,
   );
-  const bugs = matching(readRecords(repo, 'bugs'), bugArea, files);
+  const bugs = matching(readRecords(repo, 'bugs'), areas, files);
   if (topics.length > 0) {
     console.log('Guidance for these files. Read each before the first edit:');
     for (const { item } of topics) console.log(`  ${item.file}  ${item.title}`);
@@ -312,7 +338,7 @@ function indexSection(text) {
 }
 
 function indexCell(folder, record) {
-  const value = field(record.text, FIELDS[folder].column) ?? '';
+  const value = field(record, FIELDS[folder].column) ?? '';
   if (folder === 'bugs') return value.replace(/ \(.*$/, '');
   return /^Superseded by \[[^\]]+\]\([^)]+\)/.exec(value)?.[0] ?? value.split(' ')[0] ?? '';
 }
@@ -387,21 +413,23 @@ function listFiles(repo, patterns) {
 function checkRecord(repo, record, known, files, problems) {
   const { config } = repo;
   for (const name of FIELDS[record.folder].required)
-    if (field(record.text, name) === undefined) problems.push(`${record.file}: missing the "${name}" line`);
-  if (!/^# \d{4}\. .+$/m.test(record.text)) problems.push(`${record.file}: its title must read "# NNNN. Title"`);
-  else if (!record.text.startsWith(`# ${record.file.match(/(\d{4})-[^/]*$/)[1]}.`))
+    if (field(record, name) === undefined) problems.push(`${record.file}: missing the "${name}" line`);
+  for (const { line, value } of record.doc.unread)
+    problems.push(`${record.file}:${line}: "${value.slice(0, 40)}" is neither the title, a "- **Field:** value" line nor an indented continuation, so no tool reads it`);
+  const number = /^(\d{4})\. ./.exec(record.doc.title ?? '')?.[1];
+  if (number === undefined) problems.push(`${record.file}: its title must read "# NNNN. Title"`);
+  else if (number !== record.file.match(/(\d{4})-[^/]*$/)[1])
     problems.push(`${record.file}: its title number does not match its file name`);
 
-  const area = backticked(field(record.text, 'Area'));
-  const superseded = field(record.text, 'Status')?.startsWith('Superseded');
+  const area = areas(record);
   // The lookup's own matcher decides, so the check passes exactly the entries a lookup can find.
-  if (config.checkAreas && !superseded)
+  if (config.checkAreas && !superseded(record))
     for (const entry of area)
       if (!files.some((file) => areaNamesFile(entry, file)))
         problems.push(`${record.file}: its Area names ${entry}, which matches no file in the repository; update it to where that code lives now`);
 
   if (record.folder === 'decisions') {
-    const status = field(record.text, 'Status');
+    const status = field(record, 'Status');
     if (status !== undefined && !STATUS.test(status))
       problems.push(`${record.file}: its Status must start with Active, Proposed or Superseded`);
     return;
@@ -409,11 +437,11 @@ function checkRecord(repo, record, known, files, problems) {
 
   // `agent-records <paths>` finds a bug record only by the paths in its Area line.
   if (area.length === 0) problems.push(`${record.file}: its Area line names no file or folder in backticks`);
-  if (section(record.text, 'How to avoid it') === undefined)
+  if (!record.doc.sections.has('How to avoid it'))
     problems.push(`${record.file}: has no "How to avoid it" section for its lesson`);
 
   // A guard names the record it enforces, so neither can be dropped without the other.
-  if (field(record.text, 'Guard') !== undefined) {
+  if (field(record, 'Guard') !== undefined) {
     const named = guards(record);
     if (named.length === 0) problems.push(`${record.file}: its Guard line names no check in backticks`);
     for (const requirement of config.guardRequirements)
@@ -430,7 +458,7 @@ function checkRecord(repo, record, known, files, problems) {
         problems.push(`${record.file}: its Guard ${guard} does not cite ${record.id}`);
     }
   }
-  if (field(record.text, 'Class') !== undefined) {
+  if (field(record, 'Class') !== undefined) {
     const linked = recordClasses(record);
     if (linked.length === 0) problems.push(`${record.file}: its Class line links no class in ${config.classes}`);
     for (const anchor of linked)
@@ -501,10 +529,10 @@ function check(repo) {
   const routerText = repo.exists(router) ? repo.read(router) : '';
   for (const topic of readTopics(repo)) {
     documents.add(topic.file);
-    if (field(topic.text, 'Applies to') === undefined) problems.push(`${topic.file}: missing the "Applies to" line`);
+    if (!topic.doc.fields.has('Applies to')) problems.push(`${topic.file}: missing the "Applies to" line`);
     if (!routerText.includes(path.posix.relative(path.posix.dirname(router), topic.file)))
       problems.push(`${router}: does not name ${topic.file}, so no agent is routed to it`);
-    if (config.budgets.topic) problems.push(...overBudget(topic.file, topic.text, config.budgets.topic));
+    if (config.budgets.topic) problems.push(...overBudget(topic.file, topic.doc.text, config.budgets.topic));
   }
   if (config.budgets.entry && repo.exists(config.entry))
     problems.push(...overBudget(config.entry, repo.read(config.entry), config.budgets.entry));

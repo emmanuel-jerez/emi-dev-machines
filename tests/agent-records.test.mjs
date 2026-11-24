@@ -361,3 +361,38 @@ test('lookup through a symlinked path finds the same records', () => {
   made.push(link);
   assert.match(run(root, path.join(link, 'scripts/install.sh')).out, /B0001 Unguarded bug \(scripts\/install\.sh\)/);
 });
+
+test('a wrapped header line keeps every entry for lookup and check', () => {
+  const root = repo();
+  addRecords(root);
+  write(root, 'docs/agents/shell.md', '# Shell rules\n\n- **Applies to:** `*.sh`,\n  `scripts/`\n');
+  write(root, 'tests/other.test.mjs', '// Guards B0003.\n');
+  write(
+    root,
+    'docs/bugs/0003-x.md',
+    BUG('0003', 'Wrapped', '`AGENTS.md`, and the script it runs\n  in `scripts/install.sh`', '- **Guard:** `tests/install.test.mjs`,\n  `tests/other.test.mjs`\n'),
+  );
+  run(root, 'index');
+  const err = run(root, 'check').err;
+  assert.match(err, /0003-x\.md: its Guard tests\/install\.test\.mjs does not cite B0003/);
+  assert.doesNotMatch(err, /other\.test\.mjs/);
+  assert.match(run(root, 'scripts/install.sh').out, /docs\/agents\/shell\.md[\s\S]*B0003 Wrapped/);
+});
+
+test('check reports a header line no reader would see', () => {
+  assert.match(
+    checkError((root) =>
+      write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`scripts/install.sh`').replace('- **Rule:**', 'Rule: none\n- **Rule:**')),
+    ),
+    /0003-x\.md:6: "Rule: none" is neither the title/,
+  );
+});
+
+test('a record with CRLF line endings reads like any other', () => {
+  const root = repo();
+  addRecords(root);
+  write(root, 'docs/bugs/0003-x.md', BUG('0003', 'Windows', '`scripts/install.sh`').replace(/\n/g, '\r\n'));
+  run(root, 'index');
+  assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+  assert.match(run(root, 'scripts/install.sh').out, /B0003 Windows[\s\S]*Lesson: Never do the thing\./);
+});
