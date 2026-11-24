@@ -7,7 +7,7 @@
 #
 # Every function here must behave identically on GNU, busybox, and BSD
 # userland, because ./scripts/check.sh runs the installer tests on Ubuntu, on
-# Alpine in CI, and on macOS. In particular: no `sed -i`, no `stat -c`, no
+# Alpine, and on macOS. In particular: no `sed -i`, no `stat -c`, no
 # unguarded `sha256sum`, and no multi-line `awk -v` value. Use `file_mode`,
 # temporary-file rewrites, the platform checksum tool, and `ENVIRON` instead.
 #
