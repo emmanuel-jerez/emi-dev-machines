@@ -124,6 +124,8 @@ test('lookup resolves paths where they were typed and expands folders', () => {
   assert.match(fromScripts.out, /B0001/);
   const folder = run(root, 'scripts');
   assert.match(folder.out, /B0001 Unguarded bug \(scripts\/install\.sh\)/);
+  write(root, 'scripts/new/untracked.sh', 'echo\n');
+  assert.match(run(root, 'scripts').out, /B0002 Guarded bug \([^)]*scripts\/new\/untracked\.sh/);
   const missing = run(root, 'scripts/nope.sh');
   assert.match(missing.err, /scripts\/nope\.sh does not exist/);
 });

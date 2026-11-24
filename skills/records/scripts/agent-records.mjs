@@ -87,7 +87,10 @@ function makeRepo(root, config) {
   // File lists outgrow execFileSync's 1 MiB default output buffer in a large repository.
   const git = (...args) =>
     execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).split('\0').filter(Boolean);
-  return { root, config, abs, exists, read, git };
+  /** The repository's files, tracked or new and not ignored: the one list lookups and checks use. */
+  const files = (...paths) =>
+    git('ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...paths).filter((file) => existsSync(abs(file)));
+  return { root, config, abs, exists, read, git, files };
 }
 
 // --- parsing -----------------------------------------------------------------
@@ -225,7 +228,7 @@ function typedFiles(repo, args) {
       console.error(`agent-records: ${arg} does not exist; looking it up as written.`);
       return [file];
     }
-    return statSync(absolute).isDirectory() ? repo.git('ls-files', '-z', '--', file || '.') : [file];
+    return statSync(absolute).isDirectory() ? repo.files(file || '.') : [file];
   });
 }
 
@@ -352,8 +355,7 @@ function overBudget(file, text, budget) {
 
 function listFiles(repo, patterns) {
   if (patterns.length === 0) return [];
-  const tracked = repo.git('ls-files', '-z', '--cached', '--others', '--exclude-standard');
-  return tracked.filter((file) => matchesPatterns(file, patterns) && repo.exists(file));
+  return repo.files().filter((file) => matchesPatterns(file, patterns));
 }
 
 function checkRecord(repo, record, known, files, problems) {
@@ -442,7 +444,7 @@ function check(repo) {
       problems.push(`${config.classes}: "${heading}" needs exactly one line starting "Records:"`);
 
   const records = new Map();
-  const repoFiles = repo.git('ls-files', '-z', '--cached', '--others', '--exclude-standard').filter((file) => repo.exists(file));
+  const repoFiles = repo.files();
   const documents = new Set([config.entry, ...config.documents]);
   if (config.router) documents.add(config.router);
   if (!missing) documents.add(config.classes);

@@ -40,9 +40,10 @@
   as a check that accepts a record's Area and the lookup that matches files
   against it, validate by running the interpreting function itself on real
   data, such as every Area entry against the repository's files, rather than
-  restating its syntax in the validator. A restated syntax drifts: the records
-  tool's Area check twice passed globs its lookup could not match. Test an
-  unusual accepted value, such as a glob, from validation through to use.
+  restating its syntax in the validator, because a restated syntax drifts.
+  Read the data both parts see from one helper, too, such as one file list.
+  Test an unusual accepted value, such as a glob or an untracked file, from
+  validation through to use.
 - Keep `./scripts/check.sh` limited to non-privileged, reproducible
   validation. No BWS token, system mutation, or real installation belongs in
   it.
