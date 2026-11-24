@@ -1,5 +1,7 @@
 # Security and environment rules
 
+- **Applies to:** `scripts/`, `shell/`, `hooks/`, `codex/`, `claude/config/settings.json`, `.claude/settings.json`, `.codex/hooks.json`
+
 - Do not read or print BWS environment files, secret values, or access tokens.
   Agents run BWS-backed commands only through `bws-secret-run`, as the
   `bws-env` skill describes, and never call `bws run` or `bws secret`

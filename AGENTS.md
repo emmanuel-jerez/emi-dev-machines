@@ -112,6 +112,21 @@ which adds only Claude-specific workflow notes.
 - `shell/common.sh` - shell commands shared by `shell/bashrc.custom` and
   `shell/zshrc.custom`.
 
+## Decision And Bug Records
+
+This repository keeps records as the shared seed's "Decision and bug records"
+rule and the `records` skill describe; `.agents/records.json` sets the layout.
+
+- Before the first edit, run `agent-records <files>`, or
+  `node skills/records/scripts/agent-records.mjs <files>` where the command is
+  not installed yet, and read what it names.
+- A rule here or in `.agents/skills/emi-dev-machines/rules/` gives its reason
+  in a clause and cites its record (`D` or `B` and the four-digit number); the
+  story of rejected options and past failures lives in the record.
+- Files the installer copies onto a machine, such as the seeds, `skills/`,
+  `hooks/*.mjs`, and `shell/`, never cite a record ID, because the records do
+  not travel with them.
+
 ## Verification
 
 Run `./scripts/check.sh` for repository changes. Update the README and `docs/reference.md` whenever

@@ -1,5 +1,7 @@
 # Verification rules
 
+- **Applies to:** `scripts/check.sh`, `tests/`, `hooks/`, `*.sh`, `*.mjs`
+
 - Run `./scripts/check.sh` for changes to installers, shell commands, shared
   skills, agent hooks under `hooks/`, Claude
   Code settings, this repository's `.claude/settings.json` and `.codex/hooks.json`,

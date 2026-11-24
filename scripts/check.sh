@@ -163,6 +163,14 @@ for seed in agents/config/AGENTS.md claude/config/CLAUDE.md; do
     done
 done
 
+# Installed files travel without this repository's records, so a record ID in
+# one points nowhere (AGENTS.md, "Decision And Bug Records"). The records
+# skill is exempt: its IDs are format examples and test fixtures.
+if git -C "$repo_root" grep -nE '\b[BD][0-9]{4}\b' -- agents/config claude/config skills \
+  'hooks/*.mjs' shell bin codex ':!skills/records'; then
+  fail "installed files must not cite this repository's record IDs"
+fi
+
 # Every MR/PR entrypoint must route to the shared description skill.
 for description_entrypoint in skills/github-pr/SKILL.md \
   skills/git-proceed/SKILL.md agents/config/AGENTS.md; do
@@ -417,10 +425,15 @@ if command -v node >/dev/null 2>&1; then
   node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' \
     "$repo_root/.codex/hooks.json" ||
     fail "the Codex project hooks must be valid JSON"
+  # The repository's own decision and bug records (AGENTS.md, "Decision And
+  # Bug Records"). This repository holds the tool's source, so it runs that
+  # copy rather than the installed command.
+  (cd "$repo_root" && INIT_CWD="$repo_root" node skills/records/scripts/agent-records.mjs check) ||
+    fail "the decision and bug records check failed"
   node --test "$repo_root"/hooks/*.test.mjs "$repo_root"/tests/*.test.mjs \
     "$repo_root"/hooks/project/*.test.mjs
 else
-  printf 'skipping Node.js hook and agent-records tests: node is not installed\n'
+  printf 'skipping Node.js hook tests, agent-records tests, and the records check: node is not installed\n'
 fi
 
 # Codex refuses to load a rules file whose match examples fail, so loading it

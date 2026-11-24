@@ -1,5 +1,7 @@
 # Documentation rules
 
+- **Applies to:** `*.md`
+
 - Keep `README.md` high level: why the bootstrap exists, what it sets up, and
   the step-by-step install. Keep `docs/reference.md` aligned with the exact
   prerequisite, installer, verification, and cleanup behavior, and keep the

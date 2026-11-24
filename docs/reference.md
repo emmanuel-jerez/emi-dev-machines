@@ -1244,8 +1244,8 @@ was not obvious from its symptom. A repository that keeps records has one file
 per decision in `docs/decisions/` (context, the choice, rejected alternatives,
 when to revisit) and one per such bug in `docs/bugs/` (symptom, cause, fix,
 how to avoid it), with recurring kinds of bug summed up in
-`docs/bugs/classes.md`. The guidance keeps the rules and cites records by ID,
-such as `D0007` or `B0016`.
+`docs/bugs/classes.md`. The guidance keeps the rules and cites records by ID:
+`D` or `B` and the record's four-digit number.
 
 For every non-obvious bug, and every decision that rules something out,
 agents take the strongest guardrail that fits, in this order: make the mistake impossible by
