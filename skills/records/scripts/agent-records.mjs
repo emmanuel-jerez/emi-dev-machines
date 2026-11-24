@@ -19,7 +19,7 @@
 // collides with a command name is passed after `--`.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const CONFIG_FILE = '.agents/records.json';
@@ -113,7 +113,10 @@ function parseDoc(raw) {
   for (; line < lines.length && !lines[line].startsWith('## '); line++) {
     const value = lines[line];
     const fieldLine = /^- \*\*([^*]+):\*\*(?: (.*))?$/.exec(value);
-    if (fieldLine) {
+    if (fieldLine && fields.has(fieldLine[1])) {
+      unread.push({ line: line + 1, value, reason: `a second "${fieldLine[1]}" line; join it to the first` });
+      current = undefined;
+    } else if (fieldLine) {
       current = fieldLine[1];
       fields.set(current, (fieldLine[2] ?? '').trim());
     } else if (current !== undefined && /^\s+\S/.test(value)) fields.set(current, `${fields.get(current)} ${value.trim()}`.trim());
@@ -248,22 +251,39 @@ const recordClasses = (record) =>
 
 // --- lookup ------------------------------------------------------------------
 
-/** A path with symlinks resolved as far as it exists, since Git reports the real repository root. */
+/**
+ * A path with symlinks in its folders resolved, since Git reports the real repository root. The
+ * last part keeps its own name: Git tracks a symlink as a file under that name.
+ */
 function realPath(absolute) {
-  let existing = absolute;
+  const folder = path.dirname(absolute);
+  let existing = folder;
   while (!existsSync(existing) && path.dirname(existing) !== existing) existing = path.dirname(existing);
-  return path.join(realpathSync(existing), path.relative(existing, absolute));
+  return path.join(realpathSync(existing), path.relative(existing, folder), path.basename(absolute));
+}
+
+function isSymlink(absolute) {
+  try {
+    return lstatSync(absolute).isSymbolicLink();
+  } catch {
+    return false;
+  }
 }
 
 function typedFiles(repo, args) {
   return args.flatMap((arg) => {
     const absolute = realPath(path.resolve(typedIn(), arg));
     const file = path.relative(repo.root, absolute).split(path.sep).join('/');
-    if (!existsSync(absolute)) {
+    if (file.startsWith('../') || file === '..' || path.isAbsolute(file)) {
+      console.error(`agent-records: ${arg} is outside the repository; skipped.`);
+      return [];
+    }
+    if (!existsSync(absolute) && !isSymlink(absolute)) {
       console.error(`agent-records: ${arg} does not exist; looking it up as written.`);
       return [file];
     }
-    return statSync(absolute).isDirectory() ? repo.files(file || '.') : [file];
+    // A symlink is a file to Git, even one that points at a folder.
+    return lstatSync(absolute).isDirectory() ? repo.files(file || '.') : [file];
   });
 }
 
@@ -414,8 +434,10 @@ function checkRecord(repo, record, known, files, problems) {
   const { config } = repo;
   for (const name of FIELDS[record.folder].required)
     if (field(record, name) === undefined) problems.push(`${record.file}: missing the "${name}" line`);
-  for (const { line, value } of record.doc.unread)
-    problems.push(`${record.file}:${line}: "${value.slice(0, 40)}" is neither the title, a "- **Field:** value" line nor an indented continuation, so no tool reads it`);
+  for (const { line, value, reason } of record.doc.unread)
+    problems.push(
+      `${record.file}:${line}: ${reason ?? `"${value.slice(0, 40)}" is neither the title, a "- **Field:** value" line nor an indented continuation`}, so no tool reads it`,
+    );
   const number = /^(\d{4})\. ./.exec(record.doc.title ?? '')?.[1];
   if (number === undefined) problems.push(`${record.file}: its title must read "# NNNN. Title"`);
   else if (number !== record.file.match(/(\d{4})-[^/]*$/)[1])

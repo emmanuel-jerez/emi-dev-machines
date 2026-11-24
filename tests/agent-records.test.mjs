@@ -396,3 +396,25 @@ test('a record with CRLF line endings reads like any other', () => {
   assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
   assert.match(run(root, 'scripts/install.sh').out, /B0003 Windows[\s\S]*Lesson: Never do the thing\./);
 });
+
+test('check reports a header field given twice', () => {
+  assert.match(
+    checkError((root) => write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`scripts/install.sh`').replace('- **Rule:**', '- **Area:** `AGENTS.md`\n- **Rule:**'))),
+    /0003-x\.md:6: a second "Area" line/,
+  );
+});
+
+test('lookup keeps a symlink under its own name, and skips links out of the repository', () => {
+  const root = repo();
+  addRecords(root);
+  symlinkSync('install.sh', path.join(root, 'scripts/link.sh'));
+  write(root, 'docs/bugs/0003-x.md', BUG('0003', 'Linked', '`scripts/link.sh`'));
+  const outside = mkdtempSync(path.join(tmpdir(), 'agent-records-out-'));
+  made.push(outside);
+  symlinkSync(outside, path.join(root, 'scripts/out'));
+  run(root, 'index');
+  assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+  assert.match(run(root, 'scripts/link.sh').out, /B0003 Linked/);
+  const out = run(root, 'scripts/out');
+  assert.equal(out.code, 0, out.err);
+});
