@@ -201,6 +201,7 @@ describe("git-guard destructive commands", () => {
   }
 });
 
+// Guards B0013: git commands wrapped in a shell or eval are still checked.
 describe("git-guard shell wrappers", () => {
   for (const command of [
     "bash -c 'git reset --hard'",

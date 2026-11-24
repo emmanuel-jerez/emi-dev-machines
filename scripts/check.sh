@@ -122,6 +122,7 @@ for managed_setting in '"autoMemoryEnabled": false' '"autoDreamEnabled": false' 
   grep -Fq "$managed_setting" "$repo_root/claude/config/settings.json" ||
     fail "the seeded Claude settings must contain $managed_setting"
 done
+# Guards B0014: deny rules match a flag anywhere, not in one position.
 # Deny rules are the machine-wide backstop for secrets and irreversible git
 # commands; docs/reference.md lists the variants they still miss.
 for required_deny in 'Read(//**/.envrc)' 'Read(//**/.env.staging)' 'Read(//**/.env.test)' \
@@ -167,7 +168,7 @@ done
 # one points nowhere (AGENTS.md, "Decision And Bug Records"). The records
 # skill is exempt: its IDs are format examples and test fixtures.
 if git -C "$repo_root" grep -nE '\b[BD][0-9]{4}\b' -- agents/config claude/config skills \
-  'hooks/*.mjs' shell bin codex ':!skills/records'; then
+  'hooks/*.mjs' shell bin codex ':!skills/records' ':!hooks/*.test.mjs' ':!hooks/project'; then
   fail "installed files must not cite this repository's record IDs"
 fi
 

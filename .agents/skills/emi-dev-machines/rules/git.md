@@ -9,7 +9,7 @@
   force-push `main`.
 - Preserve unrelated work and use non-destructive Git inspection before cleanup.
 - Run pull-request work through `git-proceed`, as the shared seed's "Default
-  for PR work" rule describes.
+  for PR work" rule describes (D0024).
 - This repository is on GitHub. Open, update, and read pull requests with
   gh-agent, as the `github-pr` skill describes. Agents never merge.
 

@@ -286,17 +286,14 @@ The shared instruction seed, `agents/config/AGENTS.md`, backs this up with a
 any software engineering question or query, including conceptual overviews and
 comparisons, starts with `find-docs` and the vendor's first-party docs, never
 training data. The
-rule lives in the always-loaded seed as well as the skill description because
-agents skipped the skill when a question read as conceptual rather than as an
-API lookup; a skill description alone only helps when the agent decides it
-applies.
+rule lives in the always-loaded seed as well as the skill description, because
+a description only helps once the agent decides the skill applies (D0022,
+B0017).
 
 The same rule covers writing, changing, scaffolding, configuring, migrating,
-debugging, and reviewing code, not only answering questions. Agents scoped by
-the question-only wording built features against a framework version newer
-than their training data with no lookup at all, relying on installed type
-definitions, scaffolder output, and lint errors until the code passed. Those
-artifacts show what compiles, not what the docs recommend. `find-docs` has a
+debugging, and reviewing code, not only answering questions. Installed type
+definitions, scaffolder output, and lint errors show what compiles, not what
+the docs recommend (B0018). `find-docs` has a
 "Before writing code" section: read the project's own context and the exact
 version in its lockfile, look up each API and pattern the change uses before
 the first edit, look up again when a tool error is unexpected, and name the

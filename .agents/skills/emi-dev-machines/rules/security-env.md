@@ -22,9 +22,9 @@
   comes from fnm's latest LTS, unverified, as those safety defaults record;
   fnm itself stays pinned by checksum. Go follows the
   latest stable release: the owner asked for the latest stable Go on every
-  run. Ubuntu reads the version from go.dev and accepts the archive only when
+  run (D0005). Ubuntu reads the version from go.dev and accepts the archive only when
   its detached signature verifies with the checked-in primary fingerprint of
-  Google's Linux package signing key; macOS upgrades Homebrew's `go`. Do not
+  Google's Linux package signing key; macOS upgrades Homebrew's `go` (D0006). Do not
   extend either exception to other tools without the owner's request, and do
   not replace the Go signer check with a checksum fetched from the same site.
 - Treat package repositories and signing keys as security boundaries: document
@@ -33,10 +33,9 @@
   signature and expected Developer Team ID, not only its checksum. When the
   vendor ships no Developer ID signature (ad-hoc or unsigned, as pnpm does),
   keep the checksum pin and record the exception and its reason in
-  `docs/reference.md`.
+  `docs/reference.md` (D0007).
 - Before documenting a removal command for a package, check whether a system
-  package also owns it. NodeSource's Node.js package ships `corepack`, for
-  example, so `npm uninstall -g corepack` would delete files dpkg owns.
+  package manager also owns its files, and leave those to it (B0005, B0007).
 - A third-party tool whose only supported install path pipes a script into a
   shell stays a documented manual prerequisite. Homebrew is the reference case:
   verify it is present and stop with instructions rather than installing it.
@@ -46,12 +45,13 @@
 - Before replacing a system-wide install with a user-level one, such as a
   package at `/usr/bin` with a per-user version manager, find what ran it
   outside interactive shells: enabled agent hooks, editors, and remote
-  launchers. Keep it reachable for them, or document that it no longer is.
+  launchers. Keep it reachable for them, or document that it no longer is
+  (B0009, D0012).
 - Replace an installed toolchain or binary by unpacking beside it and moving it
   into place, and restore the previous copy from every exit path, signals
-  included. A privileged staging directory must be readable by the code that
+  included (B0002). A privileged staging directory must be readable by the code that
   checks it. A pasted prerequisites copy of such an install keeps the same
-  staging, cleanup trap, and verification steps as the installer.
+  staging, cleanup trap, and verification steps as the installer (B0004).
 - Existing user configuration is user-owned. Back it up before replacing it, or
   preserve it and document the manual migration path.
 - Commands that delete packages, branches, worktrees, or caches must make the
@@ -61,8 +61,8 @@
   force-removed.
 - Treat Claude Code permission deny rules as a backstop, never as a boundary.
   A `Read` rule stops the file tools and shell readers that name the path, but
-  not interpreters, globs, `bash -c`, `eval`, or a dependency a command starts;
-  live tests showed `node -e` reading a denied `.env`. Do not document or rely
+  not interpreters, globs, `bash -c`, `eval`, or a dependency a command starts
+  (D0020). Do not document or rely
   on deny rules as protecting a secret: real secrets go through bws-agent, and
   `docs/reference.md` keeps the list of known gaps current when rules change.
 - List each secret filename in a seeded `Read` deny rule separately. A user-scope
@@ -70,14 +70,13 @@
   `.env.example` blocks the template too, and Claude Code does not expand brace
   patterns such as `.env.{dev,test}`, so such a rule matches nothing.
 - Write a seeded Bash deny rule for a git command as `git *<command>*<flag>`,
-  so the flag matches anywhere after the subcommand, instead of listing
-  positions. Prefix rules such as `git push --force:*` or `git reset --hard:*`
-  miss `git -C <dir> push`, `git reset HEAD --hard`, and `git clean build -f`,
-  and adding one rule per position kept missing forms. Verify a changed rule
+  so the flag matches anywhere after the subcommand, never one rule per flag
+  position, which misses forms such as `git -C <dir> push` (B0014, D0017).
+  Verify a changed rule
   list in a live headless session against a throwaway repository, with both
   commands that must be denied and everyday commands that must still run;
   reading the patterns is not enough.
 - Keep Claude Code's sandbox out of the settings seed. On Linux it enforces only
   concrete paths, so it does not protect glob-named secrets, and filesystem
-  isolation breaks `pnpm add` and gh-agent's BWS token lookup. Per-project
+  isolation breaks `pnpm add` and gh-agent's BWS token lookup (D0019). Per-project
   opt-in with concrete paths, as `docs/reference.md` shows, is the supported use.

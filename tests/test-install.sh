@@ -471,6 +471,7 @@ EOF
     builtin command "$@"
   }
   : > "$FNM_LOG"
+  # Guards B0010: every fnm lookup skips a non-executable fnm.
   install_node_runtime || fail "used a non-executable fnm from PATH"
   [[ "$node_bin_dir" == "$FNM_NODE_BIN" ]] || fail "did not fall back to the installed fnm"
 
@@ -524,6 +525,7 @@ EOF
   : > "$CODEX_INSTALL_LOG"
   install_codex || fail "install_codex failed"
   assert_line '/ pnpm --config.minimum-release-age=0 add -g @openai/codex@latest' "$CODEX_INSTALL_LOG"
+  # Guards B0012: Codex installs with pnpm, never npm.
   [[ "$(wc -l < "$CODEX_INSTALL_LOG")" -eq 1 ]] || fail "install_codex ran more than the pnpm install"
   [[ "$(sed -n 2p "$repo_root/bin/codex-update")" == \
     'exec pnpm --config.minimum-release-age=0 add -g @openai/codex@latest' ]] ||
@@ -771,6 +773,7 @@ FIXTURE
 
   # A failure after the old toolchain moved aside puts it back.
   fail_final_move=true
+  # Guards B0002: a failed Go swap restores the old toolchain.
   if (install_go) 2>/dev/null; then fail 'reported success when the new Go could not be moved in'; fi
   fail_final_move=false
   assert_go_version go1.28.1
@@ -2112,10 +2115,8 @@ fi
 
 # --- nvm's Node wins over Homebrew's node ------------------------------------
 
-# Regression test for a real Mac where Homebrew had installed node as a formula
-# dependency. The user's own rc had already loaded nvm, so reloading nvm left
-# its bin in place, and Homebrew's shellenv then put /opt/homebrew/bin ahead of
-# it. Stage that end state directly: a Homebrew-like bin with its own node sits
+# nvm's Node must win over a Homebrew node even when the user's rc already
+# loaded nvm (B0001). Stage that end state directly: a Homebrew-like bin with its own node sits
 # ahead of nvm's bin, and the stub nvm.sh only reports NVM_BIN, as nvm does
 # when its bin is already on PATH. The shell block must still resolve nvm's.
 brew_node_home="$temp_root/brew-node-home"
@@ -2134,6 +2135,7 @@ resolved_node="$(HOME="$brew_node_home" NVM_DIR="$brew_node_nvm" \
     command -v node
   ")"
 [[ "$resolved_node" == "$brew_node_nvm_bin/node" ]] ||
+  # Guards B0001: nvm's Node must win over Homebrew's.
   fail "Homebrew node shadowed nvm node; resolved to: $resolved_node"
 printf 'nvm node wins over Homebrew node after the managed shell block\n'
 
@@ -2207,6 +2209,7 @@ resolved_both="$(env -u FNM_MULTISHELL_PATH HOME="$fnm_shell_home" NVM_DIR="$bot
     command -v node
   ")"
 [[ "$resolved_both" == "$both_nvm/bin/node" ]] ||
+  # Guards B0008: fnm must not displace nvm's Node.
   fail "fnm's Node shadowed nvm's when both were loaded; resolved: $resolved_both"
 printf 'nvm node keeps priority when the shell loads both nvm and fnm\n'
 
@@ -2238,6 +2241,7 @@ chmod +x "$profile_default_bin/node"
 resolved_login_node="$(env -u FNM_DIR -u FNM_MULTISHELL_PATH HOME="$profile_home" \
   PATH="/usr/bin:/bin" sh -c ". '$repo_root/shell/profile.custom'; command -v node")"
 [[ "$resolved_login_node" == "$profile_default_bin/node" ]] ||
+  # Guards B0009: login shells reach fnm's default Node.
   fail "profile.custom did not put fnm's default Node on PATH; resolved: $resolved_login_node"
 loaded_path="$(env -u FNM_DIR HOME="$profile_home" FNM_MULTISHELL_PATH="$temp_root/loaded" \
   PATH="/usr/bin:/bin" sh -c ". '$repo_root/shell/profile.custom'; printf '%s' \"\$PATH\"")"

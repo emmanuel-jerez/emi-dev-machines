@@ -94,6 +94,7 @@ describe("check-on-stop", () => {
     assert.match(stop(false).stderr, /attempt 1 of 3/);
   });
 
+  // Guards B0016: the Stop gate blocks only on failures the session caused.
   test("stays quiet when the check already failed at session start", () => {
     setCheck(false);
     start();
@@ -124,6 +125,7 @@ describe("check-on-stop", () => {
     assert.equal(existsSync(path.join(state, "claude-check-baseline-s1")), true);
   });
 
+  // Guards B0023: a failing baseline's age is refreshed at each stop too.
   test("refreshes the baseline's age at each stop so a long session keeps it", () => {
     setCheck(false);
     start();
