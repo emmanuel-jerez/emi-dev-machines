@@ -187,15 +187,32 @@ test('check rejects broken record headers', () => {
 test('check rejects an Area that names a path that no longer exists', () => {
   assert.match(
     checkError((root) => write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`scripts/gone.sh`'))),
-    /Area names scripts\/gone\.sh, which does not exist/,
+    /Area names scripts\/gone\.sh, which matches no file in the repository/,
   );
   // A bare file name or extension is a pattern, not a path, and a superseded decision is history.
   const root = repo();
   addRecords(root);
-  write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`install.sh`, `*.sh`'));
+  write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`install.sh`, `*.sh`, `install*`'));
   write(root, 'docs/decisions/0003-x.md', DECISION('0003', 'X', 'Superseded by [0001](0001-use-shell.md)', '`scripts/gone.sh`'));
   run(root, 'index');
   assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+});
+
+test('check rejects any Area entry the lookup cannot match', () => {
+  for (const entry of ['`gone.sh`', '`*.py`', '`Dockerfile*`', '`lib/**/*.sh`'])
+    assert.match(
+      checkError((root) => write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', entry))),
+      new RegExp(`Area names ${entry.slice(1, -1).replace(/[.*?]/g, '\\$&')}, which matches no file`),
+    );
+});
+
+test('a slashless glob Area matches by file name', () => {
+  const root = repo();
+  addRecords(root);
+  write(root, 'docs/bugs/0003-x.md', BUG('0003', 'Named by glob', '`inst*.sh`'));
+  run(root, 'index');
+  assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+  assert.match(run(root, 'scripts/install.sh').out, /B0003 Named by glob/);
 });
 
 test('check holds guards to files the project runs that cite the record', () => {
@@ -236,6 +253,16 @@ test('check routes every topic and enforces budgets', () => {
     checkError((root) => write(root, 'AGENTS.md', `# G\n\n[x](docs/agents/shell.md)\n\n- ${'a'.repeat(50)}\n`), { budgets: { entry: { file: 1000, bullet: 40 } } }),
     /AGENTS\.md:5: a 52-byte bullet, over the 40-byte cap/,
   );
+});
+
+test('new fills in the template from the folder README, and index escapes pipes', () => {
+  const root = repo();
+  const readme = path.join(root, 'docs/bugs/README.md');
+  writeFileSync(readme, readFileSync(readme, 'utf8').replace('- **Rule:**', '- **Ticket:** JIRA-n\n- **Rule:**'));
+  const { out } = run(root, 'new', 'bug', 'a | b');
+  assert.match(readFileSync(path.join(root, out.trim()), 'utf8'), /- \*\*Ticket:\*\* JIRA-n/);
+  run(root, 'index');
+  assert.match(readFileSync(readme, 'utf8'), /\| a \\\| b \|/);
 });
 
 test('new numbers the next record from its template', () => {

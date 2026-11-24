@@ -38,9 +38,11 @@
   `ENOBUFS`; `tests/agent-records.test.mjs` covers the records tool.
 - When one part of a tool validates input that another part interprets, such
   as a check that accepts a record's Area and the lookup that matches files
-  against it, route both through one function and test an unusual accepted
-  value, such as a glob, from validation through to use. A value the check
-  passes but the lookup cannot read fails silently.
+  against it, validate by running the interpreting function itself on real
+  data, such as every Area entry against the repository's files, rather than
+  restating its syntax in the validator. A restated syntax drifts: the records
+  tool's Area check twice passed globs its lookup could not match. Test an
+  unusual accepted value, such as a glob, from validation through to use.
 - Keep `./scripts/check.sh` limited to non-privileged, reproducible
   validation. No BWS token, system mutation, or real installation belongs in
   it.

@@ -1257,7 +1257,7 @@ Codex copy otherwise. It needs Node.js and no packages.
 | --- | --- |
 | `agent-records <paths>` | Lists the topic files, active decisions, and bug records for those files or folders, each bug with its lesson and guards. Paths resolve where they were typed. |
 | `agent-records staged` | Lists only the unguarded bug records for the staged files, for a pre-commit hook. Prints nothing when none match. |
-| `agent-records check` | Fails on a missing header line, an unknown decision Status, an Area path that no longer exists, a guard the project does not run or that does not cite its record, a stale index, a dead link or heading anchor, a cited record ID with no record, an unrouted topic file, or guidance over its byte budget. |
+| `agent-records check` | Fails on a missing header line, an unknown decision Status, an Area entry that matches no file in the repository, a guard the project does not run or that does not cite its record, a stale index, a dead link or heading anchor, a cited record ID with no record, an unrouted topic file, or guidance over its byte budget. |
 | `agent-records index` | Writes the generated index tables and bug-class lists. |
 | `agent-records new bug\|decision <title>` | Creates the next numbered record from its template. |
 | `agent-records init` | Creates `.agents/records.json`, both record folders with their READMEs, and `classes.md` where missing. It never overwrites a file. |

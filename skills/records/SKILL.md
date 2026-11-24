@@ -44,7 +44,8 @@ Write it in the same change as the work:
   mistakes a guess for the owner's choice.
 - **Bug record:** a bug whose cause was not obvious from its symptom. Say why
   the fix won over the obvious alternative. Skip typos and one-off slips that
-  no rule would prevent.
+  no rule would prevent. A fix gets a decision record too only when it also
+  settles a design choice beyond the bug.
 
 Start each with `agent-records new decision <title>` or
 `agent-records new bug <title>`, which picks the next number and fills in the
@@ -101,7 +102,7 @@ arriving is a sign that rung 1 or 2 was skipped.
   records check was skipped when it is absent, so a commit or CI run on such a
   machine does not fail on a missing command.
 - The project's check command runs `agent-records check`. It fails on a
-  missing header line, an unknown Status, an Area path that no longer exists,
+  missing header line, an unknown Status, an Area entry that matches no file,
   a guard that is not run or does not cite its record, a stale index, a dead
   link or heading anchor, a cited record ID with no record, an unrouted topic
   file, and guidance over its byte budget.
