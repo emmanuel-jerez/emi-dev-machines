@@ -123,7 +123,9 @@ opens one. The skill treats delivery
 as a bounded branch-to-PR workflow: isolate the work, keep one requested outcome per review unit, verify
 saved-plan assumptions, stabilize the branch and description before review,
 classify reviewer feedback without growing scope, record the lesson each review
-fix teaches in the repository's agent guidance, and finish with explicit
+fix teaches in the repository's agent guidance (and, for a non-obvious bug, its
+guardrail and bug record, as [Decision And Bug Records](#decision-and-bug-records)
+describes), and finish with explicit
 `Before merge:` and `After merge:` instructions. It runs independent reads,
 checks, and reviews in parallel by default, and keeps edits, Git writes,
 external writes, and the publication chain in order. Agents never merge: gh-agent
@@ -166,7 +168,8 @@ maintainer anything. Decisions a finding needs are made with the repository's
 conflict policy and kept in a decision log the reviewers also see. Each issue
 fix and redesign also records its lesson in the repository's agent guidance:
 the rule and, unless it is self-evident, why the accepted fix won over the
-alternatives. The lesson moves or goes with its fix when the pull request is
+alternatives. A non-obvious bug also gets its guardrail, and its incident goes
+in a bug record where the repository keeps records. The lesson moves or goes with its fix when the pull request is
 narrowed or the design is replaced, and later reviews read that guidance as
 standards. An issue that keeps coming back is handled automatically:
 
@@ -253,7 +256,8 @@ imported skill wins, and the bootstrap guidance defers to it:
   `test-audit` skill adds a value check and an audit workflow for existing
   tests, and defers to `tdd` wherever both describe how to write a test.
 - `docs-maintenance` steps aside for the artifacts `research`,
-  `improve-codebase-architecture`, and `prototype` define.
+  `improve-codebase-architecture`, and `prototype` define, and for the
+  decision and bug records the bootstrap's `records` skill writes.
 
 The one exception is the shared instructions' "Approval before coding" rule.
 It applies before any imported skill starts a coding task. For example, when
