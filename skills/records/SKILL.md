@@ -152,5 +152,6 @@ up in a third-party repository; propose the rule in your report instead.
    to this skill rather than copying it.
 3. Wire the check and the hook as above.
 4. Backfill decisions and non-obvious bugs from the pull request history and
-   from any "rejected because" or incident stories in the guidance, then cut
-   those stories down to a rule and a record ID.
+   from any "rejected because" or incident stories in the guidance. Then delete
+   only the sentences that narrate a past incident, keep each rule and its
+   reason as written rather than rewording them, and cite the record.

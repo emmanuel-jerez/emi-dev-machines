@@ -774,7 +774,7 @@ FIXTURE
   # A failure after the old toolchain moved aside puts it back.
   fail_final_move=true
   # Covers part of B0002: a failed final move restores the old toolchain; the
-# signal trap and the staging directory's mode are not tested.
+  # signal trap and the staging directory's mode are not tested.
   if (install_go) 2>/dev/null; then fail 'reported success when the new Go could not be moved in'; fi
   fail_final_move=false
   assert_go_version go1.28.1
@@ -2117,8 +2117,10 @@ fi
 
 # --- nvm's Node wins over Homebrew's node ------------------------------------
 
-# nvm's Node must win over a Homebrew node even when the user's rc already
-# loaded nvm (B0001). Stage that end state directly: a Homebrew-like bin with its own node sits
+# Regression test for a real Mac where Homebrew had installed node as a formula
+# dependency (B0001). The user's own rc had already loaded nvm, so reloading nvm
+# left its bin in place, and Homebrew's shellenv then put /opt/homebrew/bin ahead
+# of it. Stage that end state directly: a Homebrew-like bin with its own node sits
 # ahead of nvm's bin, and the stub nvm.sh only reports NVM_BIN, as nvm does
 # when its bin is already on PATH. The shell block must still resolve nvm's.
 brew_node_home="$temp_root/brew-node-home"

@@ -35,8 +35,8 @@
   keep the checksum pin and record the exception and its reason in
   `docs/reference.md` (D0007).
 - Before documenting a removal command for a package, check whether a system
-  package manager also owns its files, and leave those to it, because the
-  tool's own uninstall would delete files that package manager tracks (B0005).
+  package also owns it. NodeSource's Node.js package ships `corepack`, for
+  example, so `npm uninstall -g corepack` would delete files dpkg owns (B0005).
 - A third-party tool whose only supported install path pipes a script into a
   shell stays a documented manual prerequisite. Homebrew is the reference case:
   verify it is present and stop with instructions rather than installing it.
@@ -71,9 +71,10 @@
   `.env.example` blocks the template too, and Claude Code does not expand brace
   patterns such as `.env.{dev,test}`, so such a rule matches nothing.
 - Write a seeded Bash deny rule for a git command as `git *<command>*<flag>`,
-  so the flag matches anywhere after the subcommand, never one rule per flag
-  position, which misses forms such as `git -C <dir> push` (B0014, D0017).
-  Verify a changed rule
+  so the flag matches anywhere after the subcommand, instead of listing
+  positions. Prefix rules such as `git push --force:*` or `git reset --hard:*`
+  miss `git -C <dir> push`, `git reset HEAD --hard`, and `git clean build -f`
+  (B0014, D0017). Verify a changed rule
   list in a live headless session against a throwaway repository, with both
   commands that must be denied and everyday commands that must still run;
   reading the patterns is not enough.

@@ -3,7 +3,7 @@
 - **Found:** 2026-11-11, in the initial import (commit 0fb256d; found on a real Mac before the import)
 - **Fixed in:** the initial import (commit 0fb256d)
 - **Area:** `shell/common.sh`
-- **Rule:** none in the guidance yet; see the rule proposed with this record
+- **Rule:** `docs/bugs/classes.md`, "PATH shadowing in the shared shell block"
 - **Class:** [PATH shadowing in the shared shell block](classes.md#path-shadowing-in-the-shared-shell-block)
 - **Guard:** `tests/test-install.sh`
 

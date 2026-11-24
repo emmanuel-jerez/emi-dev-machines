@@ -118,12 +118,14 @@ if grep -oE 'hooks/[[:alnum:]_.-]+' "$repo_root/claude/config/settings.json" |
 fi
 grep -Fq 'hooks/npm-guard.mjs' "$repo_root/claude/config/settings.json" ||
   fail "the seeded Claude settings must enable the npm guard"
+# The seed keeps bypass-permissions mode (D0018).
 for managed_setting in '"autoMemoryEnabled": false' '"autoDreamEnabled": false' '"outputStyle": "Concise"' \
   '"defaultMode": "bypassPermissions"' '"skipDangerousModePermissionPrompt": true'; do
   grep -Fq "$managed_setting" "$repo_root/claude/config/settings.json" ||
     fail "the seeded Claude settings must contain $managed_setting"
 done
-# Guards B0014: deny rules match a flag anywhere, not in one position.
+# Guards B0014: deny rules match a flag anywhere, not in one position. Each
+# secret file is named separately (D0020).
 # Deny rules are the machine-wide backstop for secrets and irreversible git
 # commands; docs/reference.md lists the variants they still miss.
 for required_deny in 'Read(//**/.envrc)' 'Read(//**/.env.staging)' 'Read(//**/.env.test)' \
@@ -169,7 +171,7 @@ done
 # one points nowhere (AGENTS.md, "Decision And Bug Records"). The records
 # skill is exempt: its IDs are format examples and test fixtures. Keep the
 # paths in step with what scripts/lib/common.sh copies onto a machine.
-if git -C "$repo_root" grep -nE '\b[BD][0-9]{4}\b' -- agents/config claude/config claude/hooks skills \
+if git -C "$repo_root" grep -nwE '[BD][0-9]{4}' -- agents/config claude/config claude/hooks skills \
   'hooks/*.mjs' shell bin codex ':!skills/records' ':!hooks/*.test.mjs' ':!hooks/project'; then
   fail "installed files must not cite this repository's record IDs"
 fi
