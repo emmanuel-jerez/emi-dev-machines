@@ -32,15 +32,16 @@ require_developer_tools() {
   return 1
 }
 
-# Homebrew is needed later, for the Go that builds gh-agent and by
-# scripts/install-macos.sh, so this is a warning rather than a failure.
+# Homebrew is needed later, for the Go that builds gh-agent, so this is a
+# warning rather than a failure. scripts/install-macos.sh installs Homebrew
+# itself when it is missing, but gh-agent is built before that runs.
 report_homebrew_status() {
   if command -v brew >/dev/null 2>&1; then
     return 0
   fi
 
   printf 'Note: Homebrew is not on PATH yet.\n' >&2
-  printf 'Building gh-agent and scripts/install-macos.sh both need it. Install the\n' >&2
+  printf 'Building gh-agent needs it before the installer runs. Install the\n' >&2
   printf 'official .pkg from https://github.com/Homebrew/brew/releases/latest, then\n' >&2
   printf 'run: brew install go\n\n' >&2
 }
