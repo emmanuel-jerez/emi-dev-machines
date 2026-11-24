@@ -1,6 +1,6 @@
 # 0026. macOS awk rejected the multi-line rc block
 
-- **Found:** 2026-11-24, in PR #19 (the owner, running `./scripts/check.sh` on a Mac)
+- **Found:** 2026-11-24, in PR #19 (the implementer, running `./scripts/check.sh` on a Mac while preparing another change)
 - **Fixed in:** PR #19
 - **Area:** `scripts/lib/common.sh`
 - **Rule:** `AGENTS.md` "Safety Defaults" (installed and sourced code must stay portable across GNU, busybox, and BSD userland)
@@ -16,7 +16,9 @@ On macOS, `./scripts/check.sh` stopped with `awk: newline in string # emi-dev-ma
 
 ## Fix
 
-The block now reaches awk through the environment and is read as `ENVIRON["EMI_DEV_MACHINES_RC_BLOCK"]`. POSIX awk, macOS awk, busybox, and GNU awk all provide `ENVIRON`, and it passes the value without escape processing. Writing the block to a temporary file for awk to read would also work, but it adds a file to create and clean up for a value the environment already carries. The existing machine-bootstrap migration cases in `tests/test-install.sh` are the guard: they fail on macOS when the block goes back through `-v`.
+The block now reaches awk through the environment and is read as `ENVIRON["EMI_DEV_MACHINES_RC_BLOCK"]`. POSIX awk, macOS awk, busybox, and GNU awk all provide `ENVIRON`, and it passes the value without escape processing. Writing the block to a temporary file for awk to read would also work, but it adds a file to create and clean up for a value the environment already carries. The existing machine-bootstrap migration cases in `tests/test-install.sh` are the guard: with the fix reverted they fail on macOS, which `./scripts/check.sh` must pass on. They pass on Ubuntu and Alpine either way, because those awks accept the newline, so only a macOS run catches a regression.
+
+Stronger guardrails did not fit. Making it impossible by design would mean one wrapper for every multi-line awk substitution, but this is the only call that passes a multi-line value, so the wrapper would serve a single caller. A static check in `./scripts/check.sh` cannot see the bug's shape: whether a `-v` value holds a newline is decided by runtime data, not by the source text. A check that flagged every `awk -v` would also flag the two single-line uses in `scripts/install.sh` and `shell/common.sh`, so its message would be false for them.
 
 ## How to avoid it
 
