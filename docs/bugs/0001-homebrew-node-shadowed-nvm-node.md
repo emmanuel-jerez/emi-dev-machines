@@ -17,7 +17,7 @@ The managed shell block loaded nvm and then Homebrew, relying on load order to k
 
 ## Fix
 
-`emi_dev_machines_prepend_paths` moves nvm's active bin (`$NVM_BIN`) to the front explicitly, removing any existing occurrence first, near the lowest priority of its list, so it lands ahead of Homebrew while `~/.local/bin` and the pnpm directories still win. The regression test stages the end state directly, a Homebrew-like bin ahead of nvm's, so every host runs the case.
+`emi_dev_machines_prepend_paths` moves nvm's active bin (`$NVM_BIN`) to the front explicitly, removing any existing occurrence first, near the lowest priority of its list, so it lands ahead of Homebrew while `~/.local/bin` and the pnpm directories still win. The regression test stages the end state directly, a Homebrew-like bin ahead of nvm's, so every host runs the case. Since PR #20 the managed Node is fnm's on both platforms (D0032): the block moves fnm's per-shell bin the same way, and the test stages a Homebrew-like bin ahead of fnm's instead.
 
 ## How to avoid it
 

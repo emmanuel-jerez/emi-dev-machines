@@ -4,38 +4,38 @@
 # must work in bash and zsh. Prompt configuration and other shell-specific
 # setup belongs in the per-shell file, not here.
 #
-# The per-shell files call emi_dev_machines_load_nvm,
-# emi_dev_machines_load_fnm, and emi_dev_machines_load_brew before
-# emi_dev_machines_prepend_paths on purpose: each prepends its own bin
+# The per-shell files call emi_dev_machines_load_brew, then
+# emi_dev_machines_load_fnm, then emi_dev_machines_prepend_paths on purpose:
+# fnm is found through Homebrew on macOS, each step prepends its own bin
 # directories, and emi_dev_machines_prepend_paths then fixes the final order so
-# the nvm or fnm Node beats Homebrew's and this bootstrap's ~/.local/bin
-# commands and the standalone pnpm win over all of them.
+# fnm's Node beats Homebrew's and any nvm Node the user's own rc loaded, and
+# this bootstrap's ~/.local/bin commands and the standalone pnpm win over all
+# of them.
 
-emi_dev_machines_load_nvm() {
-  export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-
-  if [ -s "$NVM_DIR/nvm.sh" ]; then
-    . "$NVM_DIR/nvm.sh"
-  fi
-}
-
-# Ubuntu manages Node with fnm. Load it from the directory the installer puts
-# it in, with the shell's name as the only argument. `fnm env` puts the default
-# Node on PATH and switches versions on `cd` from a .node-version, .nvmrc, or
-# package.json. Running it again after the user's own rc already did is
-# harmless; it only adds another per-shell directory. A no-op unless that
-# directory holds an executable fnm, on either platform.
+# Both platforms manage Node with fnm, with the shell's name as the only
+# argument. `fnm env` puts the default Node on PATH and switches versions on
+# `cd` from a .node-version, .nvmrc, or package.json. Running it again after
+# the user's own rc already did is harmless; it only adds another per-shell
+# directory. fnm is loaded only from where the installers put it: fnm's data
+# directory on Ubuntu, or Homebrew's bin on macOS, which needs
+# emi_dev_machines_load_brew to have run first. A no-op when neither holds an
+# executable fnm.
 emi_dev_machines_load_fnm() {
   local fnm_dir="${FNM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/fnm}"
+  local fnm_bin
 
-  if [ ! -x "$fnm_dir/fnm" ]; then
+  if [ -x "$fnm_dir/fnm" ]; then
+    fnm_bin="$fnm_dir/fnm"
+    case ":$PATH:" in
+      *":$fnm_dir:"*) ;;
+      *) PATH="$fnm_dir:$PATH" ;;
+    esac
+  elif [ -n "${HOMEBREW_PREFIX:-}" ] && [ -x "$HOMEBREW_PREFIX/bin/fnm" ]; then
+    fnm_bin="$HOMEBREW_PREFIX/bin/fnm"
+  else
     return 0
   fi
-  case ":$PATH:" in
-    *":$fnm_dir:"*) ;;
-    *) PATH="$fnm_dir:$PATH" ;;
-  esac
-  eval "$("$fnm_dir/fnm" env --use-on-cd --shell "$1")"
+  eval "$("$fnm_bin" env --use-on-cd --shell "$1")"
 }
 
 emi_dev_machines_load_brew() {
@@ -58,24 +58,20 @@ emi_dev_machines_prepend_paths() {
   export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
 
   # Move each directory to the very front, removing any existing occurrence
-  # first. A skip-if-already-present guard is not enough: the caller loads nvm
-  # just before this, and nvm prepends its own Node bin. If the user's own rc
-  # already had ~/.local/bin on PATH, a guard would leave nvm's bin ahead of it
-  # and its commands would be shadowed by nvm's bin. Iterating low-to-high
+  # first. A skip-if-already-present guard is not enough: the caller loads fnm
+  # just before this, and fnm prepends its own Node bin. If the user's own rc
+  # already had ~/.local/bin on PATH, a guard would leave fnm's bin ahead of it
+  # and its commands would be shadowed by fnm's bin. Iterating low-to-high
   # priority leaves ~/.local/bin first, then $PNPM_HOME/bin, so the bootstrap's
   # commands and the standalone pnpm always win.
   # The `${PATH//...}` removal is bash/zsh syntax, which is all this file needs.
   #
-  # nvm's active bin ($NVM_BIN) goes in near the lowest priority, so it still
-  # lands ahead of Homebrew. Loading order alone cannot guarantee that: when the
-  # user's rc has already loaded nvm, reloading it leaves its bin where it was
-  # on PATH, and Homebrew's shellenv then prepends /opt/homebrew/bin, whose
-  # `node` (pulled in by formulae such as shopify-cli) would shadow nvm's.
-  #
-  # fnm's per-shell bin is moved the same way, so a directory the user's rc
-  # put ahead of it, such as fnm's `default` alias bin, cannot undo `fnm use`.
-  # It goes before nvm's bin, at lower priority, so a shell that loads both
-  # keeps nvm's Node, as it did before this block loaded fnm.
+  # fnm's per-shell bin goes in near the lowest priority, so it still lands
+  # ahead of every other Node. Loading order alone cannot guarantee that:
+  # Homebrew's shellenv may prepend /opt/homebrew/bin, whose `node` (pulled in
+  # by formulae such as shopify-cli) would shadow fnm's; a directory the user's
+  # rc put first, such as fnm's `default` alias bin, would undo `fnm use`; and
+  # a user's rc that still loads nvm puts nvm's Node on PATH.
   #
   # The Ubuntu installer keeps the latest Go in /usr/local/go. On Linux its bin
   # goes ahead of /usr/bin so an older apt `golang-go` cannot shadow it. macOS
@@ -91,7 +87,7 @@ emi_dev_machines_prepend_paths() {
       ;;
   esac
   for candidate in ${go_bin:+"$go_bin"} ${FNM_MULTISHELL_PATH:+"$FNM_MULTISHELL_PATH/bin"} \
-    ${NVM_BIN:+"$NVM_BIN"} "$PNPM_HOME" "$PNPM_HOME/bin" "$HOME/.local/bin"; do
+    "$PNPM_HOME" "$PNPM_HOME/bin" "$HOME/.local/bin"; do
     case ":$PATH:" in
       *":$candidate:"*)
         PATH=":$PATH:"

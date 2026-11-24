@@ -29,9 +29,10 @@ which adds only Claude-specific workflow notes.
   so no artifact can be pinned or checksummed, and its official installer is the
   only supported path. Download that installer to a file and run it
   non-interactively -- never pipe it -- and gate the step on Homebrew's absence (D0002).
-  A second exception is Node on Ubuntu: fnm, the owner's chosen Node manager,
-  installs the latest LTS and does not checksum the archive it downloads. Pin
-  and verify fnm itself, and document the gap rather than hiding it (D0010, D0011).
+  A second exception is Node on both platforms: fnm, the owner's chosen Node
+  manager, installs the newest Node 26 and does not checksum the archive it
+  downloads. Verify fnm itself, by checksum on Ubuntu and through Homebrew on
+  macOS, and document the gap rather than hiding it (D0032, D0033).
   Separately, Go follows the latest stable release instead of a pinned version,
   at the owner's request; `rules/security-env.md` says how it is verified (D0005).
 - Preserve user-owned configuration. Installer migrations must back up or leave
@@ -58,7 +59,7 @@ which adds only Claude-specific workflow notes.
   logic in `scripts/lib/common.sh` and put only genuinely platform-specific work
   in the platform entrypoint. Do not duplicate shared behavior per platform.
   Shared shell code that puts one platform's install location on `PATH` must
-  guard it to that platform, so it cannot shadow the other platform's tools (B0003, B0008).
+  guard it to that platform, so it cannot shadow the other platform's tools (B0003).
 - Installed and sourced code must stay portable across GNU, busybox, and BSD
   userland. `stat -c`, `sed -i`, `sha256sum`, and a multi-line `awk -v` value
   are not portable; use the `file_mode` helper, rewrite through a temporary
@@ -95,6 +96,8 @@ which adds only Claude-specific workflow notes.
 - `claude/config/settings.json` - seed for `~/.claude/settings.json`, installed
   when missing and merged on every full install. Managed values win, user-only
   keys remain, and changed files are backed up before writing with mode 600.
+  On macOS, `claude/config/settings.macos.json` is merged over it and sets
+  auto permission mode (D0034).
 - `agents/config/AGENTS.md` - seed for `~/.agents/AGENTS.md`, the global
   instructions every agent shares.
 - `claude/config/CLAUDE.md` - seed for `~/.claude/CLAUDE.md`, which imports

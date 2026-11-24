@@ -1,0 +1,6 @@
+{
+  "skipDangerousModePermissionPrompt": false,
+  "permissions": {
+    "defaultMode": "auto"
+  }
+}

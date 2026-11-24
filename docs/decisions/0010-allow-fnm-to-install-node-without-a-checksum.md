@@ -1,6 +1,6 @@
 # 0010. Allow fnm to install Node on Ubuntu without a checksum
 
-- **Status:** Active
+- **Status:** Superseded by [0033](0033-allow-fnm-to-install-node-without-a-checksum-on-both-platforms.md)
 - **Date:** 2026-11-11
 - **Decided by:** the owner
 - **Where:** PR #5; `AGENTS.md` "Safety Defaults" and `.agents/skills/emi-dev-machines/rules/security-env.md` (version-pinning exceptions)

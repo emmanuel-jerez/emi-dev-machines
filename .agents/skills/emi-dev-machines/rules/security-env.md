@@ -18,9 +18,10 @@
   interpreter. Download version-pinned artifacts to a temporary location and
   verify a checked-in checksum or signature before installing them.
 - Besides Homebrew, which the AGENTS.md safety defaults cover, two tools are
-  exceptions to version pinning, each at the owner's request. Node on Ubuntu
-  comes from fnm's latest LTS, unverified, as those safety defaults record;
-  fnm itself stays pinned by checksum. Go follows the
+  exceptions to version pinning, each at the owner's request. Node on both
+  platforms comes from fnm's newest Node 26, unverified, as those safety
+  defaults record; fnm itself stays verified, pinned by checksum on Ubuntu and
+  from Homebrew on macOS (D0033). Go follows the
   latest stable release: the owner asked for the latest stable Go on every
   run (D0005). Ubuntu reads the version from go.dev and accepts the archive only when
   its detached signature verifies with the checked-in primary fingerprint of
@@ -56,6 +57,10 @@
   staging, cleanup trap, and verification steps as the installer (B0004).
 - Existing user configuration is user-owned. Back it up before replacing it, or
   preserve it and document the manual migration path.
+- Write a tool's user configuration where the tool reports reading it, such as
+  `pnpm config get globalconfig`, not at a path built from Linux or XDG
+  defaults: on macOS many tools read `~/Library/Preferences` or
+  `~/Library/Application Support` instead (B0027).
 - Commands that delete packages, branches, worktrees, or caches must make the
   destructive scope explicit and never fall back to force deletion. A branch
   may be force-deleted only when that is the command's documented scope, as
