@@ -32,7 +32,10 @@
   that rule by its exact heading and add only what is specific to the
   dependent file. Do not restate the rule, including its commands, flags, or
   trigger list: restated copies drift apart, while a heading reference stays
-  searchable and keeps one definition. A list of example requests that the
+  searchable and keeps one definition. In a seed, write a pointer to a
+  bootstrap skill's section as `` `name` skill's "Heading" ``:
+  `./scripts/check.sh` fails when that heading is missing from the skill, so
+  a renamed section cannot strand the pointer. A list of example requests that the
   rule covers is a trigger list too. A bullet label in the shared seed, such
   as "Rebase, never merge", counts as a heading. A pointer to a section of a
   template another skill defines, such as a pull request description heading,
