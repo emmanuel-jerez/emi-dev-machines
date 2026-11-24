@@ -57,9 +57,9 @@ header fails the check, because no tool reads it. Then run
 by hand. Never rewrite an accepted decision: mark it superseded and write a
 new one.
 
-Keep the guidance to rules. Give a rule's reason in a clause and cite its
-record (`D0007`, `B0016`); the story of rejected options and past failures
-goes in the record. Keep a bug record's "How to avoid it" section to a
+Keep the guidance to rules and their reasons, and cite each rule's record
+(`D0007`, `B0016`); only the narration of past incidents and of rejected
+options goes in the record. Keep a bug record's "How to avoid it" section to a
 sentence or two, because the command prints it as the lesson.
 
 ## Choose the strongest guardrail
