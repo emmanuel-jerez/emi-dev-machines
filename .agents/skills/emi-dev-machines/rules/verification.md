@@ -48,6 +48,11 @@
   by headings or markers, and keeps the text before and after it, because the
   rest is the project's. A setup command leaves files that already existed
   untouched. Test both with project text after the generated section.
+- A tool that compares a typed path with one a program reports, such as the
+  repository root from `git rev-parse --show-toplevel`, resolves symlinks on
+  both sides first. macOS puts `/tmp` and `/var` behind symlinks, so an
+  unresolved path silently matches nothing. A tool that reads files named in
+  data, such as a record's Guard, checks each is a file before reading it.
 - Keep `./scripts/check.sh` limited to non-privileged, reproducible
   validation. No BWS token, system mutation, or real installation belongs in
   it.

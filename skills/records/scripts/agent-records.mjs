@@ -19,7 +19,7 @@
 // collides with a command name is passed after `--`.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const CONFIG_FILE = '.agents/records.json';
@@ -57,7 +57,7 @@ function typedIn() {
 
 function repoRoot() {
   try {
-    return execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: typedIn(), encoding: 'utf8' }).trim();
+    return realpathSync(execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: typedIn(), encoding: 'utf8' }).trim());
   } catch {
     throw new UsageError('agent-records: run it inside a Git repository.');
   }
@@ -83,6 +83,7 @@ function loadConfig(root, configPath) {
 function makeRepo(root, config) {
   const abs = (file) => path.join(root, file);
   const exists = (file) => existsSync(abs(file));
+  const isFile = (file) => exists(file) && statSync(abs(file)).isFile();
   const read = (file) => readFileSync(abs(file), 'utf8');
   // File lists outgrow execFileSync's 1 MiB default output buffer in a large repository.
   const git = (...args) =>
@@ -90,7 +91,7 @@ function makeRepo(root, config) {
   /** The repository's files, tracked or new and not ignored: the one list lookups and checks use. */
   const files = (...paths) =>
     git('ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...paths).filter((file) => existsSync(abs(file)));
-  return { root, config, abs, exists, read, git, files };
+  return { root, config, abs, exists, isFile, read, git, files };
 }
 
 // --- parsing -----------------------------------------------------------------
@@ -220,9 +221,16 @@ const recordClasses = (record) =>
 
 // --- lookup ------------------------------------------------------------------
 
+/** A path with symlinks resolved as far as it exists, since Git reports the real repository root. */
+function realPath(absolute) {
+  let existing = absolute;
+  while (!existsSync(existing) && path.dirname(existing) !== existing) existing = path.dirname(existing);
+  return path.join(realpathSync(existing), path.relative(existing, absolute));
+}
+
 function typedFiles(repo, args) {
   return args.flatMap((arg) => {
-    const absolute = path.resolve(typedIn(), arg);
+    const absolute = realPath(path.resolve(typedIn(), arg));
     const file = path.relative(repo.root, absolute).split(path.sep).join('/');
     if (!existsSync(absolute)) {
       console.error(`agent-records: ${arg} does not exist; looking it up as written.`);
@@ -416,7 +424,7 @@ function checkRecord(repo, record, known, files, problems) {
         problems.push(
           `${record.file}: its Guard ${guard} is not a check the project runs; only files matching "guards" in ${CONFIG_FILE} count, and a pattern belongs there only once the project's check runs it`,
         );
-      else if (!repo.exists(guard) || !statSync(repo.abs(guard)).isFile())
+      else if (!repo.isFile(guard))
         problems.push(`${record.file}: its Guard names ${guard}, which is not a file`);
       else if (!new RegExp(`\\b${record.id}\\b`).test(repo.read(guard)))
         problems.push(`${record.file}: its Guard ${guard} does not cite ${record.id}`);
@@ -501,10 +509,11 @@ function check(repo) {
   if (config.budgets.entry && repo.exists(config.entry))
     problems.push(...overBudget(config.entry, repo.read(config.entry), config.budgets.entry));
 
-  const citers = new Set([...listFiles(repo, config.citers), ...[...records.values()].flatMap(guards).filter((g) => repo.exists(g))]);
+  // A Guard that is not a file was reported above; only files are read for citations.
+  const citers = new Set([...listFiles(repo, config.citers), ...[...records.values()].flatMap(guards).filter(repo.isFile)]);
   for (const document of [...documents, ...citers]) {
-    if (!repo.exists(document)) {
-      if (documents.has(document)) problems.push(`${document}: listed in the config but missing`);
+    if (!repo.isFile(document)) {
+      if (documents.has(document)) problems.push(`${document}: listed in the config but not a file`);
       continue;
     }
     const raw = repo.read(document);

@@ -1,7 +1,7 @@
 // Tests for skills/records/scripts/agent-records.mjs, through its command line only.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, test } from 'node:test';
@@ -341,4 +341,23 @@ test('a path after -- is looked up even when it names a command', () => {
   const { code, err } = run(root, '--', 'check');
   assert.equal(code, 0);
   assert.match(err, /check does not exist; looking it up as written/);
+});
+
+test('check reports a folder named as a Guard instead of crashing', () => {
+  const err = checkError((root) => write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`scripts/install.sh`', '- **Guard:** `scripts`\n')));
+  assert.match(err, /0003-x\.md: its Guard scripts is not a check the project runs/);
+  const viaPattern = checkError(
+    (root) => write(root, 'docs/bugs/0003-x.md', BUG('0003', 'X', '`scripts/install.sh`', '- **Guard:** `tests`\n')),
+    { guards: ['tests', 'tests/*.test.mjs'] },
+  );
+  assert.match(viaPattern, /its Guard names tests, which is not a file/);
+});
+
+test('lookup through a symlinked path finds the same records', () => {
+  const root = repo();
+  addRecords(root);
+  const link = `${root}-link`;
+  symlinkSync(root, link);
+  made.push(link);
+  assert.match(run(root, path.join(link, 'scripts/install.sh')).out, /B0001 Unguarded bug \(scripts\/install\.sh\)/);
 });
