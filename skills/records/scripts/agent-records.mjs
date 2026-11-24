@@ -12,8 +12,8 @@
 //   agent-records index             Write the generated index tables and bug-class lists.
 //   agent-records new bug|decision <title...>
 //                                   Create the next numbered record from its template.
-//   agent-records init              Create the config, the record folders and their READMEs
-//                                   where they are missing. Never overwrites a file.
+//   agent-records init              Create the config, the record folders with their READMEs,
+//                                   and the classes file where missing. Never overwrites a file.
 //
 // Options: --config <file> reads another config than <repo>/.agents/records.json. A path that
 // collides with a command name is passed after `--`.

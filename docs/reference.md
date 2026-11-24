@@ -1218,8 +1218,8 @@ reason is self-evident, the rule says why the accepted fix won and which obvious
 alternative was rejected, so a later agent neither undoes the fix nor retries
 an approach that already failed. Lessons go in the repository's `AGENTS.md` or
 the files it points to, with `CLAUDE.md` kept for Claude Code-only lessons and
-an architectural rationale going into the repository's decision records when
-it keeps them. A repository without agent guidance gets an `AGENTS.md`; a
+a decision's rationale going into the repository's decision records when it
+keeps them. A repository without agent guidance gets an `AGENTS.md`; a
 third-party project gets the rule proposed in the report instead. One-off slips
 such as typos are skipped, an existing rule is sharpened rather than repeated,
 an audit that only reports proposes the rule with each finding, and the final
@@ -1261,7 +1261,7 @@ Codex copy otherwise. It needs Node.js and no packages.
 | --- | --- |
 | `agent-records <paths>` | Lists the topic files, active decisions, and bug records for those files or folders, each bug with its lesson and guards. Paths resolve where they were typed. |
 | `agent-records staged` | Lists only the unguarded bug records for the staged files, for a pre-commit hook. Prints nothing when none match. |
-| `agent-records check` | Fails on header lines and titles that are missing, repeated or unreadable; record files misnamed or numbered twice; a bug record without its lesson; an Area entry that matches no file; a guard the project does not run, that is not a file, or that does not cite its record; a Class link or class without its records line; a README without its Index heading, or a stale index; a dead link or heading anchor; a cited record ID with no record; an unrouted topic file; and guidance over its byte budget. Each problem names its file. |
+| `agent-records check` | Fails on header lines and titles that are missing, repeated or unreadable; record files misnamed or numbered twice; a bug record without its lesson; an Area entry that matches no file; a guard the project does not run, that is not a file, or that does not cite its record; a decision Status that does not start with Active, Proposed, or Superseded; a guard that `guardRequirements` demands but the record lacks; a Class link to a missing class, or a class without its records line; a missing record README or classes file, a README without its Index heading, or a stale index; a dead link or heading anchor; a cited record ID with no record; an unrouted topic file; and guidance over its byte budget. Each problem names its file. |
 | `agent-records index` | Writes the generated index tables and bug-class lists. |
 | `agent-records new bug\|decision <title>` | Creates the next numbered record from its template. |
 | `agent-records init` | Creates `.agents/records.json`, both record folders with their READMEs, and `classes.md` where missing. It never overwrites a file. |
