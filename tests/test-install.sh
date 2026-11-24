@@ -471,7 +471,8 @@ EOF
     builtin command "$@"
   }
   : > "$FNM_LOG"
-  # Guards B0010: every fnm lookup skips a non-executable fnm.
+  # Covers part of B0010: install_node_runtime skips a non-executable fnm; no
+  # test runs install_fnm with one on PATH.
   install_node_runtime || fail "used a non-executable fnm from PATH"
   [[ "$node_bin_dir" == "$FNM_NODE_BIN" ]] || fail "did not fall back to the installed fnm"
 

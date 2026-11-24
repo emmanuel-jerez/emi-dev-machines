@@ -85,7 +85,9 @@ or in the pull request description where there is no record:
 5. **A prose rule** in the guidance, only for what still needs judgment.
 
 A check that covers the whole cause, in every file the record's Area names,
-goes on the record's `Guard` line. `agent-records check` then fails when a
+goes on the record's `Guard` line. Before adding the line, show the check
+failing with each part of the fix reverted; a check that covers only part of
+the cause cites the record in a comment instead. `agent-records check` then fails when a
 guard is deleted, renamed, or stops citing the record, so a protection cannot
 vanish silently. Leave the Guard line out while any part of the cause still
 needs judgment or a manual check.

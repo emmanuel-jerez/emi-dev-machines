@@ -1,6 +1,6 @@
 # Verification rules
 
-- **Applies to:** `scripts/check.sh`, `tests/`, `hooks/`, `*.sh`, `*.mjs`
+- **Applies to:** `scripts/check.sh`, `tests/`, `hooks/`, `bin/`, `*.sh`, `*.mjs`
 
 - Run `./scripts/check.sh` for changes to installers, shell commands, shared
   skills, agent hooks under `hooks/`, Claude

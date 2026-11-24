@@ -4,7 +4,6 @@
 - **Fixed in:** PR #5
 - **Area:** `scripts/install.sh`
 - **Rule:** `.agents/skills/emi-dev-machines/rules/verification.md` (give installer steps that locate the same tool one shared lookup)
-- **Guard:** `tests/test-install.sh`
 
 ## Symptom
 
