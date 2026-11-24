@@ -28,8 +28,8 @@ When this repository is the active workspace:
   `/usr/local/go`, uv's checksum-pinned installer, the `sudo` link from
   `/usr/local/bin/claude` to the user's Claude launcher, `~/.bashrc`, and a
   login-shell block in `~/.profile`).
-- `scripts/install-macos.sh` is the macOS entrypoint (Homebrew verification,
-  Homebrew packages including uv, nvm at a pinned commit, Node 24, `~/.zshrc`).
+- `scripts/install-macos.sh` is the macOS entrypoint (Homebrew, installed when
+  missing, Homebrew packages including uv, nvm at a pinned commit, Node 24, `~/.zshrc`).
 - `scripts/prerequisites.sh` and `scripts/prerequisites-macos.sh` stay
   self-contained, including the small amount they repeat, because both are meant
   to be pasted into a terminal before this repository exists on the machine.

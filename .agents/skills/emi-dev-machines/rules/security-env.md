@@ -38,8 +38,9 @@
   package also owns it. NodeSource's Node.js package ships `corepack`, for
   example, so `npm uninstall -g corepack` would delete files dpkg owns (B0005).
 - A third-party tool whose only supported install path pipes a script into a
-  shell stays a documented manual prerequisite. Homebrew is the reference case:
-  verify it is present and stop with instructions rather than installing it.
+  shell stays a documented manual prerequisite: verify it is present and stop
+  with instructions rather than installing it. Homebrew is the exception, under
+  `AGENTS.md`'s "Safety Defaults" (D0002).
 - Prefer an unprivileged install location. macOS puts the managed wrappers,
   and through bws-agent `bws`, in `~/.local/bin`, so the macOS path needs no `sudo` at all; do not
   add privileged steps it does not need.
