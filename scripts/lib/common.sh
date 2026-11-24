@@ -7,9 +7,9 @@
 #
 # Every function here must behave identically on GNU, busybox, and BSD
 # userland, because ./scripts/check.sh runs the installer tests on Ubuntu, on
-# Alpine in CI, and on macOS. In particular: no `sed -i`, no `stat -c`, and no
-# unguarded `sha256sum`. Use `file_mode`, temporary-file rewrites, and the
-# platform checksum tool instead.
+# Alpine in CI, and on macOS. In particular: no `sed -i`, no `stat -c`, no
+# unguarded `sha256sum`, and no multi-line `awk -v` value. Use `file_mode`,
+# temporary-file rewrites, the platform checksum tool, and `ENVIRON` instead.
 #
 # The sourcing script must define `repo_root` and `timestamp` first.
 
@@ -790,9 +790,11 @@ install_shell_rc_source() {
     backup_if_exists "$rc_file" || return 1
     temp_file="$(mktemp "$rc_file.XXXXXX")" || return 1
     # Replace the legacy block where it stands. Rewriting through a temporary
-    # file and copying back with cat keeps the rc file's inode and mode.
-    if ! awk -v start="$legacy_start" -v end="$legacy_end" -v block="$block" '
-      $0 == start && !done { print block; skipping = 1; next }
+    # file and copying back with cat keeps the rc file's inode and mode. The
+    # multi-line block goes through the environment, not `awk -v`: macOS awk
+    # rejects a newline in a -v value (B0026).
+    if ! EMI_DEV_MACHINES_RC_BLOCK="$block" awk -v start="$legacy_start" -v end="$legacy_end" '
+      $0 == start && !done { print ENVIRON["EMI_DEV_MACHINES_RC_BLOCK"]; skipping = 1; next }
       skipping { if ($0 == end) { skipping = 0; done = 1 }; next }
       { print }
     ' "$rc_file" > "$temp_file" || ! cat "$temp_file" > "$rc_file"; then

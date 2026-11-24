@@ -68,3 +68,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0023](0023-failing-baseline-not-refreshed-at-stop.md) | A failing check baseline was never refreshed at Stop | PR #13 |
 | [0024](0024-approval-rule-contradicted-existing-rules.md) | The approval rule contradicted three rules it had to live with | PR #14 |
 | [0025](0025-owner-go-ahead-read-as-inferred-task.md) | The owner's "git proceed with this" would have needed approval again | PR #14 |
+| [0026](0026-macos-awk-rejected-the-multi-line-rc-block.md) | macOS awk rejected the multi-line rc block | PR #19 |

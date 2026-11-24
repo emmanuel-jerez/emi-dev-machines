@@ -24,7 +24,8 @@
 - `./scripts/check.sh` and `tests/test-install.sh` must pass on Ubuntu, on
   Alpine, and on macOS. Anything installed or sourced onto a machine
   must therefore avoid GNU-only tooling: no `stat -c` outside the `file_mode`
-  helper, no `sed -i`, and no `sha256sum` on macOS. Platform-specific checks
+  helper, no `sed -i`, no `sha256sum` on macOS, and no multi-line `awk -v`
+  value, which macOS awk rejects (B0026). Platform-specific checks
   belong behind a capability guard that prints a skip message rather than
   failing on a platform that lacks the tool.
 - `shell/zshrc.custom` needs `zsh -n`, not `bash -n`, and

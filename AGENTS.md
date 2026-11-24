@@ -60,9 +60,10 @@ which adds only Claude-specific workflow notes.
   Shared shell code that puts one platform's install location on `PATH` must
   guard it to that platform, so it cannot shadow the other platform's tools (B0003, B0008).
 - Installed and sourced code must stay portable across GNU, busybox, and BSD
-  userland. `stat -c`, `sed -i`, and `sha256sum` are not portable; use the
-  `file_mode` helper, rewrite through a temporary file, and use the platform's
-  checksum tool.
+  userland. `stat -c`, `sed -i`, `sha256sum`, and a multi-line `awk -v` value
+  are not portable; use the `file_mode` helper, rewrite through a temporary
+  file, use the platform's checksum tool, and pass multi-line awk input through
+  `ENVIRON` (B0026).
 - Do not add a macOS step that takes over machine-wide Apple settings such as
   Software Update policy. Verify and document those instead.
 - Never commit directly on `main`, push to `origin/main`, force-push `main`, or
