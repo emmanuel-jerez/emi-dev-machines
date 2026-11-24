@@ -84,8 +84,9 @@ function makeRepo(root, config) {
   const abs = (file) => path.join(root, file);
   const exists = (file) => existsSync(abs(file));
   const read = (file) => readFileSync(abs(file), 'utf8');
+  // File lists outgrow execFileSync's 1 MiB default output buffer in a large repository.
   const git = (...args) =>
-    execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
+    execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).split('\0').filter(Boolean);
   return { root, config, abs, exists, read, git };
 }
 

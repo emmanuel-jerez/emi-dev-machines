@@ -9,7 +9,10 @@ instruction seeds (`agents/config/AGENTS.md`, `claude/config/CLAUDE.md`), or
 2. Remove duplicated or stale guidance rather than creating parallel policies.
    Shared rules go in `AGENTS.md` or `agents/config/AGENTS.md`; a `CLAUDE.md` file
    keeps only Claude Code workflows and imports the shared file rather than
-   repeating it.
+   repeating it. A seed section that routes work to a skill names the skill's
+   sections and copies none of their triggers, lists, or steps, as
+   rules/docs.md requires of every pointer, even when the skill is new in the
+   same change.
 3. Confirm each new rule has a clear trigger and does not import analytics-only
    assumptions into this bootstrap repository.
 4. Run `./scripts/check.sh` and make the README match any user-visible

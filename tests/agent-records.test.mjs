@@ -249,3 +249,16 @@ test('new numbers the next record from its template', () => {
   assert.match(text, /- \*\*Found:\*\* \d{4}-\d{2}-\d{2},/);
   assert.equal(run(root, 'new', 'idea', 'x').code, 2);
 });
+
+test('check reads file lists larger than a default child-process buffer', () => {
+  const root = repo({ citers: ['notes/**/*.txt'] });
+  addRecords(root);
+  // About 1.2 MB of untracked file names, past Node's 1 MiB execFileSync default.
+  const stem = 'n'.repeat(230);
+  for (let dir = 0; dir < 10; dir++) {
+    mkdirSync(path.join(root, 'notes', `d${dir}`), { recursive: true });
+    for (let i = 0; i < 500; i++) writeFileSync(path.join(root, 'notes', `d${dir}`, `${stem}${i}.txt`), '');
+  }
+  const result = run(root, 'check');
+  assert.equal(result.code, 0, result.err);
+});

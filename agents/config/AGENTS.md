@@ -103,10 +103,10 @@ it to its own file in `~/.agents/` and link it from here.
 
 # Decision and bug records
 
-- **When:** A change makes a decision (the owner decides, a proposed rule is confirmed, or a real choice between alternatives is made while building or reviewing), or fixes a bug whose cause was not obvious from its symptom, by any route, not only an audit or review.
-- **Use the records skill:** In a repository that keeps records (`docs/decisions/`, `docs/bugs/`, or `.agents/records.json`), follow the `records` skill's "Before the first edit" and the `records` skill's "When to write a record" sections. The record goes in the same change as the work.
-- **Guard it mechanically:** For every bug record, and every decision that rules something out, take the strongest guardrail the `records` skill's "Choose the strongest guardrail" section allows. A prose rule alone is the last resort, for what still needs judgment.
-- **No records yet:** In a repository of the owner's without records, propose setting them up at the first such decision or bug, as the `records` skill's "Set it up" section describes, and set them up once the owner agrees. In a third-party project, propose the rule in your report instead.
+- **When:** A change makes a decision or fixes a bug whose cause was not obvious from its symptom, by any route, not only an audit or review. The `records` skill's "When to write a record" section says which decisions and bugs count.
+- **Guard every such bug:** Whether or not the repository keeps records, take the strongest guardrail the `records` skill's "Choose the strongest guardrail" section allows.
+- **Repositories with records:** Where a repository keeps them (`docs/decisions/`, `docs/bugs/`, or `.agents/records.json`), follow the `records` skill's "Before the first edit" section before editing, and write the record in the same change.
+- **Repositories without records:** Follow the `records` skill's "Set it up" section.
 
 # Lessons from audits and reviews
 

@@ -58,9 +58,10 @@ sentence or two, because the command prints it as the lesson.
 
 ## Choose the strongest guardrail
 
-For every bug record, and every decision that rules something out, take the
-first rung that fits, and say in the record's Fix section why the stronger
-rungs did not:
+For every bug whose cause was not obvious, whether or not the repository keeps
+records, and every decision that rules something out, take the first rung that
+fits. Say why the stronger rungs did not fit in the bug record's Fix section,
+or in the pull request description where there is no record:
 
 1. **Make it impossible by design.** Remove the second copy of a rule or value
    so both sides derive it from one source; route every caller through one

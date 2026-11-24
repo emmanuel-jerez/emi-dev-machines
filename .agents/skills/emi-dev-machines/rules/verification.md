@@ -32,6 +32,10 @@
   `node --test hooks/*.test.mjs hooks/project/*.test.mjs`. The
   tests use only the Node.js test runner, so they must not gain third-party
   dependencies.
+- A Node tool that reads a command's output with `execFileSync` or
+  `spawnSync` sets `maxBuffer` well above Node's 1 MiB default. File lists from
+  `git ls-files` pass that limit in a large repository and crash the tool with
+  `ENOBUFS`; `tests/agent-records.test.mjs` covers the records tool.
 - Keep `./scripts/check.sh` limited to non-privileged, reproducible
   validation. No BWS token, system mutation, or real installation belongs in
   it.
