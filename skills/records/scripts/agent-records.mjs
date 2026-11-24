@@ -294,6 +294,15 @@ function lookup(repo, args) {
 
 // --- generated files ---------------------------------------------------------
 
+/** Where a README's `## Index` section starts and ends, or null; index and check both use it. */
+function indexSection(text) {
+  const heading = /^## Index[ \t]*\r?$/m.exec(text);
+  if (!heading) return null;
+  const rest = text.slice(heading.index + heading[0].length);
+  const next = /^## /m.exec(rest);
+  return { start: heading.index, end: next ? heading.index + heading[0].length + next.index : text.length };
+}
+
 function indexCell(folder, record) {
   const value = field(record.text, FIELDS[folder].column) ?? '';
   if (folder === 'bugs') return value.replace(/ \(.*$/, '');
@@ -309,10 +318,10 @@ function generated(repo) {
     // Only the Index section is generated: the text before and after it is the project's own.
     // A README without that heading is left alone, and check() reports it.
     const text = repo.read(file);
-    const index = /^## Index\n[\s\S]*?(?=^## |(?![\s\S]))/m.exec(text);
+    const index = indexSection(text);
     if (!index) continue;
-    const head = text.slice(0, index.index);
-    const tail = text.slice(index.index + index[0].length);
+    const head = text.slice(0, index.start);
+    const tail = text.slice(index.end);
     const { label, column } = FIELDS[folder];
     const rows = readRecords(repo, folder).map(
       // A pipe in a title would split its table cell.
@@ -445,7 +454,7 @@ function check(repo) {
   for (const folder of Object.keys(FIELDS)) {
     const readmeFile = `${config[folder]}/README.md`;
     if (!repo.exists(readmeFile)) problems.push(`${readmeFile}: missing; run agent-records init`);
-    else if (!/^## Index$/m.test(repo.read(readmeFile)))
+    else if (!indexSection(repo.read(readmeFile)))
       problems.push(`${readmeFile}: has no "## Index" heading for agent-records index to fill in`);
   }
   const { classes, missing } = readClasses(repo);

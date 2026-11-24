@@ -113,6 +113,16 @@ test('index keeps the README text around its Index, and init leaves existing fil
   assert.equal(readFileSync(path.join(other, 'docs/decisions/README.md'), 'utf8'), mine);
 });
 
+test('index fills an Index heading at the end of a file or with CRLF endings', () => {
+  for (const ending of ['# Bugs\n\n## Index', '# Bugs\r\n\r\n## Index\r\n']) {
+    const root = repo();
+    write(root, 'docs/bugs/README.md', ending);
+    addRecords(root);
+    assert.match(readFileSync(path.join(root, 'docs/bugs/README.md'), 'utf8'), /\| Unguarded bug \|/);
+    assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+  }
+});
+
 test('check refuses a repository that keeps no records', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'agent-records-'));
   made.push(root);
