@@ -1268,8 +1268,9 @@ propose setting records up in a repository of the owner's at its first
 decision or non-obvious bug, and never set them up in a third-party project.
 
 The command is installed per machine, not vendored into each project, so a
-project's CI, or a machine without this bootstrap, does not have it. A
-project that needs the check there must run the tool from a copy of the skill.
+project's CI, or a machine without this bootstrap, does not have it. The skill
+has projects skip the records check there with a message rather than fail on
+the missing command.
 
 Imported engineering skills that mention ADRs, such as
 `improve-codebase-architecture`, still write them where they say

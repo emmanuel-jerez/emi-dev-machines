@@ -44,6 +44,10 @@
   Read the data both parts see from one helper, too, such as one file list.
   Test an unusual accepted value, such as a glob or an untracked file, from
   validation through to use.
+- A tool that generates part of a file rewrites only its own section, bounded
+  by headings or markers, and keeps the text before and after it, because the
+  rest is the project's. A setup command leaves files that already existed
+  untouched. Test both with project text after the generated section.
 - Keep `./scripts/check.sh` limited to non-privileged, reproducible
   validation. No BWS token, system mutation, or real installation belongs in
   it.

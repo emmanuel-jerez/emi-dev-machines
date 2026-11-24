@@ -306,14 +306,21 @@ function generated(repo) {
   for (const folder of Object.keys(FIELDS)) {
     const file = `${repo.config[folder]}/README.md`;
     if (!repo.exists(file)) continue;
-    const head = repo.read(file).replace(/^## Index\n[\s\S]*$/m, '');
+    // Only the Index section is generated: the text before and after it is the project's own.
+    // A README without that heading is left alone, and check() reports it.
+    const text = repo.read(file);
+    const index = /^## Index\n[\s\S]*?(?=^## |(?![\s\S]))/m.exec(text);
+    if (!index) continue;
+    const head = text.slice(0, index.index);
+    const tail = text.slice(index.index + index[0].length);
     const { label, column } = FIELDS[folder];
     const rows = readRecords(repo, folder).map(
       // A pipe in a title would split its table cell.
       (record) => `| [${record.id.slice(1)}](${path.basename(record.file)}) | ${record.title.replace(/\|/g, '\\|')} | ${indexCell(folder, record)} |`,
     );
     const table = rows.length > 0 ? `| # | ${label} | ${column} |\n|---|---|---|\n${rows.join('\n')}\n` : 'No records yet.\n';
-    files.set(file, `${head.replace(/\n*$/, '\n\n')}## Index\n\nGenerated from the records by \`agent-records index\`; do not edit it by hand.\n\n${table}`);
+    const section = `## Index\n\nGenerated from the records by \`agent-records index\`; do not edit it by hand.\n\n${table}`;
+    files.set(file, `${head.replace(/\n*$/, '\n\n')}${section}${tail ? `\n${tail}` : ''}`);
   }
 
   // A class without exactly one Records line is left as it is; check() reports it.
@@ -333,8 +340,10 @@ function generated(repo) {
   return files;
 }
 
-function writeIndexes(repo) {
-  for (const [file, text] of generated(repo)) if (repo.read(file) !== text) writeFileSync(repo.abs(file), text);
+/** Write the generated sections; `only`, when given, limits the write to those files. */
+function writeIndexes(repo, only) {
+  for (const [file, text] of generated(repo))
+    if ((!only || only.includes(file)) && repo.read(file) !== text) writeFileSync(repo.abs(file), text);
 }
 
 // --- check -------------------------------------------------------------------
@@ -433,9 +442,12 @@ function check(repo) {
   if (!config.configFile && !repo.exists(config.decisions) && !repo.exists(config.bugs))
     throw new UsageError('agent-records: this repository keeps no records yet; run agent-records init to start.');
 
-  for (const folder of Object.keys(FIELDS))
-    if (!repo.exists(`${config[folder]}/README.md`))
-      problems.push(`${config[folder]}/README.md: missing; run agent-records init`);
+  for (const folder of Object.keys(FIELDS)) {
+    const readmeFile = `${config[folder]}/README.md`;
+    if (!repo.exists(readmeFile)) problems.push(`${readmeFile}: missing; run agent-records init`);
+    else if (!/^## Index$/m.test(repo.read(readmeFile)))
+      problems.push(`${readmeFile}: has no "## Index" heading for agent-records index to fill in`);
+  }
   const { classes, missing } = readClasses(repo);
   if (missing) problems.push(`${config.classes}: missing; run agent-records init`);
   const known = new Set(classes.map((bugClass) => bugClass.anchor));
@@ -631,7 +643,8 @@ function init(repo) {
   }
   for (const folder of Object.keys(FIELDS)) write(`${config[folder]}/README.md`, readme(folder));
   write(config.classes, CLASSES_TEMPLATE);
-  writeIndexes(repo);
+  // Index only what init itself wrote, so it never changes a file the project already had.
+  writeIndexes(repo, created);
   console.log(created.length > 0 ? `Created:\n${created.map((file) => `  ${file}`).join('\n')}` : 'Nothing to create.');
   console.log(
     'Next: name the records policy in the agent guidance, run `agent-records check` from the project check and `agent-records staged` from the pre-commit hook, each skipped with a message where the command is not installed. See the records skill, "Wire it into the project".',

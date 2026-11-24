@@ -49,7 +49,9 @@ Write it in the same change as the work:
 
 Start each with `agent-records new decision <title>` or
 `agent-records new bug <title>`, which picks the next number and fills in the
-template from the folder's README. Fill every header line. Then run
+template from the folder's README. Fill every required header line, and
+delete an optional one (`Area` on a decision, `Class`, `Guard`) that does not
+apply. Then run
 `agent-records index`; never edit the generated index tables or class lists
 by hand. Never rewrite an accepted decision: mark it superseded and write a
 new one.
@@ -108,12 +110,24 @@ arriving is a sign that rung 1 or 2 was skipped.
   file, and guidance over its byte budget.
 - The pre-commit hook runs `agent-records staged`, which lists the unguarded
   bug records for the staged files and prints nothing when there are none.
-- `.agents/records.json` sets the layout. `guards` lists the files a Guard line
-  may name, as globs with `!` exclusions; add a pattern only once the
-  project's check runs those files. `guardRequirements` demands a kind of guard
-  for an area, such as a lint rule for code no unit test runs. `topics`,
-  `router`, `documents`, `citers`, and `budgets` cover the guidance itself.
-  Unknown keys are an error.
+- `.agents/records.json` sets the layout. Every key is optional, and unknown
+  keys are an error:
+  - `entry` (default `AGENTS.md`): the guidance entrypoint.
+  - `router` (default the entry): the file that must name every topic file.
+  - `topics` (default `docs/agents`): the folder of topic files, each with an
+    `Applies to` line naming its files in backticks; `null` for none.
+  - `decisions`, `bugs` (defaults `docs/decisions`, `docs/bugs`) and
+    `classes` (default `docs/bugs/classes.md`): the record locations.
+  - `documents`: more Markdown files whose links and cited IDs are checked.
+  - `citers`: globs of other files whose cited IDs are checked.
+  - `guards`: globs, with `!` exclusions, of the files a Guard line may name.
+    Add a pattern only once the project's check runs those files.
+  - `guardRequirements`: a list of `{ "area", "guard", "reason" }`, demanding
+    a kind of guard for records in an area, such as a lint rule for code no
+    unit test runs.
+  - `budgets`: byte limits as `{ "entry": { "file", "bullet" }, "topic":
+    { "file", "bullet" } }`, for the whole file and for one `- ` bullet.
+  - `checkAreas` (default `true`): whether every Area entry must match a file.
 
 ## Set it up
 

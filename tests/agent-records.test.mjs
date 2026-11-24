@@ -95,6 +95,24 @@ test('init scaffolds a repository that passes check, and never overwrites', () =
   assert.match(readFileSync(path.join(root, 'docs/bugs/README.md'), 'utf8'), /^# Mine/);
 });
 
+test('index keeps the README text around its Index, and init leaves existing files alone', () => {
+  const root = repo();
+  const readme = path.join(root, 'docs/decisions/README.md');
+  writeFileSync(readme, `${readFileSync(readme, 'utf8')}\n## How we decide\n\nBy talking.\n`);
+  addRecords(root);
+  const text = readFileSync(readme, 'utf8');
+  assert.match(text, /\| Use shell \| Active \|[\s\S]*## How we decide\n\nBy talking\.\n$/);
+  assert.equal(run(root, 'check').code, 0, run(root, 'check').err);
+
+  const other = mkdtempSync(path.join(tmpdir(), 'agent-records-'));
+  made.push(other);
+  execFileSync('git', ['init', '-q'], { cwd: other });
+  const mine = '# Our decisions\n\n## Index\n\n| hand | made |\n\n## Notes\n\nKeep.\n';
+  write(other, 'docs/decisions/README.md', mine);
+  assert.equal(run(other, 'init').code, 0);
+  assert.equal(readFileSync(path.join(other, 'docs/decisions/README.md'), 'utf8'), mine);
+});
+
 test('check refuses a repository that keeps no records', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'agent-records-'));
   made.push(root);
