@@ -5,7 +5,6 @@
 - **Area:** `shell/common.sh`
 - **Rule:** `AGENTS.md` "Safety Defaults" (shared shell code that puts one platform's install location on `PATH` must guard it to that platform)
 - **Class:** [PATH shadowing in the shared shell block](classes.md#path-shadowing-in-the-shared-shell-block)
-- **Guard:** `tests/test-install.sh`
 
 ## Symptom
 
@@ -18,6 +17,8 @@ fnm is Ubuntu's Node manager, but the managed shell block is shared by both plat
 ## Fix
 
 fnm's per-shell bin is moved before nvm's bin in the ordering loop, so it lands at lower priority and a shell that loads both keeps nvm's Node, as before the block loaded fnm. The block loads fnm only when fnm's data directory holds an executable fnm, so a Mac without fnm there is unaffected either way.
+
+Since PR #20 nvm is no longer part of the bootstrap: both platforms use fnm, the shell block no longer loads nvm, and it deliberately puts fnm's Node ahead of an nvm Node a user's own rc loads (D0032). This fix and its test were removed with nvm; the lesson below still applies to every manager the shared block loads.
 
 ## How to avoid it
 

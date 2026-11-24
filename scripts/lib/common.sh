@@ -29,6 +29,10 @@ BWS_AGENT_COMMIT=""
 # name, and projects select a version with `uv python pin` or `.python-version`.
 UV_PYTHON_VERSION="3.14"
 
+# The Node major line fnm installs on both platforms (D0032). Every full run
+# installs the newest release of this line and makes it fnm's default.
+NODE_MAJOR="26"
+
 # pnpm's standalone executable for one release: the same GitHub release archive
 # pnpm's own installer (get.pnpm.io/install.sh) unpacks. It needs no Node.js.
 # Bump the version and all four hashes in install_pnpm together; the release's
@@ -63,6 +67,7 @@ validate_repository() {
     "$repo_root/.agents/skills/emi-dev-machines/rules/verification.md"
     "$repo_root/skills/find-docs/SKILL.md"
     "$repo_root/claude/config/settings.json"
+    "$repo_root/claude/config/settings.macos.json"
     "$repo_root/claude/config/CLAUDE.md"
     "$repo_root/agents/config/AGENTS.md"
     "$repo_root/hooks/git-guard.mjs"
@@ -342,7 +347,13 @@ install_codex_rules() {
     "$HOME/.codex/rules/pnpm-only.rules"
 }
 
+# Merge the shared settings seed into ~/.claude/settings.json: managed values
+# win, user-only keys remain. An optional platform overlay, such as macOS's
+# auto permission mode (D0034), is merged over the seed first, so its values
+# win too. Without an overlay a missing file is a plain copy of the seed; with
+# one, the file is written through the same merge, which needs node.
 install_claude_settings() {
+  local overlay="${1:-}"
   local settings_file="$HOME/.claude/settings.json"
   local temp_file
 
@@ -351,17 +362,22 @@ install_claude_settings() {
     [[ -e "$settings_file" && ! -f "$settings_file" ]]; then
     return 0
   fi
-  if [[ ! -f "$settings_file" ]]; then
+  if [[ ! -f "$settings_file" && -z "$overlay" ]]; then
     install -m 600 "$repo_root/claude/config/settings.json" "$settings_file"
     return 0
   fi
   if ! command -v node >/dev/null 2>&1; then
-    printf 'Warning: leaving %s unchanged: node is unavailable.\n' "$settings_file" >&2
+    if [[ -f "$settings_file" ]]; then
+      printf 'Warning: leaving %s unchanged: node is unavailable.\n' "$settings_file" >&2
+    else
+      printf 'Warning: did not create %s: node is unavailable.\n' "$settings_file" >&2
+    fi
     return 0
   fi
 
   temp_file="$(mktemp "$settings_file.tmp.XXXXXX")"
-  if ! node - "$settings_file" "$repo_root/claude/config/settings.json" > "$temp_file" <<'NODE'
+  if ! node - "$settings_file" "$repo_root/claude/config/settings.json" ${overlay:+"$overlay"} \
+    > "$temp_file" <<'NODE'
 const fs = require('node:fs');
 const { isDeepStrictEqual } = require('node:util');
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -380,12 +396,14 @@ function merge(current, seed) {
   return seed;
 }
 try {
-  const original = fs.readFileSync(process.argv[2], 'utf8');
-  const current = JSON.parse(original);
-  const seed = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+  const original = fs.existsSync(process.argv[2]) ? fs.readFileSync(process.argv[2], 'utf8') : null;
+  const current = original === null ? {} : JSON.parse(original);
+  let seed = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+  if (process.argv[4]) seed = merge(seed, JSON.parse(fs.readFileSync(process.argv[4], 'utf8')));
   if (!isObject(current)) throw new Error('settings must be an object');
   const merged = merge(current, seed);
-  process.stdout.write(isDeepStrictEqual(current, merged) ? original : JSON.stringify(merged, null, 2) + '\n');
+  process.stdout.write(original !== null && isDeepStrictEqual(current, merged) ?
+    original : JSON.stringify(merged, null, 2) + '\n');
 } catch {
   // Do not print parser errors, which may contain private settings content.
   process.exitCode = 1;
@@ -396,7 +414,7 @@ NODE
     printf 'Warning: leaving %s unchanged: could not merge JSON settings.\n' "$settings_file" >&2
     return 0
   fi
-  if cmp -s "$settings_file" "$temp_file"; then
+  if [[ -f "$settings_file" ]] && cmp -s "$settings_file" "$temp_file"; then
     rm -f "$temp_file"
     return 0
   fi
@@ -484,6 +502,7 @@ install_claude_instructions() {
 configure_pnpm_security() {
   local config_dir
   local config_file
+  local legacy_file
   local pnpm_major
   local temp_file
 
@@ -493,8 +512,25 @@ configure_pnpm_security() {
     return 1
   fi
 
-  config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/pnpm"
-  config_file="$config_dir/config.yaml"
+  # Ask pnpm which global config file it reads instead of assuming one: it is
+  # ~/Library/Preferences/pnpm on macOS, ~/.config/pnpm on Linux, and moves with
+  # PNPM_CONFIG_HOME or XDG_CONFIG_HOME (B0027). Run from / so no project's
+  # settings apply.
+  config_file="$(cd / && pnpm config get globalconfig)" || return 1
+  if [[ "$config_file" != /*/config.yaml ]]; then
+    printf 'pnpm reported an unexpected global config file: %s\n' "$config_file" >&2
+    return 1
+  fi
+  config_dir="$(dirname "$config_file")"
+
+  # Releases before this check wrote the settings to ~/.config/pnpm on every
+  # platform, where pnpm on macOS never reads them. That file may hold user
+  # edits, so leave it and say so.
+  legacy_file="${XDG_CONFIG_HOME:-$HOME/.config}/pnpm/config.yaml"
+  if [[ "$legacy_file" != "$config_file" && -f "$legacy_file" ]]; then
+    printf 'Notice: pnpm does not read %s on this machine; its settings file is %s. Move any settings you still want, then remove it.\n' \
+      "$legacy_file" "$config_file"
+  fi
 
   mkdir -p "$config_dir"
   touch "$config_file"
@@ -676,6 +712,46 @@ install_python_runtime() {
     return 1
   fi
   uv python install "$UV_PYTHON_VERSION"
+}
+
+# fnm's data directory on Ubuntu, where install_fnm puts the binary and where
+# the managed shell block loads it from. macOS installs fnm with Homebrew, which
+# puts it on PATH instead.
+fnm_install_dir() {
+  printf '%s\n' "${FNM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/fnm}"
+}
+
+# The fnm every installer step uses, on both platforms: an executable fnm on
+# PATH, otherwise the one in fnm_install_dir, whether or not it exists yet.
+# bash's `command -v` also reports a non-executable file on PATH, so that case
+# is checked here (B0010).
+installed_fnm() {
+  local existing
+
+  existing="$(command -v fnm 2>/dev/null)" || existing=""
+  if [[ "$existing" == /* && -f "$existing" && -x "$existing" ]]; then
+    printf '%s\n' "$existing"
+  else
+    printf '%s/fnm\n' "$(fnm_install_dir)"
+  fi
+}
+
+# Node comes from fnm on both platforms (D0032). Every run installs the newest
+# Node $NODE_MAJOR release (fnm only warns when it is already installed) and
+# points fnm's `default` alias at the newest installed $NODE_MAJOR, replacing
+# any earlier default. fnm does not checksum the Node archive it downloads
+# (D0033). The rest of the install then runs with that Node first on PATH, as
+# the shell block arranges for new shells.
+install_node_runtime() {
+  local fnm_bin
+
+  fnm_bin="$(installed_fnm)"
+  "$fnm_bin" install "$NODE_MAJOR" || return 1
+  "$fnm_bin" default "$NODE_MAJOR" || return 1
+  node_bin_dir="$("$fnm_bin" exec --using=default -- \
+    node -p 'require("node:path").dirname(process.execPath)')" || return 1
+  : "${node_bin_dir:?fnm did not report the default Node bin directory}"
+  prepend_path "$node_bin_dir"
 }
 
 install_local_bin_commands() {

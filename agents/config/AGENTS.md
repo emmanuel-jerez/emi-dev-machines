@@ -150,6 +150,6 @@ Verified 2026-09-24 on the reference Linux machine (codex-cli 0.156.1, logged in
 
 ## Safety
 
-Codex can run with no sandbox and no approval prompts, Claude Code sessions start in bypass-permissions mode with no permission prompts, and every connector acts as the user. Before any write to an external service, confirm with the user first. This covers Slack messages, Shopify product, inventory, or discount changes, PostHog flag or experiment changes, GitHub pushes, Asana edits, Figma uploads, and Sites deploys. Default to read-only calls when exploring.
+Codex can run with no sandbox and no approval prompts, Claude Code sessions start in bypass-permissions mode with no permission prompts on Ubuntu and in auto mode on macOS, and every connector acts as the user. Before any write to an external service, confirm with the user first. This covers Slack messages, Shopify product, inventory, or discount changes, PostHog flag or experiment changes, GitHub pushes, Asana edits, Figma uploads, and Sites deploys. Default to read-only calls when exploring.
 
 Agents never merge pull requests. gh-agent has no merge command: finish with the pull request ready for review and explicit `Before merge:` and `After merge:` lines, and a human merges it. Don't merge through Codex's GitHub tools either.

@@ -5,15 +5,6 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 timestamp="$(date +%Y%m%d%H%M%S)"
 
-# Node is managed with nvm on macOS rather than a system package, so the
-# machine keeps one user-owned Node installation that a developer can switch
-# per project. The pinned nvm commit is the commit that tag NVM_VERSION points
-# at; bump both together and re-verify with:
-#   git ls-remote https://github.com/nvm-sh/nvm refs/tags/<tag>^{}
-NVM_VERSION="v0.40.6"
-NVM_COMMIT="b6cf55f6adf3b953d0e5e00a4049444e300e3af8"
-NODE_MAJOR="24"
-
 # shellcheck source=scripts/lib/common.sh
 . "$repo_root/scripts/lib/common.sh"
 
@@ -92,7 +83,7 @@ install_homebrew() {
 install_homebrew_packages() {
   # macOS already ships curl, unzip, nano, and ssh-keygen, and the Command Line
   # Tools provide git, so Homebrew supplies jq, the Go toolchain that
-  # rebuilds gh-agent here, and uv.
+  # rebuilds gh-agent here, uv, and fnm.
   # Go tracks the latest Homebrew release: installed when missing, upgraded on
   # every run otherwise. A formula the user pinned with `brew pin go` keeps its
   # version.
@@ -111,53 +102,13 @@ install_homebrew_packages() {
   if ! command -v uv >/dev/null 2>&1 && ! brew list --formula uv >/dev/null 2>&1; then
     brew install uv
   fi
-}
-
-install_nvm() {
-  local nvm_dir="${NVM_DIR:-$HOME/.nvm}"
-  local head_commit
-
-  # An existing nvm checkout is user-owned state. Leave whatever version is
-  # there alone rather than resetting a directory the developer may have
-  # updated or patched.
-  if [[ -s "$nvm_dir/nvm.sh" ]]; then
-    return 0
+  # fnm manages Node on both platforms (D0032). Homebrew is fnm's supported
+  # install on macOS, and its install script is deprecated there. An fnm that
+  # the shared installed_fnm lookup already finds is left alone. As with uv,
+  # updates come from `brew upgrade`, not from this installer.
+  if [[ ! -x "$(installed_fnm)" ]] && ! brew list --formula fnm >/dev/null 2>&1; then
+    brew install fnm
   fi
-
-  if [[ -e "$nvm_dir" ]]; then
-    printf 'Refusing to install nvm: %s exists but contains no nvm.sh.\n' "$nvm_dir" >&2
-    return 1
-  fi
-
-  git clone --quiet --branch "$NVM_VERSION" --depth 1 \
-    https://github.com/nvm-sh/nvm.git "$nvm_dir"
-
-  head_commit="$(git -C "$nvm_dir" rev-parse HEAD)"
-  if [[ "$head_commit" != "$NVM_COMMIT" ]]; then
-    printf 'Unexpected nvm commit for %s: expected %s, got %s\n' \
-      "$NVM_VERSION" "$NVM_COMMIT" "$head_commit" >&2
-    rm -rf -- "$nvm_dir"
-    return 1
-  fi
-}
-
-load_nvm() {
-  export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-
-  # nvm.sh is a large third-party script that does not promise `nounset`
-  # safety, so relax it for the source itself and restore it immediately.
-  set +u
-  # shellcheck source=/dev/null
-  . "$NVM_DIR/nvm.sh"
-  set -u
-}
-
-install_node_runtime() {
-  load_nvm
-  nvm install "$NODE_MAJOR"
-  nvm alias default "$NODE_MAJOR"
-  nvm use default
-  : "${NVM_BIN:?nvm did not report an active Node bin directory}"
 }
 
 install_shell_integration() {
@@ -204,19 +155,20 @@ main() {
   require_manual_prerequisites
   validate_repository
   install_codex_config
-  install_claude_settings
   install_agents_instructions
   install_codex_instructions_link
   install_claude_instructions
   install_homebrew
   install_homebrew_packages
   install_python_runtime
-  install_nvm
   install_node_runtime
   prepare_pnpm_path
   install_pnpm
   configure_pnpm_security
   install_codex
+  # The macOS overlay (auto permission mode, D0034) is merged with node, so on a
+  # fresh Mac the settings wait for fnm's Node.
+  install_claude_settings "$repo_root/claude/config/settings.macos.json"
   configure_git_rebase
   install_claude_cli
 

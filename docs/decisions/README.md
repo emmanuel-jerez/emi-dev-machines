@@ -53,15 +53,15 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0007](0007-accept-a-checksum-only-pnpm-on-macos.md) | Accept a checksum-only pnpm install on macOS | Active |
 | [0008](0008-install-standalone-pnpm-from-a-pinned-release-archive.md) | Install pnpm as a standalone executable from a pinned release archive | Active |
 | [0009](0009-share-agent-instructions-from-agents-and-link-codex.md) | Keep the shared agent instructions in ~/.agents and link Codex to them | Active |
-| [0010](0010-allow-fnm-to-install-node-without-a-checksum.md) | Allow fnm to install Node on Ubuntu without a checksum | Active |
-| [0011](0011-install-node-with-fnm-on-ubuntu.md) | Install Node with fnm on Ubuntu instead of NodeSource | Active |
+| [0010](0010-allow-fnm-to-install-node-without-a-checksum.md) | Allow fnm to install Node on Ubuntu without a checksum | Superseded by [0033](0033-allow-fnm-to-install-node-without-a-checksum-on-both-platforms.md) |
+| [0011](0011-install-node-with-fnm-on-ubuntu.md) | Install Node with fnm on Ubuntu instead of NodeSource | Superseded by [0032](0032-manage-node-with-fnm-on-both-platforms-on-the-newest-node-26-and-remove.md) |
 | [0012](0012-reach-node-from-login-shells-through-profile.md) | Reach fnm's Node from login shells through a ~/.profile block | Active |
 | [0013](0013-rebase-and-push-with-a-lease.md) | Rebase instead of merging, and push rebased branches with a lease | Active |
 | [0014](0014-set-pull-rebase-only-when-unset.md) | Set pull.rebase only when the user has not chosen a value | Active |
 | [0015](0015-drop-the-second-opinion-workflow.md) | Drop the second-opinion workflow from the Claude Code seed | Active |
 | [0016](0016-install-codex-with-pnpm.md) | Install Codex with pnpm, the way codex-update does | Active |
 | [0017](0017-accept-over-blocking-in-git-guards.md) | Accept over-blocking in the destructive git guards | Active |
-| [0018](0018-keep-bypass-mode-instead-of-auto-mode.md) | Keep bypass-permissions mode instead of auto mode | Active |
+| [0018](0018-keep-bypass-mode-instead-of-auto-mode.md) | Keep bypass-permissions mode instead of auto mode | Superseded by [0034](0034-use-auto-permission-mode-on-macos-and-keep-bypass-mode-on-ubuntu.md) |
 | [0019](0019-keep-the-sandbox-out-of-the-settings-seed.md) | Keep Claude Code's sandbox out of the settings seed | Active |
 | [0020](0020-list-secret-files-by-name-in-deny-rules.md) | List each secret file by name in the seeded Read deny rules | Active |
 | [0021](0021-look-up-software-questions-through-context7.md) | Look up every software question through Context7 before answering | Superseded by [0023](0023-read-vendor-first-party-docs-first.md) |
@@ -75,3 +75,6 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0029](0029-keep-a-guard-line-only-where-its-check-is-shown-to-cover-the-whole-cause.md) | Keep a Guard line only where its check is shown to cover the whole cause | Proposed |
 | [0030](0030-keep-this-repository-s-records-with-the-in-tree-tool-and-the-local-rules.md) | Keep this repository's records with the in-tree tool and the local rules as topics | Proposed |
 | [0031](0031-ship-agent-records-as-one-installed-command-inside-the-records-skill.md) | Ship agent-records as one installed command inside the records skill | Active |
+| [0032](0032-manage-node-with-fnm-on-both-platforms-on-the-newest-node-26-and-remove.md) | Manage Node with fnm on both platforms, on the newest Node 26, and remove nvm | Active |
+| [0033](0033-allow-fnm-to-install-node-without-a-checksum-on-both-platforms.md) | Allow fnm to install Node without a checksum on both platforms | Active |
+| [0034](0034-use-auto-permission-mode-on-macos-and-keep-bypass-mode-on-ubuntu.md) | Use auto permission mode on macOS and keep bypass mode on Ubuntu | Active |

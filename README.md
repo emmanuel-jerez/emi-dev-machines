@@ -17,12 +17,13 @@ machine brings it up to date without overwriting your own changes.
 
 ## What it sets up
 
-- **Developer tools**: Node.js (the latest LTS through fnm on Ubuntu, 24
-  through nvm on macOS), pnpm, the latest stable Go, jq, uv with Python 3.14,
-  and the Claude Code and Codex CLIs. Downloads are pinned to a version, or for
-  Go to its signing key, and checked before they are installed, except Node
-  itself on Ubuntu: fnm installs the latest LTS and does not checksum it (fnm
-  itself is pinned and checked).
+- **Developer tools**: Node.js (the newest Node 26 through fnm on both
+  platforms, moved forward on every run), pnpm, the latest stable Go, jq, uv
+  with Python 3.14, and the Claude Code and Codex CLIs. Downloads are pinned to
+  a version, or for Go to its signing key, and checked before they are
+  installed, except Node itself: fnm downloads it without checking a checksum
+  (fnm itself is checked, by checksum on Ubuntu and by Homebrew on macOS).
+  nvm is no longer installed; the reference explains how to move a Mac off it.
 - **Shared agent skills and instructions**: one set of skills in `skills/` and
   one set of global instructions, installed for both Claude Code and Codex, so
   both agents follow the same workflows (git, pull requests, docs, testing,
@@ -32,8 +33,10 @@ machine brings it up to date without overwriting your own changes.
   keeps records, they record its decisions and non-obvious bugs, and they
   guard every non-obvious bug with a check rather than prose where one fits,
   through the `records` skill and its `agent-records` command.
-- **Guardrails**: agents use pnpm instead of npm, Claude Code is denied common
-  reads of secret files and `~/.ssh`, along with git commands that discard
+- **Guardrails**: Claude Code sessions start in auto mode on macOS and in
+  bypass-permissions mode on Ubuntu. Agents use pnpm instead of npm, Claude
+  Code is denied common reads of secret files and `~/.ssh`, along with git
+  commands that discard
   uncommitted work or force-push, and pnpm waits before installing newly
   published packages. These rules are a backstop, not a sandbox: an
   interpreter or wrapped command can still get past them, so real secrets

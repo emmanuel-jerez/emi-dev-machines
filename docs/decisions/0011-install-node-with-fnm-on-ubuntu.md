@@ -1,9 +1,9 @@
 # 0011. Install Node with fnm on Ubuntu instead of NodeSource
 
-- **Status:** Active
+- **Status:** Superseded by [0032](0032-manage-node-with-fnm-on-both-platforms-on-the-newest-node-26-and-remove.md)
 - **Date:** 2026-11-11
 - **Decided by:** the owner
-- **Where:** PR #5; `docs/reference.md` "Ubuntu Node Versions" and `.agents/skills/emi-dev-machines/SKILL.md` "Platform Layout"
+- **Where:** PR #5; `docs/reference.md` "Node Versions" and `.agents/skills/emi-dev-machines/SKILL.md` "Platform Layout"
 - **Area:** `scripts/install.sh`, `shell/common.sh`
 
 ## Context

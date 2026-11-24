@@ -1,6 +1,6 @@
 # 0018. Keep bypass-permissions mode instead of auto mode
 
-- **Status:** Active
+- **Status:** Superseded by [0034](0034-use-auto-permission-mode-on-macos-and-keep-bypass-mode-on-ubuntu.md)
 - **Date:** 2026-11-13
 - **Decided by:** the implementer, accepted by the owner
 - **Where:** PR #9; `docs/reference.md`, the `~/.claude/settings.json` entry

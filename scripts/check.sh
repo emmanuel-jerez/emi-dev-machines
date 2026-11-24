@@ -83,6 +83,7 @@ required_paths=(
   ".agents/skills/emi-dev-machines/workflows/system-mr-review.md"
   "skills/find-docs/SKILL.md"
   "claude/config/settings.json"
+  "claude/config/settings.macos.json"
   "agents/config/AGENTS.md"
   "hooks/git-guard.mjs"
   "hooks/git-guard.test.mjs"
@@ -118,7 +119,7 @@ if grep -oE 'hooks/[[:alnum:]_.-]+' "$repo_root/claude/config/settings.json" |
 fi
 grep -Fq 'hooks/npm-guard.mjs' "$repo_root/claude/config/settings.json" ||
   fail "the seeded Claude settings must enable the npm guard"
-# The seed keeps bypass-permissions mode (D0018).
+# The shared seed keeps bypass-permissions mode for Ubuntu (D0034).
 for managed_setting in '"autoMemoryEnabled": false' '"autoDreamEnabled": false' '"outputStyle": "Concise"' \
   '"defaultMode": "bypassPermissions"' '"skipDangerousModePermissionPrompt": true'; do
   grep -Fq "$managed_setting" "$repo_root/claude/config/settings.json" ||
@@ -375,16 +376,29 @@ grep -Fq 'approval_policy = "on-request"' "$repo_root/scripts/lib/common.sh" ||
   fail "missing Codex approval default"
 grep -Fq 'sandbox_mode = "workspace-write"' "$repo_root/scripts/lib/common.sh" ||
   fail "missing Codex sandbox default"
-# D0011: Ubuntu's Node comes from fnm, a release zip pinned by SHA-256 per
-# architecture, not from a system package repository with sudo.
+# D0032: Node comes from fnm on both platforms. Ubuntu's fnm is a release zip
+# pinned by SHA-256 per architecture, not a system package repository with
+# sudo; macOS's fnm comes from Homebrew, and nvm is gone.
 grep -Eq '^FNM_X64_ZIP_SHA256="[0-9a-f]{64}"$' "$repo_root/scripts/install.sh" &&
   grep -Eq '^FNM_ARM64_ZIP_SHA256="[0-9a-f]{64}"$' "$repo_root/scripts/install.sh" ||
   fail "scripts/install.sh must pin both fnm release zips by SHA-256"
 if grep -Eqi 'nodesource|sudo [^ ]*npm' "$repo_root/scripts/install.sh"; then
   fail "the Ubuntu installer must install Node with fnm, not NodeSource or sudo npm"
 fi
-grep -Fq 'NVM_COMMIT=' "$repo_root/scripts/install-macos.sh" ||
-  fail "missing pinned nvm commit for the macOS Node toolchain"
+grep -Fq 'brew install fnm' "$repo_root/scripts/install-macos.sh" ||
+  fail "the macOS installer must install fnm with Homebrew"
+if grep -Eqi 'nvm' "$repo_root/scripts/install.sh" "$repo_root/scripts/install-macos.sh" \
+  "$repo_root/scripts/lib/common.sh" "$repo_root/shell/bashrc.custom" "$repo_root/shell/zshrc.custom"; then
+  fail "the installers and shell entrypoints must not install or load nvm"
+fi
+grep -Eq '^NODE_MAJOR="[0-9]+"$' "$repo_root/scripts/lib/common.sh" ||
+  fail "scripts/lib/common.sh must name the Node major line fnm installs"
+# D0034: macOS uses auto permission mode through its settings overlay, while
+# the shared seed keeps bypass mode for Ubuntu.
+grep -Fq '"defaultMode": "auto"' "$repo_root/claude/config/settings.macos.json" ||
+  fail "the macOS settings overlay must set auto permission mode"
+grep -Fq '"defaultMode": "bypassPermissions"' "$repo_root/claude/config/settings.json" ||
+  fail "the shared settings seed must keep bypass permission mode for Ubuntu"
 
 # This project is hosted on GitHub only. GitLab assets, the GitLab-hosted
 # read-only CLIs, and their skills were removed and must not come back.
@@ -429,6 +443,9 @@ if command -v node >/dev/null 2>&1; then
   node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' \
     "$repo_root/claude/config/settings.json" ||
     fail "the seeded Claude settings must be valid JSON"
+  node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' \
+    "$repo_root/claude/config/settings.macos.json" ||
+    fail "the macOS Claude settings overlay must be valid JSON"
   node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' \
     "$repo_root/.codex/hooks.json" ||
     fail "the Codex project hooks must be valid JSON"

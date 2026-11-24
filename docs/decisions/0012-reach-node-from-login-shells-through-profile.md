@@ -3,7 +3,7 @@
 - **Status:** Active
 - **Date:** 2026-11-11
 - **Decided by:** the implementer, accepted by the owner
-- **Where:** PR #5; `.agents/skills/emi-dev-machines/rules/security-env.md` (keep a replaced system-wide install reachable outside interactive shells) and `docs/reference.md` "Ubuntu Node Versions"
+- **Where:** PR #5; `.agents/skills/emi-dev-machines/rules/security-env.md` (keep a replaced system-wide install reachable outside interactive shells) and `docs/reference.md` "Node Versions"
 - **Area:** `shell/profile.custom`, `scripts/install.sh`
 
 ## Context

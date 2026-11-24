@@ -13,10 +13,11 @@ timestamp="$(date +%Y%m%d%H%M%S)"
 UV_VERSION="0.13.7"
 UV_INSTALLER_SHA256="d263ee68314cf5bea36b08e6bd9e2c4563240d7adb73756cf33af5c199b92db4"
 
-# Node is managed with fnm on Ubuntu rather than a system package, so the
-# machine keeps one user-owned Node installation that a developer can switch
-# per project. fnm ships one binary per architecture in a release zip, pinned
-# here by the zip's SHA-256. Bump the version and both hashes together: the
+# Node is managed with fnm on both platforms rather than a system package, so
+# the machine keeps one user-owned Node installation that a developer can switch
+# per project; scripts/lib/common.sh installs the Node itself. On Ubuntu fnm
+# comes from its release zip, one binary per architecture, pinned here by the
+# zip's SHA-256. Bump the version and both hashes together: the
 # release page lists each asset's digest, and hashing the saved zip must agree.
 FNM_VERSION="1.39.0"
 FNM_X64_ZIP_SHA256="7807664f39d39fc518da1c35ba0181e4b3267603c4b1dedeb4b5fc6ae440a224"
@@ -79,26 +80,6 @@ install_system_packages() {
   configure_unattended_security_updates
 }
 
-# fnm's data directory, where fnm's own installer puts the binary and where the
-# managed shell block loads it from.
-fnm_install_dir() {
-  printf '%s\n' "${FNM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/fnm}"
-}
-
-# The fnm every installer step uses: an executable fnm on PATH, otherwise the
-# one in fnm_install_dir, whether or not it exists yet. bash's `command -v`
-# also reports a non-executable file on PATH, so that case is checked here.
-installed_fnm() {
-  local existing
-
-  existing="$(command -v fnm 2>/dev/null)" || existing=""
-  if [[ "$existing" == /* && -f "$existing" && -x "$existing" ]]; then
-    printf '%s\n' "$existing"
-  else
-    printf '%s/fnm\n' "$(fnm_install_dir)"
-  fi
-}
-
 # Install fnm into fnm_install_dir unless installed_fnm already runs. The shell
 # block loads `fnm env`, so this step never edits rc files.
 install_fnm() (
@@ -153,23 +134,6 @@ install_fnm() (
   chmod 755 "$temp_dir/fnm" || return 1
   mv "$temp_dir/fnm" "$destination"
 )
-
-# A default Node is the developer's choice once fnm has one, so only a machine
-# without a default gets the latest LTS; fnm tags it `default` and `lts-latest`.
-# The rest of the install then runs with the default Node first on PATH, as
-# `nvm use default` arranges on macOS and the shell block does for new shells.
-install_node_runtime() {
-  local fnm_bin
-
-  fnm_bin="$(installed_fnm)"
-  if ! "$fnm_bin" default >/dev/null 2>&1; then
-    "$fnm_bin" install --lts
-  fi
-  node_bin_dir="$("$fnm_bin" exec --using=default -- \
-    node -p 'require("node:path").dirname(process.execPath)')"
-  : "${node_bin_dir:?fnm did not report the default Node bin directory}"
-  prepend_path "$node_bin_dir"
-}
 
 # Succeeds when Go version $1 is newer than $2, both spelled like go.dev's
 # VERSION file: go1.27.4, go1.28, or a prerelease such as go1.28beta1 or

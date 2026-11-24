@@ -34,9 +34,8 @@ mkdir -p "$HOME"
 
 # Keep the config locations deterministic no matter how the host is configured.
 unset XDG_CONFIG_HOME XDG_DATA_HOME
-# An empty NVM_DIR keeps the shell snippets from sourcing the real user's nvm,
-# and an empty FNM_DIR does the same for the real user's fnm.
-export NVM_DIR="$temp_root/no-nvm"
+# An empty FNM_DIR keeps the shell snippets and installer steps away from the
+# real user's fnm and its Node versions.
 export FNM_DIR="$temp_root/no-fnm"
 unset FNM_MULTISHELL_PATH
 
@@ -103,12 +102,17 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
       install_codex_config install_claude_settings install_agents_instructions \
       install_codex_instructions_link install_claude_instructions \
       install_system_packages install_go install_uv install_python_runtime install_pnpm configure_pnpm_security configure_git_rebase \
-      install_homebrew install_homebrew_packages install_fnm install_nvm install_node_runtime \
+      install_homebrew install_homebrew_packages install_fnm install_node_runtime \
       prepare_pnpm_path install_codex install_agent_skills install_claude_hooks \
       install_codex_hooks install_codex_rules install_local_bin_commands \
       install_shell_integration install_claude_system_link; do
       eval "$step() { printf '%s\n' '$step' >> \"\$installer_trace\"; }"
     done
+    settings_overlay=unset
+    install_claude_settings() {
+      settings_overlay="${1:-}"
+      printf 'install_claude_settings\n' >> "$installer_trace"
+    }
     cli_requested=false
     install_claude_cli() {
       cli_requested=true
@@ -146,19 +150,33 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
     elif grep -Fxq install_go "$installer_trace"; then
       fail 'macOS must install Go with Homebrew, not the go.dev archive'
     fi
-    # Each platform installs its Node manager and the default Node, then puts
-    # pnpm on PATH, installs and configures it, and only then installs Codex
-    # with it, so the hardening defaults apply to that install.
+    # Each platform installs fnm and the default Node, then puts pnpm on PATH,
+    # installs and configures it, and only then installs Codex with it, so the
+    # hardening defaults apply to that install. Ubuntu downloads fnm itself;
+    # macOS gets it with its other Homebrew packages.
     if [[ "$installer" == "$repo_root/scripts/install.sh" ]]; then
-      node_manager=install_fnm
-      grep -Fxq install_nvm "$installer_trace" && fail 'Ubuntu must not install nvm'
+      [[ "$(awk '/^install_fnm$/ { getline; print; exit }' "$installer_trace")" == install_node_runtime ]] ||
+        fail 'Ubuntu must install fnm immediately before the default Node'
     else
-      node_manager=install_nvm
-      grep -Fxq install_fnm "$installer_trace" && fail 'macOS must not install fnm'
+      grep -Fxq install_fnm "$installer_trace" && fail 'macOS must install fnm with Homebrew'
+      [[ "$(grep -nFx install_homebrew_packages "$installer_trace" | cut -d: -f1)" -lt \
+        "$(grep -nFx install_node_runtime "$installer_trace" | cut -d: -f1)" ]] ||
+        fail 'macOS must install its Homebrew packages, fnm among them, before Node'
     fi
-    [[ "$(grep -Fx -A 5 "$node_manager" "$installer_trace" | tr '\n' ' ')" == \
-      "$node_manager install_node_runtime prepare_pnpm_path install_pnpm configure_pnpm_security install_codex " ]] ||
-      fail "$(basename "$installer") must install $node_manager and Node, then pnpm, then Codex with pnpm"
+    [[ "$(grep -Fx -A 4 install_node_runtime "$installer_trace" | tr '\n' ' ')" == \
+      "install_node_runtime prepare_pnpm_path install_pnpm configure_pnpm_security install_codex " ]] ||
+      fail "$(basename "$installer") must install Node, then pnpm, then Codex with pnpm"
+    # The macOS settings overlay is merged with node, so on macOS the Claude
+    # settings come after the default Node; Ubuntu copies or merges them first.
+    if [[ "$installer" == "$repo_root/scripts/install-macos.sh" ]]; then
+      [[ "$(grep -nFx install_node_runtime "$installer_trace" | cut -d: -f1)" -lt \
+        "$(grep -nFx install_claude_settings "$installer_trace" | cut -d: -f1)" ]] ||
+        fail 'macOS must merge the Claude settings after installing Node'
+      [[ "$settings_overlay" == "$repo_root/claude/config/settings.macos.json" ]] ||
+        fail "macOS must merge the macOS settings overlay, not '$settings_overlay'"
+    else
+      [[ -z "$settings_overlay" ]] || fail "Ubuntu must not merge a settings overlay: $settings_overlay"
+    fi
     if [[ "$installer" == "$repo_root/scripts/install.sh" ]]; then
       [[ "$(awk '/^install_claude_cli$/ { getline; print; exit }' "$installer_trace")" == install_claude_system_link ]] ||
         fail 'Ubuntu must publish the system link immediately after installing Claude CLI'
@@ -414,16 +432,19 @@ EOF
   assert_line 'user file' "$fnm_bin"
 )
 
-# Ubuntu's default Node comes from fnm. A machine without a default gets the
-# latest LTS; an existing default is the developer's choice and is kept. Either
-# way the default Node's bin ends up first on PATH for the rest of the install.
+# Both platforms take Node from fnm (D0032). Every run installs the newest
+# Node $NODE_MAJOR and points fnm's default at it, replacing an earlier default,
+# and the default Node's bin ends up first on PATH for the rest of the install.
+for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-macos.sh"; do
 (
-  source "$repo_root/scripts/install.sh"
-  export HOME="$temp_root/fnm-node-home"
+  source "$installer"
+  [[ "$NODE_MAJOR" == 26 ]] || fail "expected Node 26, got NODE_MAJOR=$NODE_MAJOR"
+  export HOME="$temp_root/fnm-node-home-$(basename "$installer" .sh)"
   export FNM_DIR="$HOME/.local/share/fnm"
   export FNM_LOG="$temp_root/fnm-node.log"
-  export FNM_STATE="$temp_root/fnm-default-set"
-  export FNM_NODE_BIN="$FNM_DIR/node-versions/v26.0.0/installation/bin"
+  export FNM_STATE="$temp_root/fnm-default-$(basename "$installer" .sh)"
+  export FNM_NODE_BIN="$FNM_DIR/node-versions/v26.13.1/installation/bin"
+  export FNM_FAIL=""
   mkdir -p "$FNM_DIR" "$FNM_NODE_BIN"
   command() {
     if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
@@ -435,11 +456,12 @@ EOF
   cat > "$FNM_DIR/fnm" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$FNM_LOG"
-case "$1" in
-  default) [[ -e "$FNM_STATE" ]] ;;
-  install) [[ "$*" == 'install --lts' ]] && touch "$FNM_STATE" ;;
-  exec)
-    [[ -e "$FNM_STATE" && "$2" == --using=default && "$3" == -- && "$4" == node ]] || exit 1
+[[ "$1" == "$FNM_FAIL" ]] && exit 1
+case "$*" in
+  'install 26') ;;
+  'default 26') printf '26\n' > "$FNM_STATE" ;;
+  exec*)
+    [[ "$(cat "$FNM_STATE" 2>/dev/null)" == 26 && "$2" == --using=default && "$3" == -- && "$4" == node ]] || exit 1
     printf '%s\n' "$FNM_NODE_BIN"
     ;;
   *) exit 1 ;;
@@ -449,16 +471,21 @@ EOF
 
   : > "$FNM_LOG"
   install_node_runtime
-  assert_line 'install --lts' "$FNM_LOG"
+  [[ "$(head -n 2 "$FNM_LOG" | tr '\n' ' ')" == 'install 26 default 26 ' ]] ||
+    fail "install_node_runtime must install Node 26, then make it the default: $(cat "$FNM_LOG")"
   [[ "$node_bin_dir" == "$FNM_NODE_BIN" ]] || fail "install_node_runtime reported $node_bin_dir"
   [[ "${PATH%%:*}" == "$FNM_NODE_BIN" ]] || fail "the default Node bin is not first on PATH"
 
+  # An earlier default, such as an older major, moves to the newest Node 26.
+  printf '22\n' > "$FNM_STATE"
   : > "$FNM_LOG"
   install_node_runtime
-  if grep -Fq install "$FNM_LOG"; then fail "replaced an existing fnm default Node"; fi
+  [[ "$(head -n 2 "$FNM_LOG" | tr '\n' ' ')" == 'install 26 default 26 ' ]] ||
+    fail "a second run must install the newest Node 26 and move the default to it"
+  [[ "$(cat "$FNM_STATE")" == 26 ]] || fail "the earlier fnm default was kept"
 
-  # A non-executable fnm on PATH is skipped by install_fnm, so this step must
-  # skip it too and use the fnm that install_fnm installed.
+  # A non-executable fnm on PATH is skipped by every installer step that
+  # locates fnm, so this step must skip it too and use the installed fnm.
   broken_fnm_dir="$temp_root/fnm-broken-path"
   mkdir -p "$broken_fnm_dir"
   printf 'not a program\n' > "$broken_fnm_dir/fnm"
@@ -476,10 +503,11 @@ EOF
   install_node_runtime || fail "used a non-executable fnm from PATH"
   [[ "$node_bin_dir" == "$FNM_NODE_BIN" ]] || fail "did not fall back to the installed fnm"
 
-  rm "$FNM_STATE"
-  printf '#!/usr/bin/env bash\nexit 1\n' > "$FNM_DIR/fnm"
-  if (set -e; install_node_runtime) 2>/dev/null; then fail "accepted a failed fnm Node install"; fi
+  for FNM_FAIL in install default; do
+    if (set -e; install_node_runtime) 2>/dev/null; then fail "accepted a failed fnm $FNM_FAIL"; fi
+  done
 )
+done
 
 # pnpm's home and global bin directory go on PATH behind ~/.local/bin, the
 # order the managed shell block uses, so the pnpm steps that follow find the
@@ -622,22 +650,34 @@ FIXTURE
   [[ ! -s "$UV_INSTALLER_LOG" ]] || fail "ran the uv installer over a user file"
 )
 
-# macOS keeps Homebrew's Go on the latest release unless the user pinned it.
+# macOS keeps Homebrew's Go on the latest release unless the user pinned it,
+# and installs fnm with Homebrew unless an fnm is already there.
 (
   source "$repo_root/scripts/install-macos.sh"
   brew_log="$temp_root/brew.log"
+  path_fnm="$temp_root/brew-test-fnm/fnm"
+  mkdir -p "$(dirname "$path_fnm")"
+  printf '#!/bin/sh\n' > "$path_fnm"
+  chmod 755 "$path_fnm"
   command() {
     if [[ "${1:-}" == -v && "${2:-}" == uv ]]; then return 0; fi
+    if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
+      [[ "$fnm_state" == on-path ]] || return 1
+      printf '%s\n' "$path_fnm"
+      return 0
+    fi
     builtin command "$@"
   }
   brew() {
     case "$*" in
       'list --formula go') [[ "$go_state" != missing ]] ;;
       'list --formula jq') return 0 ;;
+      'list --formula fnm') [[ "$fnm_state" == formula ]] ;;
       'list --pinned --formula') if [[ "$go_state" == pinned ]]; then printf 'go\n'; fi ;;
       *) printf '%s\n' "$*" >> "$brew_log" ;;
     esac
   }
+  fnm_state=on-path
   for go_state in missing installed pinned; do
     : > "$brew_log"
     install_homebrew_packages
@@ -648,6 +688,17 @@ FIXTURE
     esac
     [[ "$(cat "$brew_log")" == "$expected" ]] ||
       fail "macOS Go with formula $go_state ran: $(cat "$brew_log")"
+  done
+  go_state=pinned
+  for fnm_state in missing formula on-path; do
+    : > "$brew_log"
+    install_homebrew_packages
+    case "$fnm_state" in
+      missing) expected='install fnm' ;;
+      *) expected='' ;;
+    esac
+    [[ "$(cat "$brew_log")" == "$expected" ]] ||
+      fail "macOS fnm in state $fnm_state ran: $(cat "$brew_log")"
   done
 )
 
@@ -1150,7 +1201,7 @@ assert_config_unchanged() {
   cp -p "$config" "$snapshot"
   (
     backup_if_exists() { fail "unchanged config requested a backup"; }
-    "$installer"
+    "$installer" "${@:3}"
   ) || fail "unchanged config installation failed"
   cmp -s "$snapshot" "$config" || fail "unchanged config content changed"
   [[ ! "$config" -nt "$snapshot" && ! "$snapshot" -nt "$config" ]] ||
@@ -1435,6 +1486,60 @@ printf '{ "custom": true }\n' > "$claude_settings"
   assert_config_unchanged install_claude_settings "$claude_settings" 2> "$temp_root/node-warning"
 )
 grep -q 'node is unavailable' "$temp_root/node-warning" || fail "missing Node warning"
+
+# macOS merges its overlay over the shared seed (D0034): auto permission mode
+# and no skipped bypass prompt, enforced like every other managed value, on a
+# fresh machine and on one whose user chose bypass mode.
+macos_overlay="$repo_root/claude/config/settings.macos.json"
+if command -v node >/dev/null 2>&1; then
+  (
+    export HOME="$temp_root/claude-macos-home"
+    mkdir -p "$HOME"
+    macos_settings="$HOME/.claude/settings.json"
+    install_claude_settings "$macos_overlay"
+    assert_mode 600 "$macos_settings"
+    [[ -z "$(compgen -G "$macos_settings.backup-*")" ]] || fail "a fresh macOS settings file was backed up"
+    node - "$macos_settings" "$repo_root/claude/config/settings.json" <<'NODE'
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const settings = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const seed = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+assert.equal(settings.permissions.defaultMode, 'auto');
+assert.equal(settings.skipDangerousModePermissionPrompt, false);
+assert.deepEqual(settings.permissions.allow, seed.permissions.allow);
+assert.deepEqual(settings.permissions.deny, seed.permissions.deny);
+assert.deepEqual(settings.hooks, seed.hooks);
+assert.equal(settings.outputStyle, 'Concise');
+// The user switches to bypass mode and adds a key of their own.
+settings.permissions.defaultMode = 'bypassPermissions';
+settings.skipDangerousModePermissionPrompt = true;
+settings.custom = true;
+fs.writeFileSync(process.argv[2], JSON.stringify(settings));
+NODE
+    install_claude_settings "$macos_overlay"
+    [[ -n "$(compgen -G "$macos_settings.backup-*")" ]] || fail "the macOS settings merge made no backup"
+    node - "$macos_settings" <<'NODE'
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const settings = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+assert.equal(settings.permissions.defaultMode, 'auto');
+assert.equal(settings.skipDangerousModePermissionPrompt, false);
+assert.equal(settings.custom, true);
+NODE
+    assert_config_unchanged install_claude_settings "$macos_settings" "$macos_overlay"
+    # Without node the fresh file cannot be merged, so none is created.
+    rm -f "$macos_settings" "$macos_settings".backup-*
+    command() {
+      if [[ "${1:-}" == -v && "${2:-}" == node ]]; then return 1; fi
+      builtin command "$@"
+    }
+    install_claude_settings "$macos_overlay" 2> "$temp_root/macos-node-warning"
+    grep -q 'did not create' "$temp_root/macos-node-warning" || fail "missing macOS Node warning"
+    [[ ! -e "$macos_settings" ]] || fail "created macOS settings without the overlay"
+  )
+else
+  printf 'skipping macOS Claude settings overlay tests: node is not installed\n'
+fi
 
 # Both installers leave directories, live symlinks, and dangling symlinks alone.
 (
@@ -1729,9 +1834,12 @@ rm -rf -- "$HOME/projects" "$HOME/bws-agent-marker"
 
 pnpm_stub_dir="$temp_root/pnpm-stub"
 mkdir -p "$pnpm_stub_dir"
+# The stub reports its version, and for `pnpm config get globalconfig` the file
+# in PNPM_TEST_GLOBALCONFIG, standing in for the platform's real location.
 write_pnpm_stub() {
   {
     printf '%s\n' '#!/usr/bin/env bash'
+    printf '%s\n' 'if [ "$*" = "config get globalconfig" ]; then printf "%s\n" "$PNPM_TEST_GLOBALCONFIG"; exit 0; fi'
     printf '%s\n' "printf '%s\\n' \"$1\""
   } > "$pnpm_stub_dir/pnpm"
   chmod +x "$pnpm_stub_dir/pnpm"
@@ -1739,6 +1847,7 @@ write_pnpm_stub() {
 
 write_pnpm_stub 11.17.0
 pnpm_config="$HOME/.config/pnpm/config.yaml"
+export PNPM_TEST_GLOBALCONFIG="$pnpm_config"
 mkdir -p "$(dirname "$pnpm_config")"
 printf 'storeDir: /tmp/pnpm-store\n' > "$pnpm_config"
 
@@ -1757,6 +1866,30 @@ managed_count="$(grep -c '^minimumReleaseAge:' "$pnpm_config")"
 [[ "$managed_count" -eq 1 ]] ||
   fail "pnpm hardening keys were duplicated on re-run ($managed_count copies)"
 assert_line 'storeDir: /tmp/pnpm-store' "$pnpm_config"
+
+# Guards B0027: the settings go to the file pnpm says it reads, such as
+# ~/Library/Preferences/pnpm/config.yaml on macOS, not to ~/.config/pnpm. The
+# file earlier releases wrote there is reported and left alone.
+cp "$pnpm_config" "$temp_root/pnpm-legacy-before"
+export PNPM_TEST_GLOBALCONFIG="$HOME/Library/Preferences/pnpm/config.yaml"
+PATH="$pnpm_stub_dir:$PATH" configure_pnpm_security > "$temp_root/pnpm-notice"
+assert_mode 600 "$PNPM_TEST_GLOBALCONFIG"
+assert_mode 700 "$(dirname "$PNPM_TEST_GLOBALCONFIG")"
+assert_line 'minimumReleaseAge: 10080' "$PNPM_TEST_GLOBALCONFIG"
+assert_line 'strictDepBuilds: true' "$PNPM_TEST_GLOBALCONFIG"
+cmp -s "$pnpm_config" "$temp_root/pnpm-legacy-before" ||
+  fail "configure_pnpm_security changed a config file pnpm does not read"
+grep -Fq "pnpm does not read $pnpm_config" "$temp_root/pnpm-notice" ||
+  fail "missing notice about the unused ~/.config/pnpm settings file"
+
+# Output that is not a config.yaml path, such as an older pnpm's "undefined",
+# stops the step instead of writing somewhere pnpm does not read.
+export PNPM_TEST_GLOBALCONFIG=undefined
+if PATH="$pnpm_stub_dir:$PATH" configure_pnpm_security 2>/dev/null; then
+  fail "accepted an unexpected pnpm global config path"
+fi
+[[ ! -e undefined ]] || fail "wrote a pnpm config file named undefined"
+export PNPM_TEST_GLOBALCONFIG="$pnpm_config"
 
 write_pnpm_stub 10.15.0
 if PATH="$pnpm_stub_dir:$PATH" configure_pnpm_security 2>/dev/null; then
@@ -1998,22 +2131,25 @@ rmdir "$HOME/.config/machine-bootstrap"
 # themselves never see the function, so a script run from the same shell
 # reaches the real npm even for installs.
 #
-# The shell block loads nvm and Homebrew and then moves ~/.local/bin to the
-# front of PATH, so a Homebrew or nvm npm on the host would shadow a fake npm
+# The shell block loads Homebrew and fnm and then moves ~/.local/bin to the
+# front of PATH, so a Homebrew or fnm npm on the host would shadow a fake npm
 # placed anywhere else. Stage the fake in the scratch HOME's ~/.local/bin, and
-# add a shadowing npm through a stub nvm.sh so every host runs the case a Mac
+# add a shadowing npm through a stub fnm so every host runs the case a Mac
 # with Homebrew's node hit.
 npm_home="$temp_root/npm-home"
 npm_stub_dir="$npm_home/.local/bin"
-npm_shadow_nvm="$temp_root/npm-shadow-nvm"
-mkdir -p "$npm_stub_dir" "$npm_shadow_nvm/bin"
+npm_shadow_fnm="$temp_root/npm-shadow-fnm"
+mkdir -p "$npm_stub_dir" "$npm_shadow_fnm/bin"
 {
   printf '%s\n' '#!/usr/bin/env bash'
   printf '%s\n' 'printf "real-npm %s\n" "$*"'
 } > "$npm_stub_dir/npm"
-printf '#!/usr/bin/env bash\nprintf "shadow-npm\\n"\n' > "$npm_shadow_nvm/bin/npm"
-chmod +x "$npm_stub_dir/npm" "$npm_shadow_nvm/bin/npm"
-printf 'export PATH="%s:$PATH"\n' "$npm_shadow_nvm/bin" > "$npm_shadow_nvm/nvm.sh"
+printf '#!/usr/bin/env bash\nprintf "shadow-npm\\n"\n' > "$npm_shadow_fnm/bin/npm"
+cat > "$npm_shadow_fnm/fnm" <<EOF
+#!/usr/bin/env bash
+printf 'export PATH="%s":"\$PATH"\n' '$npm_shadow_fnm/bin'
+EOF
+chmod +x "$npm_stub_dir/npm" "$npm_shadow_fnm/bin/npm" "$npm_shadow_fnm/fnm"
 printf '#!/usr/bin/env bash\nnpm install left-pad\n' > "$npm_home/child.sh"
 chmod +x "$npm_home/child.sh"
 
@@ -2021,7 +2157,7 @@ assert_npm_function() {
   local shell_name="$1"
   local rc_file="$2"
 
-  HOME="$npm_home" NVM_DIR="$npm_shadow_nvm" \
+  HOME="$npm_home" FNM_DIR="$npm_shadow_fnm" \
     PATH="/usr/bin:/bin" "$shell_name" -c "
     . '$repo_root/shell/$rc_file'
     for blocked in i install add ci update; do
@@ -2043,47 +2179,52 @@ else
   printf 'skipping zsh npm function test: zsh is not installed\n'
 fi
 
-# --- ~/.local/bin and $PNPM_HOME/bin win over an nvm-managed bin -----------
+# --- ~/.local/bin and $PNPM_HOME/bin win over fnm's Node bin -----------------
 
 # Regression test for a shadowing bug seen on a real Mac: the user's own rc file
-# had already put ~/.local/bin on PATH, then the managed block reloaded nvm,
-# which prepended its Node bin ahead of it. The shell block must leave
-# ~/.local/bin first, and $PNPM_HOME/bin ahead of nvm's bin, so the bootstrap's
+# had already put ~/.local/bin on PATH, then the managed block loaded a Node
+# manager, which prepended its Node bin ahead of it. The shell block must leave
+# ~/.local/bin first, and $PNPM_HOME/bin ahead of fnm's bin, so the bootstrap's
 # commands and the standalone pnpm win regardless of prior PATH.
 shadow_home="$temp_root/shadow-home"
 shadow_pnpm_home="$shadow_home/.local/share/pnpm"
-shadow_nvm_bin="$temp_root/shadow-nvm/versions/node/v24/bin"
-mkdir -p "$shadow_home/.local/bin" "$shadow_pnpm_home/bin" "$shadow_nvm_bin" "$temp_root/shadow-nvm"
+shadow_fnm="$temp_root/shadow-fnm"
+shadow_fnm_bin="$temp_root/shadow-fnm-multishell/bin"
+mkdir -p "$shadow_home/.local/bin" "$shadow_pnpm_home/bin" "$shadow_fnm_bin" "$shadow_fnm"
 for shadow_command in codex-update pnpm; do
-  printf '#!/usr/bin/env bash\nprintf "nvm-%s\\n"\n' "$shadow_command" > "$shadow_nvm_bin/$shadow_command"
-  chmod +x "$shadow_nvm_bin/$shadow_command"
+  printf '#!/usr/bin/env bash\nprintf "fnm-%s\\n"\n' "$shadow_command" > "$shadow_fnm_bin/$shadow_command"
+  chmod +x "$shadow_fnm_bin/$shadow_command"
 done
 printf '#!/usr/bin/env bash\nprintf "local-codex-update\\n"\n' > "$shadow_home/.local/bin/codex-update"
 chmod +x "$shadow_home/.local/bin/codex-update"
 printf '#!/usr/bin/env bash\nprintf "standalone-pnpm\\n"\n' > "$shadow_pnpm_home/bin/pnpm"
 chmod +x "$shadow_pnpm_home/bin/pnpm"
-# A stub nvm.sh that prepends the fake Node bin, exactly as loading nvm's
-# default version does.
-printf 'export PATH="%s:$PATH"\n' "$shadow_nvm_bin" > "$temp_root/shadow-nvm/nvm.sh"
+# A stub fnm whose env prepends the fake Node bin, exactly as `fnm env` does.
+cat > "$shadow_fnm/fnm" <<EOF
+#!/usr/bin/env bash
+printf 'export PATH="%s":"\$PATH"\n' '$shadow_fnm_bin'
+printf 'export FNM_MULTISHELL_PATH="%s"\n' '${shadow_fnm_bin%/bin}'
+EOF
+chmod +x "$shadow_fnm/fnm"
 shadow_expected="$shadow_home/.local/bin/codex-update
 $shadow_pnpm_home/bin/pnpm"
 
 # Reproduce the real machine: ~/.local/bin already on PATH before the block runs.
-resolved_commands="$(HOME="$shadow_home" PNPM_HOME="$shadow_pnpm_home" NVM_DIR="$temp_root/shadow-nvm" \
+resolved_commands="$(HOME="$shadow_home" PNPM_HOME="$shadow_pnpm_home" FNM_DIR="$shadow_fnm" \
   PATH="$shadow_home/.local/bin:/usr/bin:/bin" bash -c "
     . '$repo_root/shell/bashrc.custom'
     command -v codex-update
     command -v pnpm
   ")"
 [[ "$resolved_commands" == "$shadow_expected" ]] ||
-  fail "bootstrap commands shadowed after nvm load; resolved to: $resolved_commands"
-printf '~/.local/bin and $PNPM_HOME/bin win over nvm bin after the managed shell block\n'
+  fail "bootstrap commands shadowed after fnm load; resolved to: $resolved_commands"
+printf '~/.local/bin and $PNPM_HOME/bin win over fnm bin after the managed shell block\n'
 
 # The latest Go in /usr/local/go must win over an apt golang-go in /usr/bin,
 # while ~/.local/bin keeps the front. The location is fixed, so this runs only
 # on a host that has it.
 if [[ -x /usr/local/go/bin/go ]]; then
-  go_path_order="$(HOME="$shadow_home" NVM_DIR="$temp_root/shadow-nvm" \
+  go_path_order="$(HOME="$shadow_home" FNM_DIR="$shadow_fnm" \
     PATH="/usr/bin:/bin:/usr/local/go/bin" bash -c "
       . '$repo_root/shell/bashrc.custom'
       printf '%s\n' \"\$PATH\" | tr ':' '\n' | grep -nxE '/usr/local/go/bin|/usr/bin|$shadow_home/.local/bin' | cut -d: -f2 | tr '\n' ' '
@@ -2093,7 +2234,7 @@ if [[ -x /usr/local/go/bin/go ]]; then
   printf '/usr/local/go/bin wins over /usr/bin after the managed shell block\n'
   # macOS keeps Homebrew's go ahead of a go.dev .pkg in /usr/local/go (B0003;
   # skipped where /usr/local/go is absent, so not its Guard).
-  go_path_order_macos="$(HOME="$shadow_home" NVM_DIR="$temp_root/shadow-nvm" \
+  go_path_order_macos="$(HOME="$shadow_home" FNM_DIR="$shadow_fnm" \
     PATH="/usr/bin:/bin:/usr/local/go/bin" bash -c "
       OSTYPE=darwin23
       . '$repo_root/shell/bashrc.custom'
@@ -2106,59 +2247,62 @@ else
 fi
 
 if command -v zsh >/dev/null 2>&1; then
-  resolved_commands_zsh="$(HOME="$shadow_home" PNPM_HOME="$shadow_pnpm_home" NVM_DIR="$temp_root/shadow-nvm" \
+  resolved_commands_zsh="$(HOME="$shadow_home" PNPM_HOME="$shadow_pnpm_home" FNM_DIR="$shadow_fnm" \
     PATH="$shadow_home/.local/bin:/usr/bin:/bin" zsh -c "
       . '$repo_root/shell/zshrc.custom'
       command -v codex-update
       command -v pnpm
     ")"
   [[ "$resolved_commands_zsh" == "$shadow_expected" ]] ||
-    fail "bootstrap commands shadowed after nvm load under zsh; resolved to: $resolved_commands_zsh"
-  printf '~/.local/bin and $PNPM_HOME/bin win over nvm bin under zsh too\n'
+    fail "bootstrap commands shadowed after fnm load under zsh; resolved to: $resolved_commands_zsh"
+  printf '~/.local/bin and $PNPM_HOME/bin win over fnm bin under zsh too\n'
 fi
 
-# --- nvm's Node wins over Homebrew's node ------------------------------------
+# --- fnm's Node wins over Homebrew's node ------------------------------------
 
 # Regression test for a real Mac where Homebrew had installed node as a formula
-# dependency (B0001). The user's own rc had already loaded nvm, so reloading nvm
-# left its bin in place, and Homebrew's shellenv then put /opt/homebrew/bin ahead
-# of it. Stage that end state directly: a Homebrew-like bin with its own node sits
-# ahead of nvm's bin, and the stub nvm.sh only reports NVM_BIN, as nvm does
-# when its bin is already on PATH. The shell block must still resolve nvm's.
+# dependency (B0001), then with nvm's Node, now with fnm's. Homebrew's shellenv
+# can leave /opt/homebrew/bin ahead of the managed Node's bin. Stage that end
+# state directly: a Homebrew-like bin with its own node sits ahead of fnm's
+# per-shell bin, and the stub fnm only reports FNM_MULTISHELL_PATH without
+# prepending it. The shell block must still resolve fnm's.
 brew_node_home="$temp_root/brew-node-home"
 brew_node_bin="$temp_root/brew-node-prefix/bin"
-brew_node_nvm="$temp_root/brew-node-nvm"
-brew_node_nvm_bin="$brew_node_nvm/versions/node/v24/bin"
-mkdir -p "$brew_node_home" "$brew_node_bin" "$brew_node_nvm_bin"
+brew_node_fnm="$temp_root/brew-node-fnm"
+brew_node_fnm_bin="$temp_root/brew-node-multishell/bin"
+mkdir -p "$brew_node_home" "$brew_node_bin" "$brew_node_fnm" "$brew_node_fnm_bin"
 printf '#!/usr/bin/env bash\nprintf "brew-node\\n"\n' > "$brew_node_bin/node"
-printf '#!/usr/bin/env bash\nprintf "nvm-node\\n"\n' > "$brew_node_nvm_bin/node"
-chmod +x "$brew_node_bin/node" "$brew_node_nvm_bin/node"
-printf 'export NVM_BIN="%s"\n' "$brew_node_nvm_bin" > "$brew_node_nvm/nvm.sh"
+printf '#!/usr/bin/env bash\nprintf "fnm-node\\n"\n' > "$brew_node_fnm_bin/node"
+cat > "$brew_node_fnm/fnm" <<EOF
+#!/usr/bin/env bash
+printf 'export FNM_MULTISHELL_PATH="%s"\n' '${brew_node_fnm_bin%/bin}'
+EOF
+chmod +x "$brew_node_bin/node" "$brew_node_fnm_bin/node" "$brew_node_fnm/fnm"
 
-resolved_node="$(HOME="$brew_node_home" NVM_DIR="$brew_node_nvm" \
-  PATH="$brew_node_bin:$brew_node_nvm_bin:/usr/bin:/bin" bash -c "
+resolved_node="$(HOME="$brew_node_home" FNM_DIR="$brew_node_fnm" \
+  PATH="$brew_node_bin:$brew_node_fnm_bin:/usr/bin:/bin" bash -c "
     . '$repo_root/shell/bashrc.custom'
     command -v node
   ")"
-# Guards B0001: nvm's Node must win over Homebrew's.
-[[ "$resolved_node" == "$brew_node_nvm_bin/node" ]] ||
-  fail "Homebrew node shadowed nvm node; resolved to: $resolved_node"
-printf 'nvm node wins over Homebrew node after the managed shell block\n'
+# Guards B0001: the managed Node, now fnm's, must win over Homebrew's.
+[[ "$resolved_node" == "$brew_node_fnm_bin/node" ]] ||
+  fail "Homebrew node shadowed fnm node; resolved to: $resolved_node"
+printf 'fnm node wins over Homebrew node after the managed shell block\n'
 
 if command -v zsh >/dev/null 2>&1; then
-  resolved_node_zsh="$(HOME="$brew_node_home" NVM_DIR="$brew_node_nvm" \
-    PATH="$brew_node_bin:$brew_node_nvm_bin:/usr/bin:/bin" zsh -c "
+  resolved_node_zsh="$(HOME="$brew_node_home" FNM_DIR="$brew_node_fnm" \
+    PATH="$brew_node_bin:$brew_node_fnm_bin:/usr/bin:/bin" zsh -c "
       . '$repo_root/shell/zshrc.custom'
       command -v node
     ")"
-  [[ "$resolved_node_zsh" == "$brew_node_nvm_bin/node" ]] ||
-    fail "Homebrew node shadowed nvm node under zsh; resolved to: $resolved_node_zsh"
-  printf 'nvm node wins over Homebrew node under zsh too\n'
+  [[ "$resolved_node_zsh" == "$brew_node_fnm_bin/node" ]] ||
+    fail "Homebrew node shadowed fnm node under zsh; resolved to: $resolved_node_zsh"
+  printf 'fnm node wins over Homebrew node under zsh too\n'
 fi
 
 # --- fnm's Node in new shells -------------------------------------------------
 
-# The managed shell block loads fnm from its data directory. Its per-shell bin
+# The managed shell block loads fnm from its data directory on Ubuntu. Its per-shell bin
 # must win over a directory the user's rc put first, such as fnm's `default`
 # alias bin, so `fnm use` takes effect, while ~/.local/bin shims still win.
 fnm_shell_home="$temp_root/fnm-shell-home"
@@ -2202,22 +2346,45 @@ else
   printf 'skipping zsh fnm test: zsh is not installed\n'
 fi
 
-# A shell that loads both nvm and fnm keeps nvm's Node, as before the managed
-# block loaded fnm, so a Mac whose own rc also runs `fnm env` is unchanged.
-both_nvm="$temp_root/both-nvm"
-mkdir -p "$both_nvm/bin" "$fnm_shell_multishell/bin"
-printf '#!/usr/bin/env bash\nprintf "nvm-node\\n"\n' > "$both_nvm/bin/node"
-chmod +x "$both_nvm/bin/node"
-printf 'export NVM_BIN="%s"\n' "$both_nvm/bin" > "$both_nvm/nvm.sh"
-resolved_both="$(env -u FNM_MULTISHELL_PATH HOME="$fnm_shell_home" NVM_DIR="$both_nvm" \
-  FNM_DIR="$fnm_shell_dir" PATH="$both_nvm/bin:/usr/bin:/bin" bash -c "
+# A Mac whose own rc still loads nvm keeps nvm's Node bin on PATH and NVM_BIN
+# set. fnm is the only Node manager the installers set up (D0032), so the
+# managed block must put fnm's Node ahead of nvm's.
+rc_nvm_bin="$temp_root/rc-nvm/versions/node/v24/bin"
+mkdir -p "$rc_nvm_bin" "$fnm_shell_multishell/bin"
+printf '#!/usr/bin/env bash\nprintf "nvm-node\\n"\n' > "$rc_nvm_bin/node"
+chmod +x "$rc_nvm_bin/node"
+resolved_over_nvm="$(env -u FNM_MULTISHELL_PATH HOME="$fnm_shell_home" NVM_BIN="$rc_nvm_bin" \
+  FNM_DIR="$fnm_shell_dir" PATH="$rc_nvm_bin:/usr/bin:/bin" bash -c "
     . '$repo_root/shell/bashrc.custom'
     command -v node
   ")"
-# Guards B0008: fnm must not displace nvm's Node.
-[[ "$resolved_both" == "$both_nvm/bin/node" ]] ||
-  fail "fnm's Node shadowed nvm's when both were loaded; resolved: $resolved_both"
-printf 'nvm node keeps priority when the shell loads both nvm and fnm\n'
+[[ "$resolved_over_nvm" == "$fnm_shell_multishell/bin/node" ]] ||
+  fail "an nvm Node from the user's rc shadowed fnm's; resolved: $resolved_over_nvm"
+printf "fnm node wins over an nvm node the user's rc loaded\n"
+
+# On macOS fnm comes from Homebrew, so the block loads Homebrew's fnm when fnm's
+# data directory holds none. Call the loader directly with a fake Homebrew
+# prefix: the full block would run the host's real brew shellenv.
+brew_fnm_prefix="$temp_root/brew-fnm-prefix"
+mkdir -p "$brew_fnm_prefix/bin"
+cp "$fnm_shell_dir/fnm" "$brew_fnm_prefix/bin/fnm"
+resolved_brew_fnm="$(env -u FNM_MULTISHELL_PATH -u FNM_TEST_SHELL HOME="$fnm_shell_home" \
+  FNM_DIR="$temp_root/no-fnm" HOMEBREW_PREFIX="$brew_fnm_prefix" PATH="/usr/bin:/bin" bash -c "
+    . '$repo_root/shell/common.sh'
+    emi_dev_machines_load_fnm bash
+    printf '%s %s\n' \"\$(command -v node)\" \"\${FNM_TEST_SHELL:-}\"
+  ")"
+[[ "$resolved_brew_fnm" == "$fnm_shell_multishell/bin/node bash" ]] ||
+  fail "the shell block did not load Homebrew's fnm; resolved: $resolved_brew_fnm"
+# Without fnm in either place the loader is a no-op.
+resolved_no_fnm="$(env -u FNM_MULTISHELL_PATH HOME="$fnm_shell_home" FNM_DIR="$temp_root/no-fnm" \
+  HOMEBREW_PREFIX="$temp_root/no-brew" PATH="/usr/bin:/bin" bash -c "
+    . '$repo_root/shell/common.sh'
+    emi_dev_machines_load_fnm bash
+    printf '%s\n' \"\${FNM_MULTISHELL_PATH:-none}\"
+  ")"
+[[ "$resolved_no_fnm" == none ]] || fail "the fnm loader ran without an fnm: $resolved_no_fnm"
+printf "the shell block loads Homebrew's fnm and skips a missing one\n"
 
 # --- fnm's Node in login shells ----------------------------------------------
 
@@ -2364,7 +2531,7 @@ run_git_sync() {
 
   (
     cd "$dir"
-    HOME="$git_home" NVM_DIR="$git_home/.nvm" PATH="/usr/bin:/bin" "$shell" -c "
+    HOME="$git_home" PATH="/usr/bin:/bin" "$shell" -c "
       . '$repo_root/shell/$rc_file'
       git-sync --unexpected >/dev/null 2>&1 && exit 1
       git-sync
