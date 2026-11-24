@@ -683,7 +683,7 @@ install_local_bin_commands() {
 
   mkdir -p "$HOME/.local/bin"
   remove_legacy_npm_wrapper
-  for command_name in git-proceed codex-update pnpm-update machine-update; do
+  for command_name in git-proceed agent-records codex-update pnpm-update machine-update; do
     copy_file "$repo_root/bin/$command_name" "$HOME/.local/bin/$command_name"
     chmod +x "$HOME/.local/bin/$command_name"
   done

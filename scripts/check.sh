@@ -25,6 +25,7 @@ shell_files=(
   bin/pnpm-update
   bin/machine-update
   bin/git-proceed
+  bin/agent-records
   hooks/project/check-baseline.sh
   hooks/project/check-on-stop.sh
 )
@@ -57,6 +58,7 @@ portable_files=(
   bin/pnpm-update
   bin/machine-update
   bin/git-proceed
+  bin/agent-records
   hooks/project/check-baseline.sh
   hooks/project/check-on-stop.sh
 )
@@ -398,7 +400,7 @@ if command -v node >/dev/null 2>&1; then
   node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' \
     "$repo_root/.codex/hooks.json" ||
     fail "the Codex project hooks must be valid JSON"
-  node --test "$repo_root"/hooks/*.test.mjs \
+  node --test "$repo_root"/hooks/*.test.mjs "$repo_root"/tests/*.test.mjs \
     "$repo_root"/hooks/project/*.test.mjs
 else
   printf 'skipping Node.js hook tests: node is not installed\n'

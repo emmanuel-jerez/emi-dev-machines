@@ -1810,10 +1810,25 @@ fi
 mkdir -p "$HOME/.local/bin"
 cp "$repo_root/tests/fixtures/legacy-npm-wrapper" "$HOME/.local/bin/npm"
 install_local_bin_commands
-for command_name in git-proceed codex-update pnpm-update machine-update; do
+for command_name in git-proceed agent-records codex-update pnpm-update machine-update; do
   [[ -x "$HOME/.local/bin/$command_name" ]] || fail "missing $command_name in ~/.local/bin"
 done
 [[ ! -e "$HOME/.local/bin/npm" ]] || fail "the legacy npm wrapper was not removed"
+
+# agent-records runs the tool the records skill installed, and says how to
+# install it when no client has the skill.
+if command -v node >/dev/null 2>&1; then
+  records_home="$temp_root/records-home"
+  mkdir -p "$records_home"
+  if HOME="$records_home" "$HOME/.local/bin/agent-records" --help >/dev/null 2>&1; then
+    fail "agent-records ran without the records skill installed"
+  fi
+  (HOME="$records_home" install_agent_skills)
+  HOME="$records_home" "$HOME/.local/bin/agent-records" --help | grep -Fq 'agent-records check' ||
+    fail "agent-records did not run the installed records skill's tool"
+else
+  printf 'skipping the agent-records shim test: node is not installed\n'
+fi
 
 printf '#!/bin/sh\n# user-owned npm\n' > "$HOME/.local/bin/npm"
 install_local_bin_commands 2>/dev/null
