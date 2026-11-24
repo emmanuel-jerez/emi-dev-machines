@@ -107,6 +107,9 @@ which adds only Claude-specific workflow notes.
   backed up and replaced by the link; any existing symlink is left alone.
 - `codex/rules/` - Codex execpolicy rules installed to `~/.codex/rules`.
 - `.agents/skills/emi-dev-machines/` - repository-local rules and workflows.
+- `docs/decisions/` and `docs/bugs/` - this repository's decision and bug
+  records; `.agents/records.json` sets their layout (see "Decision And Bug
+  Records").
 - `scripts/lib/common.sh` - platform-neutral installer functions shared by
   `scripts/install.sh` (Ubuntu) and `scripts/install-macos.sh` (macOS).
 - `shell/common.sh` - shell commands shared by `shell/bashrc.custom` and

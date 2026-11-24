@@ -63,14 +63,16 @@ repository:
   agent-guidance-audit.md requires, and every other lesson in the rules file
   for its topic under .agents/skills/emi-dev-machines/rules/, including a
   lesson about a workflow or a bootstrap skill. When no rules file fits, add
-  one and list it under Rule Loading in SKILL.md. These are the reviewers'
+  one with an `Applies to` line and list it under Rule Loading in SKILL.md. These are the reviewers'
   standards sources, so later reviews check the rule as well as the fix.
 - A lesson belongs to its fix: it moves with the fix when a narrowing breaks
   the fix out, and it goes when a redesign replaces the fix.
 - A fix for a bug whose cause was not obvious also takes the guardrail the
   shared `Decision and bug records` instructions require, in the same commit.
 - Notes, flip-flops, stale documentation, and logged decisions record no
-  lesson. Decisions stay in the decision log and the description.
+  lesson. A logged decision the `records` skill counts also gets a decision
+  record, as the shared `Decision and bug records` instructions require;
+  the rest stay in the decision log and the description.
 
 ## Reviewer runner contract
 

@@ -104,8 +104,12 @@ prints a pointer instead of invoking the wrong package manager.
 - `scripts/lib/common.sh`: the platform-neutral installer functions both
   installers source, so shared behavior is written once.
 - `scripts/check.sh`: non-privileged validation for repository assets and
-  installer defaults. It runs locally on Ubuntu, macOS, and Alpine; there is no
-  CI.
+  installer defaults, including this repository's records check, run from the
+  in-tree tool, and a check that no installed file cites a record ID. It runs
+  locally on Ubuntu, macOS, and Alpine; there is no CI.
+- `docs/decisions/`, `docs/bugs/`, and `.agents/records.json`: this
+  repository's own decision and bug records and their layout (see
+  [Decision And Bug Records](#decision-and-bug-records)).
 
 Bundled Codex system skills from `~/.codex/skills/.system` are intentionally not
 included.
@@ -1251,7 +1255,9 @@ For every non-obvious bug, and every decision that rules something out,
 agents take the strongest guardrail that fits, in this order: make the mistake impossible by
 design, a static check, a test, a hook, and a prose rule only for what still
 needs judgment. A bug record's `Guard` line names the checks that fail when
-its cause comes back, and each must cite the record.
+its cause comes back, and each must cite the record. A check goes there only
+when it is shown failing with each part of the fix reverted; one that covers
+part of the cause cites the record in a comment instead.
 
 `agent-records`, installed into `~/.local/bin`, runs the tool that ships in the
 skill at `scripts/agent-records.mjs`, from the Claude Code copy first and the
@@ -1270,6 +1276,11 @@ Codex copy otherwise. It needs Node.js and no packages.
 guards; the skill's "Wire it into the project" section lists its keys. Agents
 propose setting records up in a repository of the owner's at its first
 decision or non-obvious bug, and never set them up in a third-party project.
+
+This repository keeps its own records, backfilled from its pull requests.
+`./scripts/check.sh` runs the in-tree tool's check, and fails when a file the
+installer copies onto a machine cites a record ID, because the records do not
+travel with it.
 
 A full installer run puts the command on `PATH`; a `--skills-only` run
 refreshes the skill and its tool but not the command, so an existing machine
