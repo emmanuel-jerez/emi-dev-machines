@@ -33,11 +33,12 @@ on it.
 ## Durable knowledge
 
 Promote lasting knowledge deliberately, through a reviewable change to code,
-tests, checks, or docs. Do not turn session notes, debugging logs, or resolved
-incidents into repository documentation by default.
+tests, checks, or docs. Do not turn session notes or debugging logs into
+repository documentation by default.
 
 Skills that define their own documentation artifacts follow those skills
-instead of this one: `research` writes a new cited findings file,
+instead of this one: `records` writes decision and bug records, including the
+incident behind a non-obvious bug, `research` writes a new cited findings file,
 `improve-codebase-architecture` creates and updates `CONTEXT.md` and ADRs, and
 `prototype` records its answer on the issue or in a commit.
 

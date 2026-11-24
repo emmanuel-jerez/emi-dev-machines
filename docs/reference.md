@@ -1243,8 +1243,8 @@ how to avoid it), with recurring kinds of bug summed up in
 `docs/bugs/classes.md`. The guidance keeps the rules and cites records by ID,
 such as `D0007` or `B0016`.
 
-For every bug, and every decision that rules something out, agents take the
-strongest guardrail that fits, in this order: make the mistake impossible by
+For every non-obvious bug, and every decision that rules something out,
+agents take the strongest guardrail that fits, in this order: make the mistake impossible by
 design, a static check, a test, a hook, and a prose rule only for what still
 needs judgment. A bug record's `Guard` line names the checks that fail when
 its cause comes back, and each must cite the record.
@@ -1257,7 +1257,7 @@ Codex copy otherwise. It needs Node.js and no packages.
 | --- | --- |
 | `agent-records <paths>` | Lists the topic files, active decisions, and bug records for those files or folders, each bug with its lesson and guards. Paths resolve where they were typed. |
 | `agent-records staged` | Lists only the unguarded bug records for the staged files, for a pre-commit hook. Prints nothing when none match. |
-| `agent-records check` | Fails on a missing header line, an unknown decision Status, an Area entry that matches no file in the repository, a guard the project does not run or that does not cite its record, a stale index, a dead link or heading anchor, a cited record ID with no record, an unrouted topic file, or guidance over its byte budget. |
+| `agent-records check` | Fails on header lines and titles that are missing, repeated or unreadable; record files misnamed or numbered twice; a bug record without its lesson; an Area entry that matches no file; a guard the project does not run, that is not a file, or that does not cite its record; a Class link or class without its records line; a README without its Index heading, or a stale index; a dead link or heading anchor; a cited record ID with no record; an unrouted topic file; and guidance over its byte budget. Each problem names its file. |
 | `agent-records index` | Writes the generated index tables and bug-class lists. |
 | `agent-records new bug\|decision <title>` | Creates the next numbered record from its template. |
 | `agent-records init` | Creates `.agents/records.json`, both record folders with their READMEs, and `classes.md` where missing. It never overwrites a file. |
@@ -1267,8 +1267,11 @@ guards; the skill's "Wire it into the project" section lists its keys. Agents
 propose setting records up in a repository of the owner's at its first
 decision or non-obvious bug, and never set them up in a third-party project.
 
-The command is installed per machine, not vendored into each project, so a
-project's CI, or a machine without this bootstrap, does not have it. The skill
+A full installer run puts the command on `PATH`; a `--skills-only` run
+refreshes the skill and its tool but not the command, so an existing machine
+needs one full run first. The command is installed per machine, not vendored
+into each project, so a project's CI, or a machine without this bootstrap,
+does not have it. The skill
 has projects skip the records check there with a message rather than fail on
 the missing command.
 

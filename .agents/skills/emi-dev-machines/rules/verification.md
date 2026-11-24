@@ -29,9 +29,10 @@
   `scripts/prerequisites-macos.sh` needs both because it is pasted into the
   macOS default shell.
 - Agent hook changes, including this repository's own `hooks/project/`, need
-  `node --test hooks/*.test.mjs hooks/project/*.test.mjs`. The
-  tests use only the Node.js test runner, so they must not gain third-party
-  dependencies.
+  `node --test hooks/*.test.mjs hooks/project/*.test.mjs`, and changes to the
+  `records` skill's tool need `node --test tests/agent-records.test.mjs`;
+  `./scripts/check.sh` runs both. The tests use only the Node.js test runner,
+  so they must not gain third-party dependencies.
 - A Node tool that reads a command's output with `execFileSync` or
   `spawnSync` sets `maxBuffer` well above Node's 1 MiB default. File lists from
   `git ls-files` pass that limit in a large repository and crash the tool with

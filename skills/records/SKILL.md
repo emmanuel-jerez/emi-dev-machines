@@ -104,11 +104,17 @@ arriving is a sign that rung 1 or 2 was skipped.
   it. Guard each call with `command -v agent-records` and print that the
   records check was skipped when it is absent, so a commit or CI run on such a
   machine does not fail on a missing command.
-- The project's check command runs `agent-records check`. It fails on a
-  missing header line, an unknown Status, an Area entry that matches no file,
-  a guard that is not run or does not cite its record, a stale index, a dead
-  link or heading anchor, a cited record ID with no record, an unrouted topic
-  file, and guidance over its byte budget.
+- The project's check command runs `agent-records check`, which names the
+  file of each problem it finds:
+  - header lines and titles that are missing, repeated, or unreadable;
+  - record files misnamed or numbered twice, and a bug without its lesson;
+  - an Area entry that matches no file;
+  - a guard the project does not run, that is not a file, or that does not
+    cite its record;
+  - a Class link to a missing class, or a class without its records line;
+  - a README without its Index heading, or a stale index;
+  - a dead link or heading anchor, or a cited record ID with no record;
+  - an unrouted topic file, and guidance over its byte budget.
 - The pre-commit hook runs `agent-records staged`, which lists the unguarded
   bug records for the staged files and prints nothing when there are none.
 - `.agents/records.json` sets the layout. Every key is optional, and unknown

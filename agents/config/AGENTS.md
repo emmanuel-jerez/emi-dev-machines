@@ -97,7 +97,7 @@ it to its own file in `~/.agents/` and link it from here.
 # Software documentation lookups
 
 - **When:** Any software engineering question or query, and any code you write, change, scaffold, configure, migrate, debug, or review, that involves a language, library, framework, SDK, CLI, API, build tool, database, or cloud service. This includes conceptual questions, overviews, and comparisons ("how does X handle Y", "X vs Y"), not only API syntax, and work you think you already know how to do.
-- **Look it up first:** Load the `find-docs` skill and follow its "Source order" before you answer or make the first edit, even when you are confident. Look up every library a comparison names.
+- **Look it up first:** Follow the `find-docs` skill's "Source order" before you answer or make the first edit, even when you are confident. Look up every library a comparison names.
 - **Code changes:** Follow the `find-docs` skill's "Before writing code" section.
 - **Lasting write-ups:** For a cited document rather than an inline answer, use the `research` skill.
 
