@@ -53,8 +53,10 @@ function stripQuotes(token) {
   return token.replace(/^["']|["']$/g, "");
 }
 
-function stripGroup(token) {
-  return token.replace(/^(?:\$\(|[({`])+|[)}`]+$/g, "");
+// `(git`, `"$(git`, and `out=$(git` all start the command `git`.
+function commandWord(token) {
+  const bare = token.replace(/[)}`"']+$/, "").replace(/^.*(?:\$\(|`)/, "");
+  return stripQuotes(bare.replace(/^["'({]+/, ""));
 }
 
 function currentBranch(cwd) {
@@ -191,22 +193,21 @@ function pushPositionals(rest) {
 // `git checkout/switch main` across segments so a chained
 // `cd <main-checkout> && git commit` or `git checkout main && git commit`
 // is still caught.
-// A backslash-newline continues a command, and a lone `&` ends one unless it
-// belongs to a redirection such as `2>&1` or `&>`.
+// A backslash-newline continues a command. Redirections are dropped, so that
+// `origin 2>&1` and `main>log` read as Git sees them and a lone `&` left over
+// ends a command.
 const segments = command
   .replace(/\\\r?\n/g, " ")
-  .split(/&&|\|\||;|\||\n|(?<![<>&])&(?![>&])/);
+  .replace(/(?:(?<=\s)\d+|&)?(?:>{1,2}[|&]?|<)\s*[^\s;|&()<>]*/g, " ")
+  .split(/&&|\|\||;|\||\n|&/);
 let effectiveCwd = typeof input.cwd === "string" ? input.cwd : process.cwd();
 let switchedToMain = false;
 
 for (const segment of segments) {
-  // Strip subshell, group, and command-substitution punctuation so
-  // `(git push origin main)` and `$(git push origin main)` still tokenize as
-  // a git command.
   const tokens = segment
     .trim()
     .split(/\s+/)
-    .map((token) => stripQuotes(stripGroup(stripQuotes(stripGroup(token)))));
+    .map(commandWord);
 
   if (tokens[0] === "cd" && tokens[1]) {
     const target = stripQuotes(tokens[1]);
@@ -216,15 +217,23 @@ for (const segment of segments) {
     continue;
   }
 
-  const gitIndex = tokens.findIndex(
-    (token) => token === "git" || token.endsWith("/git"),
-  );
-  if (gitIndex === -1) {
-    continue;
+  // A path ending in /git can be the program or just an argument, as in
+  // `GIT_DIR=/srv/git git push`, so inspect each one up to the first plain git.
+  const plainGit = tokens.indexOf("git");
+  const programs = tokens
+    .map((token, index) => ({ token, index }))
+    .filter(
+      ({ token, index }) =>
+        index === plainGit ||
+        (token.endsWith("/git") && (plainGit === -1 || index < plainGit)),
+    );
+  for (const { index } of programs) {
+    inspectGit(tokens.slice(index + 1), segment);
   }
-  const { subcommand, rest, cwdOverride } = parseGitInvocation(
-    tokens.slice(gitIndex + 1),
-  );
+}
+
+function inspectGit(args, segment) {
+  const { subcommand, rest, cwdOverride } = parseGitInvocation(args);
   const gitCwd = cwdOverride
     ? path.resolve(effectiveCwd, cwdOverride)
     : effectiveCwd;
@@ -301,8 +310,9 @@ for (const segment of segments) {
       );
     }
     const refspecs = pushPositionals(rest).slice(1);
+    // Git accepts any unambiguous start of a long option.
     const pushesEveryBranch =
-      rest.some((token) => ["--all", "--branches", "--mirror"].includes(token)) ||
+      rest.some((token) => /^--(?:all?|br[a-z]*|mi[a-z]*)$/.test(token)) ||
       refspecs.some(coversMain);
     if (pushesEveryBranch) {
       block(
@@ -323,8 +333,10 @@ for (const segment of segments) {
     // A push with no refspec (or only HEAD) pushes the current branch, so
     // `git push` / `git push origin HEAD` from a main checkout targets main
     // without ever naming it. `@` is Git's short name for HEAD.
+    // A variable or substitution may expand to the current branch's name.
     const pushesCurrentBranch =
       refspecs.length === 0 ||
+      /[$`]/.test(segment) ||
       refspecs.some((ref) => ref === "HEAD" || ref === "@");
     if (
       pushesCurrentBranch &&

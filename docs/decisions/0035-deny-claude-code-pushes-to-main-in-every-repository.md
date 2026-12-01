@@ -1,9 +1,9 @@
-# 0035. Deny agent pushes to main on every machine
+# 0035. Deny Claude Code pushes to main in every repository
 
 - **Status:** Active
 - **Date:** 2026-11-30
 - **Decided by:** the owner (deny agent pushes to `main`, and warn when `main` is unprotected); the patterns, and covering every repository rather than named ones, are the implementer's, not yet confirmed by the owner
-- **Where:** `claude/config/settings.json`; `docs/reference.md`, the deny rules; `skills/git-proceed/SKILL.md`, step 1
+- **Where:** PR #22; `claude/config/settings.json`; `docs/reference.md`, the deny rules; `skills/git-proceed/SKILL.md`, step 1
 - **Area:** `claude/config/settings.json`, `hooks/git-guard.mjs`, `skills/git-proceed/SKILL.md`
 
 ## Context
@@ -17,6 +17,7 @@ The settings seed denies a push that names `main` as its destination, in every r
 ## Rejected alternatives
 
 - **Enable `git-guard` machine-wide:** the seed enables only the npm guard, because a machine-wide hook runs in every repository and this one over-blocks.
+- **A Codex rule for the same push:** Codex rules match a command's leading words, so one rule per spelling, and Codex's seeded sandbox has no network, so a push there already asks first.
 - **Pay for GitHub Pro to protect `main`:** left to the owner; local guards are free and cover the accidents seen so far.
 - **`Bash(git *push* main*)`, without the space after `push`:** it also denies messages such as "Stop pushes to main from deploying" and branches such as `main-page`.
 

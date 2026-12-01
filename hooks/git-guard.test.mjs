@@ -209,6 +209,8 @@ describe("git-guard shell wrappers", () => {
     'sh -c "git clean -fd"',
     "eval git reset --hard",
     "bash -c 'git commit --no-verify -m x'",
+    'git commit -m "feat(x): y" --no-verify',
+    "GIT_WORK_TREE=/x/git git reset --hard",
   ]) {
     test(`blocks ${command}`, () => {
       assert.equal(runGuard(bashPayload(command)).status, 2);
@@ -232,7 +234,7 @@ describe("git-guard pass-through", () => {
   }
 });
 
-// Guards B0028: Git itself decides which spellings reach main. Each command
+// Covers part of B0028: Git itself decides which spellings reach main. Each command
 // runs for real against a throwaway remote, and the guard must refuse every
 // one that moved the remote's main.
 describe("git-guard refuses every push that reaches main", () => {
@@ -314,6 +316,17 @@ describe("git-guard refuses every push that reaches main", () => {
     "git push --all origin",
     "git -c push.default=upstream push",
     "git config push.default upstream && git push",
+    "git -c push.default=upstream push origin 2>&1",
+    "git push origin 2>&1 | tail -3",
+    "git push -u origin 2>&1",
+    "git push origin $(git branch --show-current)",
+    "git push origin `git branch --show-current`",
+    'b=$(git branch --show-current); git push origin "$b"',
+    "git push --al",
+    "git push --mirr origin",
+    "git push origin main>/dev/null",
+    "git push origin main >log 2>&1",
+    "git push origin main &>log",
   );
   for (const push of ["push origin HEAD:main", "push origin main", "push --all"]) {
     commands.push(
@@ -330,7 +343,12 @@ describe("git-guard refuses every push that reaches main", () => {
       `echo $(git ${push})`,
       `echo "$(git ${push})"`,
       `echo \`git ${push}\``,
-      `true & git ${push}`,
+      `git status & git ${push}`,
+      `out=$(git ${push})`,
+      `OUT="$(git ${push})"`,
+      `OUT=\`git ${push}\``,
+      `GIT_TRACE=/tmp/nothing/git git ${push}`,
+      `env -C . GIT_PAGER=/usr/bin/git git ${push}`,
       `true 2>&1 && git ${push} 2>&1`,
       `git status | cat; git ${push}`,
       `git ${push.replace(" ", " \\\n  ")}`,
@@ -370,7 +388,7 @@ describe("git-guard refuses every push that reaches main", () => {
     );
     assert.deepEqual(missed, []);
     // The comparison means nothing if the pushes stopped working.
-    assert.ok(reached.length >= 100, `only ${reached.length} commands reached main`);
+    assert.ok(reached.length >= 200, `only ${reached.length} commands reached main`);
   });
 
   for (const command of [
@@ -380,6 +398,9 @@ describe("git-guard refuses every push that reaches main", () => {
     "git push origin HEAD 2>&1 | tail -3",
     "git push -u origin @",
     "git stash push --all",
+    "git push origin chore/feature >/dev/null 2>&1",
+    'git commit --allow-empty -m "feat(x): a > b & c"',
+    "GIT_TRACE=/tmp/nothing/git git status",
   ]) {
     test(`allows ${command}`, () => {
       const work = path.join(fixture, "work");

@@ -1468,9 +1468,9 @@ Matching anywhere over-blocks, which is the accepted direction:
 - A `git commit -m` message, `git log --grep`, or `git stash push -m` that
   mentions one of these commands is denied; write such a message to a file
   and use `git commit -F <file>`.
-- A command that mentions `push` and later `main` as separate words is denied
-  even when it pushes nothing, such as `git commit -m "push to main"` followed
-  by more text.
+- A git command that mentions `push` and later `main` as separate words is
+  denied even when it pushes nothing, such as
+  `git commit -m "push to main now"`.
 
 The push rules see only a destination the command names. They miss a plain
 `git push` or `git push origin HEAD` while on `main`, `--all`, `--mirror`, and
@@ -1587,7 +1587,7 @@ matcher `^Bash$`, trust the project, and trust the hook with `/hooks`. Codex
 skips the hooks of an untrusted project with only a startup warning.
 
 The guard is a backstop, not a security boundary: it can be evaded with exotic
-quoting and over-blocks shell text that merely mentions a guarded command, such
+quoting, variables that hold a refspec, or aliases, and over-blocks shell text that merely mentions a guarded command, such
 as `echo 'git reset --hard'` or a heredoc. Over-blocking is the accepted
 failure direction. `claude/hooks/README.md` documents the details, and
 `./scripts/check.sh` runs its tests when Node.js is available.

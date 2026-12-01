@@ -4,7 +4,8 @@
 
 - Use an isolated task worktree for implementation work.
 - Never commit directly on `main`, push to `origin/main`, or bypass hooks. The
-  settings seed denies agent pushes to `main` in every repository (D0035).
+  settings seed denies Claude Code pushes that name `main` in every repository
+  (D0035).
 - Rebase and push rebased branches as the shared seed's "Rebase, never merge",
   "When to rebase", and "Pushing rewritten history" rules describe. Never
   force-push `main`.

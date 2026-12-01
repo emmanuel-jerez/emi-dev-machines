@@ -125,9 +125,9 @@ files, caches, ports, databases, or Git state.
    - current path, branch, worktree list, remotes, and dirty files
    - default base branch and forge host
    - on GitHub, with `gh-agent` installed, the `Rulesets` line of
-     `gh-agent status`. When it reports none, the server accepts a push to the
-     default branch from any agent, so report `UNPROTECTED MAIN` with that
-     reason in the branch/worktree update
+     `gh-agent status`. When it reports none, report `UNPROTECTED MAIN` in the
+     branch/worktree update: GitHub shows nothing that would stop an agent's
+     push to the default branch
    - open PRs and remote branches that match the requested objective or
      selected plan item, not only the current branch; reuse a matching source
      branch and update its existing PR instead of creating a duplicate
