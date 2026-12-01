@@ -8,7 +8,7 @@
 
 ## Symptom
 
-From a feature branch, `git push --all`, `git push --mirror`, a matching push (`:`), a wildcard refspec, `git push origin main` inside `$(...)` or backticks, after another git command and a lone `&`, with a redirection such as `2>&1` in place of a refspec (from `main`), with the branch name in a variable, through a path to git, or split over two lines all reached `main` unblocked. So did `git push origin @` from `main`, and a plain push from a branch that tracks `origin/main` with `push.default=upstream`.
+From a feature branch, `git push --all`, `git push --mirror`, a matching push (`:`), a wildcard refspec, `git push origin main` inside `$(...)` or backticks, after another git command and a lone `&`, with a redirection such as `2>&1` in place of a refspec (from `main`), with the branch name in a variable, through a path to git, with a comment after it, or split over two lines all reached `main` unblocked. So did `git push origin @` from `main`, and a plain push from a branch that tracks `origin/main` with `push.default=upstream`.
 
 ## Cause
 

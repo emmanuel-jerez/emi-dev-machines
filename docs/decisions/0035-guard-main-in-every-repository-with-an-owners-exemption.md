@@ -12,7 +12,7 @@
 
 ## Decision
 
-The seeds enable `git-guard` machine-wide for Claude Code and Codex. The owner exempts a clone with `git config --local agents.allowMain true`, and the guard refuses agent commands that name it other than to read it, remove it or write about it, which stops accidents rather than a determined agent. The exemption lifts only the rules on committing on `main` and pushing to it, and only for a plain `git commit` or `git push` that certainly runs in that clone. The code that decides accepts a short list of words, options and separators and refuses the rest. The installer adds the guard to an existing Codex hooks file and warns when either client would run unguarded.
+The seeds enable `git-guard` machine-wide for Claude Code and Codex. The owner exempts a clone with `git config --local agents.allowMain true`, and the guard refuses agent commands that name it other than to read it, remove it, search for it or commit text about it, which stops accidents rather than a determined agent. The exemption lifts only the rules on committing on `main` and pushing to it, and only for a plain `git commit` or `git push` that certainly runs in that clone. The code that decides accepts a short list of words, options and separators and refuses the rest. The installer adds the guard to an existing Codex hooks file and warns when either client would run unguarded.
 
 ## Rejected alternatives
 
@@ -20,7 +20,7 @@ The seeds enable `git-guard` machine-wide for Claude Code and Codex. The owner e
 - **Let each project enable the guard:** a repository nobody configured stays unprotected, and Codex skips project hooks in untrusted projects and other working directories.
 - **A checked-in file or an environment variable as the exemption:** an agent could add either in the course of its work. Git's local config is untracked, stays in one clone, and covers its worktrees.
 - **Exempt whatever runs while the session is in an exempt clone:** `bash -c 'cd /elsewhere && git push origin main'` would pass.
-- **A fuller shell parser that lists the dangerous builtins instead:** the first version was one, and review found a backgrounded `cd`, a failed redirect and a heredoc that each carried the exemption into another clone.
+- **A fuller shell parser that lists the dangerous builtins instead:** the first version was one, and review found a backgrounded `cd`, a failed redirect and a heredoc that each carried the exemption into another clone. A bare push also has to resolve to one of the clone's own remotes, because an earlier `fetch --set-upstream` can repoint it.
 - **Claude Code's `onFailure: "block"`, so a guard that cannot start blocks:** where Node is not on `PATH` it would refuse every shell command, including the one that fixes it.
 - **Pay for GitHub Pro to protect `main`:** left to the owner; local guards are free and cover the accidents seen so far.
 

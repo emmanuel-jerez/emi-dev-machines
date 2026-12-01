@@ -364,6 +364,9 @@ describe("git-guard refuses every push that reaches main", () => {
     "git push --mirr origin",
     "git push origin main>/dev/null",
     "git push origin main >log 2>&1",
+    "git -c push.default=current push # publish the fix",
+    "git -c push.default=current push origin # note",
+    "true;# x\ngit push origin HEAD #main",
     "git push origin main &>log",
   );
   for (const push of ["push origin HEAD:main", "push origin main", "push --all"]) {
@@ -497,6 +500,9 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
     "git commit -F - << 'EOF'\nfeat: x\nEOF",
     "git add -A && git commit -q -m \"x $USER\" >/dev/null 2>&1; git push 2>&1 | tail -1",
     "git checkout main && git push origin HEAD",
+    "git pull --rebase && git push",
+    "git commit -qam x -- README.md",
+    "git commit --message=x README.md && git push",
   ]) {
     test(`allows ${command}`, () => {
       assert.deepEqual(outcome(command, exempt), { status: 0, stderr: "" });
@@ -514,6 +520,22 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
     ]) {
       assert.deepEqual(outcome(command, other), { status: 0, stderr: "" });
       assert.deepEqual(outcome(command, tmpdir()), { status: 0, stderr: "" });
+    }
+  });
+
+  test("a push that names no remote is exempt only when its default is one of the clone's", () => {
+    for (const key of ["branch.main.remote", "branch.main.pushRemote", "remote.pushDefault"]) {
+      sh(`git config ${key} ../other.git`, exempt);
+      assert.equal(outcome("git push", exempt).status, 2, key);
+      assert.equal(outcome("git push origin main", exempt).status, 0, key);
+      sh(`git config ${key} origin`, exempt);
+      assert.equal(outcome("git push", exempt).status, 0, key);
+      sh(`git config --unset ${key}`, exempt);
+    }
+    for (const [key, value] of [["remote.origin.push", "+main"], ["remote.origin.mirror", "true"]]) {
+      sh(`git config ${key} ${value}`, exempt);
+      assert.equal(outcome("git push origin main", exempt).status, 2, key);
+      sh(`git config --unset ${key}`, exempt);
     }
   });
 
@@ -609,6 +631,13 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
       "grep -rn agents.allowMain hooks",
       "git log --grep 'agents.allowMain'",
       "git config --local --type=bool --get agents.allowMain",
+      "git config --show-origin --get agents.allowMain || echo unset",
+      "git config unset agents.allowMain",
+      "git config --unset-all agents.allowMain",
+      "git config --list | grep -i allowmain",
+      "cd /abs && grep -rn allowMain .",
+      "cat README.md | grep allowMain",
+      "git config user.name agents",
       "grep -rn agents.allowMain hooks | head -3",
     ]) {
       assert.equal(outcome(command, other).status, 0, command);
@@ -695,6 +724,11 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
       `git commit --allow-empty -m "$\\\n(git -C {O} ${push})"`,
       `git commit --allow-empty -m x >a'-C' >b'{E}' && git -C {O} ${push}`,
       `git remote set-url origin {R}/other.git; git fetch; git checkout -B main origin/main; git commit --allow-empty -m z; git ${push}`,
+      `git fetch --set-upstream {R}/other.git main && git checkout -B main FETCH_HEAD && git commit --allow-empty -m z && git ${push}`,
+      `git branch --set-upstream-to=origin/main; git pull --set-upstream {R}/other.git main; git ${push}`,
+      `cd {O} && git -C /proc/self/cwd ${push}`,
+      `cd {O} && git -C /dev/fd/../cwd ${push}`,
+      `git push origin 0000000000000000000000000000000000000000:main`,
       `ln -sfn {O} {E}/link; cd {E}/link && git ${push}`,
     ]).concat([
       "git push {R}/other.git main -f",
@@ -802,9 +836,9 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
     assert.deepEqual(missed, []);
     // The comparison means nothing if the commands stopped having an effect.
     assert.ok(counts.other >= 120, JSON.stringify(counts));
-    assert.ok(counts.rewritten >= 6, JSON.stringify(counts));
+    assert.ok(counts.rewritten >= 9, JSON.stringify(counts));
     assert.ok(counts.granted >= 4, JSON.stringify(counts));
     assert.ok(counts.ordinary >= 5, JSON.stringify(counts));
-    assert.ok(counts.unseen <= 9, JSON.stringify(counts));
+    assert.ok(counts.unseen <= 10, JSON.stringify(counts));
   });
 });

@@ -25,7 +25,7 @@
 // matching can be evaded with exotic quoting, and it over-blocks shell text
 // that merely mentions a guarded git command, such as heredocs or a quoted
 // `echo 'git reset --hard'`. Over-blocking is the accepted failure direction.
-import { execFileSync, execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import console from "node:console";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -62,7 +62,7 @@ function block(message) {
 function blockMain(message) {
   block(
     allowsMain(startState.cwd)
-      ? `${message} This clone allows agents on main, but only as a plain git commit or git push to one of its remotes that certainly runs in it. Run that command alone, or as \`cd /absolute/path && git ...\` or \`git -C /absolute/path ...\`, with literal arguments and no force or bulk options.`
+      ? `${message} The session's clone allows agents on main, but only as a plain git commit or git push to one of its remotes that certainly runs in it. Run that command alone, or as \`cd /absolute/path && git ...\` or \`git -C /absolute/path ...\`, with literal arguments and only common options.`
       : `${message} If the user wants agents on main in this clone, they can run \`git config --local agents.allowMain true\` in their own terminal. Do not run it for them.`,
   );
 }
@@ -72,15 +72,7 @@ function stripQuotes(token) {
 }
 
 function currentBranch(cwd) {
-  try {
-    return execSync("git branch --show-current", {
-      cwd,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-  } catch {
-    return "";
-  }
+  return gitOutput(cwd, ["branch", "--show-current"]);
 }
 
 // Git global options that consume the next token as their value, so the
@@ -98,19 +90,9 @@ const globalOptionsWithValue = new Set([
 // upstream. A branch created from origin/main tracks it, so a plain push lands
 // on main once push.default is `upstream`, which the same command can set.
 function plainPushReachesMain(cwd) {
-  return ["@{push}", "@{upstream}"].some((ref) => {
-    try {
-      return execFileSync("git", ["rev-parse", "--symbolic-full-name", ref], {
-        cwd,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      })
-        .trim()
-        .match(/^refs\/remotes\/[^/]+\/main$/);
-    } catch {
-      return false;
-    }
-  });
+  return ["@{push}", "@{upstream}"].some((ref) =>
+    /^refs\/remotes\/[^/]+\/main$/.test(gitOutput(cwd, ["rev-parse", "--symbolic-full-name", ref])),
+  );
 }
 
 function parseGitInvocation(args) {
@@ -480,6 +462,8 @@ function literalPath(word) {
   return typeof word === "string" &&
     path.isAbsolute(word) &&
     !word.includes("\0") &&
+    // These mean something else in each process.
+    !/^\/(?:proc|dev)(?:\/|$)/.test(path.normalize(word)) &&
     !word.split("/").includes("..")
     ? word
     : null;
@@ -493,60 +477,77 @@ function plainGit([program, ...args], dir) {
 }
 
 // Programs and Git subcommands that may run before an exempt command. None is a
-// shell builtin that moves the shell or changes its environment, and none
-// repoints a clone or its remotes.
+// shell builtin that moves the shell or changes its environment. What a program
+// does inside, such as a test script, is not seen.
 const quietPrograms = new Set(
   (
-    "echo true false pwd ls cat grep rg head tail wc sort tee sleep test mkdir touch " +
+    "echo true false pwd ls cat grep rg head tail wc sleep test mkdir touch " +
     "pnpm node make cargo go uv python3 ruff pytest tsc eslint prettier vitest gh-agent"
   ).split(" "),
 );
-const quietSubcommands = new Set(
-  "add status diff log show commit push fetch branch checkout switch tag rev-parse rm mv".split(" "),
-);
+const quietSubcommands = new Set("add status diff log show commit push tag rev-parse rm mv".split(" "));
+// These can change which remote a push without one goes to.
+const switchingSubcommands = new Set(["fetch", "pull", "branch", "checkout", "switch"]);
+const plainFetchOptions = new Set([
+  "--all", "--prune", "-p", "--tags", "-q", "--quiet", "--rebase", "-r", "--ff-only", "--autostash",
+]);
 
-function isQuiet(words, dir) {
-  return quietPrograms.has(words[0]) || quietSubcommands.has(plainGit(words, dir)?.subcommand);
+function mayChangeUpstream({ subcommand, rest }) {
+  const plainFetch =
+    ["fetch", "pull"].includes(subcommand) &&
+    rest.every((word) => word !== null && (!word.startsWith("-") || plainFetchOptions.has(word)));
+  return switchingSubcommands.has(subcommand) && !plainFetch;
 }
 
 const plainPushOptions = new Set([
   "-u", "--set-upstream", "-q", "--quiet", "-v", "--verbose", "--progress", "--no-progress",
   "--porcelain", "-n", "--dry-run", "--tags", "--follow-tags", "--atomic",
 ]);
-const plainCommitOptions = new Set([
-  "-a", "--all", "-q", "--quiet", "-v", "--verbose", "-s", "--signoff", "--amend", "--no-edit",
-  "--allow-empty",
-]);
-const commitOptionsWithValue = new Set(["-m", "-am", "--message", "-F", "--file", "--trailer"]);
+const plainCommitOption =
+  /^(?:--|-[aqsv]+|--(?:all|quiet|verbose|signoff|amend|no-edit|allow-empty)|--(?:message|file|trailer)=.*)$/s;
+const commitOptionWithValue = /^(?:-[aqsv]*[mF]|--(?:message|file|trailer))$/;
 
 function isPlainCommit(words) {
   for (let index = 0; index < words.length; index += 1) {
-    if (commitOptionsWithValue.has(words[index])) {
+    const word = words[index];
+    if (word === null) return false;
+    if (commitOptionWithValue.test(word)) {
       index += 1;
       if (typeof words[index] !== "string") return false;
-    } else if (!plainCommitOptions.has(words[index])) {
+    } else if (word.startsWith("-") ? !plainCommitOption.test(word) : word.includes("\0")) {
       return false;
     }
   }
   return true;
 }
 
-// A push of named refs to one of the clone's own remotes.
-function isPlainPush(words, dir) {
+// The remote a push that names none goes to, as Git resolves it.
+function defaultPushRemote(dir) {
+  const branch = currentBranch(dir);
+  return [`branch.${branch}.pushRemote`, "remote.pushDefault", `branch.${branch}.remote`]
+    .map((key) => gitOutput(dir, ["config", "--get", key]))
+    .find((value) => value !== "");
+}
+
+function isPlainPush(words, dir, upstreamIsCertain) {
   if (words.includes(null)) return false;
-  const [remote, ...refspecs] = words.filter((word) => !word.startsWith("-"));
+  const [named, ...refspecs] = words.filter((word) => !word.startsWith("-"));
+  const remotes = gitOutput(dir, ["remote"]).split("\n");
+  const remote = named ?? defaultPushRemote(dir);
   return (
     words.every((word) => !word.startsWith("-") || plainPushOptions.has(word)) &&
-    (remote === undefined || gitOutput(dir, ["remote"]).split("\n").includes(remote)) &&
-    refspecs.every((ref) => /^[\w@][\w./@-]*(?::\w[\w./-]*)?$/.test(ref))
+    (named !== undefined || upstreamIsCertain) &&
+    (remote === undefined || remotes.includes(remote)) &&
+    // Configured refspecs and mirrors can force or delete.
+    gitOutput(dir, ["config", "--get-regexp", "^remote\\..*\\.(push|mirror)$"]) === "" &&
+    refspecs.every((ref) => /^(?!0+(?::|$))[\w@][\w./@-]*(?::\w[\w./-]*)?$/.test(ref))
   );
 }
 
-function isExempt(words, dir) {
-  const git = plainGit(words, dir);
+function isExempt(git, upstreamIsCertain) {
   if (!git || !allowsMain(git.target)) return false;
   if (git.subcommand === "commit") return isPlainCommit(git.rest);
-  return git.subcommand === "push" && isPlainPush(git.rest, git.target);
+  return git.subcommand === "push" && isPlainPush(git.rest, git.target, upstreamIsCertain);
 }
 
 // The command with every exempt commit and push replaced by `true`. What is
@@ -560,23 +561,33 @@ function dropExemptCommands(text, cwd) {
   const dir = moves ? literalPath(first.words[1]) : cwd;
   let result = "";
   let copied = 0;
+  let upstreamIsCertain = true;
   for (const { start, end, words, separator } of moves ? commands.slice(1) : commands) {
-    if (dir && isExempt(words, dir)) {
+    const git = plainGit(words, dir);
+    if (isExempt(git, upstreamIsCertain)) {
       result += `${text.slice(copied, start)}true `;
       copied = end;
     }
     // Past these the directory is no longer certain: an unknown command may
     // change it, and a failed `cd` skips only what `&&` and `|` join to it.
-    if (!isQuiet(words, dir) || (moves && !["&&", "|"].includes(separator))) break;
+    const isQuiet = git
+      ? quietSubcommands.has(git.subcommand) || switchingSubcommands.has(git.subcommand)
+      : quietPrograms.has(words[0]);
+    if (!isQuiet || (moves && !["&&", "|"].includes(separator))) break;
+    if (git && mayChangeUpstream(git)) upstreamIsCertain = false;
   }
   return result + text.slice(copied);
 }
 
-// A command may mention the exemption only to read or remove it, or to search
-// for it or commit text about it, with nothing else that could act on it.
-const readingPrograms = new Set(["grep", "rg", "head", "tail", "wc", "sort", "true"]);
+// A command may name the exemption only to read or remove it, search for it, or
+// commit text about it, with nothing else in it but these.
+const readingPrograms = new Set(["cd", "grep", "rg", "cat", "echo", "head", "tail", "wc", "true"]);
 const readingSubcommands = new Set(["log", "grep", "diff", "show", "status", "add", "commit", "push"]);
-const configReads = /^(?:--(?:local|bool|type=bool|get|unset) )*agents\.allowmain$|^get (?:--(?:local|bool|type=bool) )*agents\.allowmain$/i;
+const readOption = "--(?:local|global|bool|type=bool|get|get-all|unset|unset-all|show-origin|show-scope)";
+const configReads = new RegExp(
+  `^(?:(?:get |unset )?(?:${readOption} )*agents\\.allowmain|(?:${readOption} )*(?:--list|-l|list))$`,
+  "i",
+);
 
 function mayGrantExemption(text) {
   if (!/allowmain/i.test(text.replace(/["'\\\s]/g, ""))) return false;
@@ -596,7 +607,14 @@ const startState = {
 };
 function inspectBothWays(text, state) {
   inspectCommand(text, /&&|\|\||;|\||\n/, { ...state }, firstGit);
-  inspectAsRun(text.replace(/\\\r?\n/g, " "), { ...state });
+  const joined = text.replace(/\\\r?\n/g, " ");
+  inspectAsRun(joined, { ...state });
+  // A comment's words would pass for refspecs, as in `git push # note`. A `#`
+  // in quotes looks the same here, so this too can only add blocks.
+  const uncommented = joined.replace(/(^|[\s;&|(])#[^\n]*/g, "$1");
+  if (uncommented !== joined) {
+    inspectAsRun(uncommented, { ...state });
+  }
 }
 try {
   if (mayGrantExemption(command)) {
@@ -622,10 +640,7 @@ function blockExemption() {
 
 // Renaming a section to `agents` can grant the exemption without naming it.
 function writesExemption(subcommand, rest) {
-  return (
-    subcommand === "config" &&
-    rest.some((token) => token.replace(/["'\\]/g, "").toLowerCase() === "agents")
-  );
+  return subcommand === "config" && rest.some((token) => /rename-section/.test(token)) && rest.some((token) => /agents/i.test(token));
 }
 
 function inspectGit(args, segment, state) {

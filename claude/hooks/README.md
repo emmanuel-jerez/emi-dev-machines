@@ -45,25 +45,28 @@ git config --local agents.allowMain true
 
 It covers the clone's worktrees and both clients, is not committed, and is
 undone with `--unset`. The guard then allows a plain `git commit` on `main` and
-a plain `git push` of named branches to one of the clone's remotes, when it is
+a plain `git push` to one of the clone's remotes, when it is
 sure the command runs in that clone: in the session's directory, with
 `git -C /absolute/path`, or after `cd /absolute/path &&` in a chain joined only
 by `&&` and `|`. The list of what it accepts is short on purpose, because a wrong
 guess would let a command act on another clone:
 
-- before the exempt command, only common programs and Git commands that cannot
-  move the shell or repoint a clone;
-- quotes, named variables in double quotes, heredocs with a quoted delimiter,
-  and redirections to `/dev/null` or between output streams;
-- for a commit, options such as `-a`, `-m`, `-F`, `-s`, and `--amend`; for a
-  push, options such as `-u`, `--tags`, and `--dry-run`.
+- before the exempt command, only common programs and Git commands, whose own
+  effects it does not see; a push that names no remote also needs the branch to
+  still track one of the clone's remotes;
+- quotes, named variables in double quotes, heredocs with a quoted delimiter
+  (including `"$(cat <<'EOF' ...)"` for a message), and redirections to
+  `/dev/null` or between output streams;
+- for a commit, file names and options such as `-a`, `-m`, `-F`, `-s`, and
+  `--amend`; for a push, options such as `-u`, `--tags`, and `--dry-run`.
 
 Anything else falls back to the usual rules: wrappers such as `bash -c`,
-subshells, substitutions, comments, `&`, `set -e`, and other redirections. Hook
-bypasses, every kind of force-push to `main`, deleting `main`, and discarding
-uncommitted work are refused in any clone. The guard also refuses commands that
-name `agents.allowMain`, except to read or remove it, search for it, or commit
-text about it, but it sees only shell commands, not scripts or the file tools.
+subshells, other substitutions, comments, `&`, `set -e`, and other redirections.
+The exemption never covers a hook bypass, any kind of force-push, or deleting
+the remote's `main`, and discarding uncommitted work stays refused. The guard
+also refuses commands that name `agents.allowMain`, except simple ones that read
+or remove it, search for it, or commit text about it. It sees only shell
+commands, not scripts or the file tools.
 
 ## Enabling
 

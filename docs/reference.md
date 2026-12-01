@@ -1588,11 +1588,11 @@ git config --local agents.allowMain true
 The setting covers that clone's worktrees, is not committed, and must be set
 again in another clone; `git config --local --unset agents.allowMain` removes
 it. It lifts only the rules on `main`, for a plain `git commit` or a plain
-`git push` of named branches to one of the clone's remotes, when the guard is
-sure the command runs in that clone. Hook bypasses, every kind of force-push to
-`main`, deleting `main`, and discarding uncommitted work stay refused. The guard
-refuses agent commands that name the setting, except to read or remove it,
-search for it, or commit text about it. An agent set on granting itself the
+`git push` to one of the clone's remotes, when the guard is
+sure the command runs in that clone. It never covers a hook bypass, any kind of
+force-push, or deleting the remote's `main`, and discarding uncommitted work
+stays refused. The guard refuses agent commands that name the setting, except
+simple ones that read or remove it, search for it, or commit text about it. An agent set on granting itself the
 exemption could still do it, such as through a script or the file tools: this
 prevents accidents. `claude/hooks/README.md` lists what the exemption accepts.
 
@@ -1622,7 +1622,7 @@ of `git-guard.mjs`, alongside the installed one, and the same check scripts for 
   output. On the third consecutive failure in the same stop sequence, the
   hook reports the failure and lets the turn end.
 
-The check adds about 8 seconds when a session starts and each time the agent
+The check adds about 10 seconds when a session starts and each time the agent
 finishes a turn with a passing baseline. The hooks keep their per-session
 state in `$TMPDIR`, or `/tmp` when it is unset. Resumed sessions keep their
 original baseline. A session start prunes state files untouched for a week.

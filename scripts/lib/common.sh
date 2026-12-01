@@ -311,10 +311,10 @@ git_guard_enabled() {
 const fs = require('node:fs');
 const os = require('node:os');
 try {
-  const config = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-  const guard = process.argv[3];
+  const [file, guard] = process.argv.slice(2);
+  const config = JSON.parse(fs.readFileSync(file, 'utf8'));
   const commands = [guard, guard.replace(os.homedir(), '$HOME')].map(path => `node "${path}"`);
-  const enabled = config.disableAllHooks !== true && config.hooks.PreToolUse.some(group =>
+  const enabled = !(file.endsWith('settings.json') && config.disableAllHooks === true) && config.hooks.PreToolUse.some(group =>
     ['Bash', '^Bash$', '*', '', undefined].includes(group?.matcher) && Array.isArray(group?.hooks) &&
     group.hooks.some(hook => hook?.type === 'command' && hook.enabled !== false &&
       hook.async !== true && commands.includes(hook.command)));

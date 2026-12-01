@@ -1441,7 +1441,8 @@ NODE
     '{"hooks":{"PreToolUse":[{"matcher":"^Write$","hooks":[{"type":"command","command":"GUARD"}]}]}}' \
     '{"hooks":{"PreToolUse":[{"matcher":"^Bash$","hooks":[{"type":"command","command":"GUARD","enabled":false}]}]}}' \
     '{"hooks":{"PreToolUse":[{"matcher":"^Bash$","hooks":[{"type":"command","command":"/nope/my-git-guard.mjs.disabled"}]}]}}' \
-    '{"hooks":{"PreToolUse":[{"matcher":"^Bash$"},null]}}' '{"hooks":null}'; do
+    '{"hooks":{"PreToolUse":[{"matcher":"^Bash$"},null]}}' '{"hooks":null}' \
+    '{"disableAllHooks":true,"hooks":{}}'; do
     printf '%s\n' "${not_enabled//GUARD/node \\\"$HOME/.codex/hooks/git-guard.mjs\\\"}" > "$codex_hooks"
     ! git_guard_enabled "$codex_hooks" "$HOME/.codex/hooks/git-guard.mjs" || fail "counted as enabled: $not_enabled"
     install_codex_hooks
