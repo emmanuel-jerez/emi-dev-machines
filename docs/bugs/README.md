@@ -73,3 +73,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0028](0028-git-guard-let-pushes-reach-main-by-other-spellings.md) | git-guard let pushes reach main by other spellings | PR #22 |
 | [0029](0029-agent-missed-an-installed-vercel-tool.md) | Agent missed an installed Vercel tool | PR #24 |
 | [0030](0030-suite-slot-waiters-exited-without-running-their-command.md) | suite-slot waiters exited without running their command | PR #25 |
+| [0031](0031-a-nested-suite-slot-call-freed-the-slot-for-a-moment.md) | A nested suite-slot call freed the slot for a moment | PR #25 |

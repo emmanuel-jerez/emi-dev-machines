@@ -1,4 +1,4 @@
-// Tests for bin/suite-slot, through its command line only. Covers D0037 and part of B0030.
+// Tests for bin/suite-slot, through its command line only. Covers D0037 and parts of B0030 and B0031.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';

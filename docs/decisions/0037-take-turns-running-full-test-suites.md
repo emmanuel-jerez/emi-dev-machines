@@ -12,7 +12,7 @@ Several agents work on one machine at once, and each ran whole test suites: buil
 
 ## Decision
 
-`suite-slot <command>` waits for one machine-wide lock, then becomes the command. The kernel frees the lock when that process, and any that inherited the lock from it, has ended, so there is no stale lock to clear. A suite started by the holder does not wait for itself: it carries the holder's token, which counts only while the lock is held. Projects put it in the scripts their hooks and agents already run; `./scripts/check.sh` takes it itself. The shared instructions cover what a script cannot: reviewers read a result rather than run the suite again, and focused tests need no slot.
+`suite-slot <command>` waits for one machine-wide lock, then becomes the command. The kernel frees the lock when that process, and any that inherited the lock from it, has ended, so there is no stale lock to clear. A suite started by the holder does not wait for itself: it carries the holder's token, which counts only while the lock is held, and it opens the lock on a second descriptor so it does not drop the one it inherited. Projects put it in the scripts their hooks and agents already run; `./scripts/check.sh` takes it itself. The shared instructions cover what a script cannot: reviewers read a result rather than run the suite again, and focused tests need no slot.
 
 The lock is under `/tmp` because Codex's sandbox can write there and not to the home directory. Where the lock cannot be used, the command runs without it and says so: losing a turn costs time, while refusing to test would cost the check.
 

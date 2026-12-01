@@ -1660,8 +1660,8 @@ of `git-guard.mjs`, alongside the installed one, and the same check scripts for 
 The check adds about 10 seconds, and any wait for the machine's slot (see
 [Full Test Suites](#full-test-suites)), when a session starts and each time the agent
 finishes a turn with a passing baseline. If that wait outlasts the client's hook
-timeout when a session starts, no baseline is recorded and the check is off for
-that session. The hooks keep their per-session
+timeout, the check does not run that time; when that happens as a session starts,
+no baseline is recorded and the check is off for that session. The hooks keep their per-session
 state in `$TMPDIR`, or `/tmp` when it is unset. Resumed sessions keep their
 original baseline. A session start prunes state files untouched for a week.
 Claude Code asks you to trust the repository. In Codex, trust the project and
