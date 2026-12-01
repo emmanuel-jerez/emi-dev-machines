@@ -47,7 +47,7 @@ It covers the clone's worktrees and both clients, is not committed, and is
 undone with `--unset`. The guard then allows a plain `git commit` on `main` and
 a plain `git push` to one of the clone's remotes, when it is
 sure the command runs in that clone: in the session's directory, with
-`git -C /absolute/path`, or after `cd /absolute/path &&` in a chain joined only
+`git -C /absolute/path` (or `~/path`), or after `cd /absolute/path &&` in a chain joined only
 by `&&` and `|`. The list of what it accepts is short on purpose, because a wrong
 guess would let a command act on another clone:
 

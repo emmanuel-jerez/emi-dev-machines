@@ -184,8 +184,8 @@ function pushPositionals(rest) {
 
 // Shell text has no one right token stream without a real shell parser, and a
 // normalisation that exposes one spelling can hide another. So read the command
-// two ways and block when either reading finds a violation: the reading of the
-// text as written stays as it is, and the other can only add blocks.
+// several ways and block when any reading finds a violation: the reading of the
+// text as written stays as it is, and the others can only add blocks.
 //
 // `inspectCommand` inspects each simple command separately, so a match in one
 // segment cannot be hidden behind chaining or pipes, and tracks `cd` and
@@ -344,13 +344,14 @@ function parseSimpleCommands(text) {
     pattern.lastIndex = index;
     return pattern.exec(text);
   };
-  // Where the line that ends a heredoc starts, reading from `from`.
+  // Where the line that ends a heredoc starts, reading from `from`. A line that
+  // only contains the delimiter can end it too: bash takes `EOF)` in `$(...)`.
   const heredocEnd = (from, delimiter) => {
     for (let line = from; line <= text.length; ) {
       const next = text.indexOf("\n", line);
       const end = next === -1 ? text.length : next;
       if (text.slice(line, end) === delimiter) return line;
-      if (next === -1) return -1;
+      if (next === -1 || text.slice(line, end).includes(delimiter)) return -1;
       line = next + 1;
     }
     return -1;
@@ -621,7 +622,7 @@ const startState = {
   switchedToMain: false,
   protectMain: true,
 };
-function inspectBothWays(text, state) {
+function inspectEveryWay(text, state) {
   inspectCommand(text, /&&|\|\||;|\||\n/, { ...state }, firstGit);
   const joined = text.replace(/\\\r?\n/g, " ");
   inspectAsRun(joined, { ...state });
@@ -637,9 +638,9 @@ try {
     blockExemption();
   }
   const rest = dropExemptCommands(command, startState.cwd);
-  inspectBothWays(rest, startState);
+  inspectEveryWay(rest, startState);
   if (rest !== command) {
-    inspectBothWays(command, { ...startState, protectMain: false });
+    inspectEveryWay(command, { ...startState, protectMain: false });
   }
 } catch (error) {
   block(

@@ -1573,8 +1573,8 @@ For Codex, it adds the same entry to `~/.codex/hooks.json`, with the matcher
 copy before shell commands. It goes last, so hooks you already trusted stay trusted. Codex
 skips the new hook, with only a startup warning, until you trust it with
 `/hooks`; user-level hooks then run in untrusted projects too. A Codex hooks
-file that is a symlink, or that the installer cannot read as JSON, is left
-alone, as is any existing one when Node is unavailable; add the entry by hand.
+file that is a symlink, or that the installer cannot read as a JSON hooks file,
+is left alone, as is any existing one when Node is unavailable; add the entry by hand.
 Keep Codex current with `codex-update`: releases before about 0.170 tell a hook
 the session's directory even when a command runs in another one.
 
