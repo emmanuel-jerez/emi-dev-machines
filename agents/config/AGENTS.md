@@ -86,6 +86,13 @@ it to its own file in `~/.agents/` and link it from here.
 - **Out of scope:** Leave tool caches and installed tools alone, including `uvx` and `uv run --with` environments and `pipx` installs. Don't run `uv cache clean` or `conda clean`.
 - **Report it:** If you removed or kept any environment you created, name it in your final report, with the reason for keeping it.
 
+# Full test suites
+
+- **One at a time on a machine:** Several agents share the machine's cores. Run a project's whole test suite or check, such as `pnpm test`, `pnpm verify`, or `pytest` without a path, through its own script when that script takes the machine's slot, and otherwise as `suite-slot <command>`. It waits for any other suite to finish and says whose. Where `suite-slot` is not installed, run the command directly.
+- **While it waits:** Waiting is normal and not a failure. Give the command a long timeout or run it in the background, and don't start a second copy.
+- **Focused tests are free:** While working, run only the tests your change needs, with two workers where the runner lets you set them. They need no slot.
+- **Don't repeat a suite:** When a result is recorded for that exact commit, a reviewer, or any agent that did not change the code, reads it and runs only focused tests. Give reviewers that result in their brief. Run the suite when there is no such result, when it is in doubt, or when the user asks.
+
 # Database tests
 
 - **When:** You write tests that use a real database, or set up or change how a project runs them.

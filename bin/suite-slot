@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Runs a command while holding the machine's one slot for full test suites, so
+# suites from several agents, worktrees, and projects take turns.
+#
+# The command replaces this process and keeps the lock's file descriptor, so it
+# gets signals and returns its exit status directly, and the kernel frees the
+# slot once it and any process that inherited the descriptor have ended, however
+# they ended. A command started by the slot's holder runs at once instead of
+# waiting for itself; it knows its holder by a token in the environment.
+set -euo pipefail
+
+if [[ "$#" -eq 0 || "$1" == -h || "$1" == --help ]]; then
+  printf 'Usage: suite-slot <command> [args...]\n%s\n' \
+    'Waits for the slot for full test suites on this machine, then runs the command.' >&2 || true
+  [[ "$#" -gt 0 ]] && exit 0
+  exit 2
+fi
+
+# A fixed path under /tmp, whatever TMPDIR says: every client must use the same
+# lock, and Codex's sandbox can write to /tmp but not to the home directory.
+slot_dir="${SUITE_SLOT_DIR:-/tmp/suite-slot-$(id -u)}"
+lock_file="$slot_dir/lock"
+holder_file="$slot_dir/holder"
+
+say() {
+  printf 'suite-slot: %s\n' "$1" >&2 || true
+}
+
+# The descriptor for the lock. A call made by the holder's own process, such as a
+# script that runs itself through suite-slot, must not reopen the one it holds:
+# that would free the slot for a moment.
+fd=8
+[[ "${SUITE_SLOT_FD:-}" == 8 ]] && fd=7
+
+close_lock() {
+  eval "exec $fd>&-" 2>/dev/null || true
+}
+
+run_without_slot() {
+  say "$1; running without the slot."
+  shift
+  close_lock
+  exec "$@"
+}
+
+# Sets holder_token, holder_since, and holder_directory; empty when unknown.
+read_holder() {
+  holder_token=''
+  holder_since=''
+  holder_directory=''
+  read -r holder_token holder_since holder_directory 2>/dev/null < "$holder_file" || true
+}
+
+# Node closes inherited descriptors in the commands it starts only when they are
+# low, so the lock's descriptor stays below 16, and a process that a Node command
+# leaves behind does not keep the slot.
+mkdir -m 700 "$slot_dir" 2>/dev/null || true
+if [[ ! -d "$slot_dir" || -L "$slot_dir" || ! -O "$slot_dir" ]] ||
+  ! { eval "exec $fd>> \"\$lock_file\""; } 2>/dev/null; then
+  run_without_slot "cannot use $slot_dir" "$@"
+fi
+
+# Locks the open file on that descriptor, which this process shares with the
+# helper, so the lock outlives the helper. macOS has no flock command. Trying again
+# five times a second gives up first come, first served, but leaves no waiting process
+# behind when a waiter is killed.
+if command -v flock >/dev/null 2>&1; then
+  try_lock() { flock -n "$fd"; }
+elif command -v perl >/dev/null 2>&1; then
+  # Only "held by another" exits 1; perl's locale warnings would bury the status.
+  try_lock() {
+    PERL_BADLANG=0 perl -MFcntl=:flock -MErrno=EWOULDBLOCK -e '
+      open(F, ">>&=", $ARGV[0]) or exit 2;
+      flock(F, LOCK_EX | LOCK_NB) or exit($! == EWOULDBLOCK ? 1 : 2);
+    ' "$fd" 2> /dev/null
+  }
+else
+  run_without_slot 'found neither flock nor perl' "$@"
+fi
+
+report_wait() {
+  read_holder
+  say "waited ${1}s for the full suite running in ${holder_directory:-an unknown directory} (since ${holder_since:-unknown})"
+}
+
+# 0 when locked, 1 when another suite holds the lock, and anything else when
+# locking does not work here, which waiting would not change.
+lock_status() {
+  local status=0
+  try_lock || status="$?"
+  printf '%s' "$status"
+}
+
+status="$(lock_status)"
+if [[ "$status" == 1 ]]; then
+  # The token counts only while the lock is held, so one that outlives its
+  # holder does not skip the wait.
+  read_holder
+  if [[ -n "${SUITE_SLOT_TOKEN:-}" && "$holder_token" == "$SUITE_SLOT_TOKEN" ]]; then
+    close_lock
+    exec "$@"
+  fi
+  # Without this, an interrupt that the sleep takes would not end the wait.
+  trap 'exit 130' INT
+  SECONDS=0
+  next_report=0
+  while [[ "$status" == 1 ]]; do
+    if [[ "$SECONDS" -ge "$next_report" ]]; then
+      report_wait "$SECONDS"
+      next_report=$((SECONDS + 30))
+    fi
+    sleep 0.2 || true
+    status="$(lock_status)"
+  done
+  trap - INT
+fi
+[[ "$status" == 0 ]] || run_without_slot 'locking does not work here' "$@"
+
+# Written aside and moved, so a waiter never reads half of it. No command text:
+# arguments can hold secrets.
+token="$$.$(date +%s).$RANDOM$RANDOM"
+if [[ -d "$holder_file" ]] ||
+  ! { printf '%s %s %s\n' "$token" "$(date +%H:%M:%S)" "${PWD:-}" > "$holder_file.$$" &&
+  mv -f "$holder_file.$$" "$holder_file"; } 2>/dev/null; then
+  rm -f "$holder_file.$$" 2>/dev/null || true
+  # A nested call could not recognise its holder and would wait for it forever.
+  run_without_slot "cannot write $holder_file" "$@"
+fi
+export SUITE_SLOT_TOKEN="$token" SUITE_SLOT_FD="$fd"
+exec "$@"

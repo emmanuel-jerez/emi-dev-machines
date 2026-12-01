@@ -29,7 +29,8 @@ machine brings it up to date without overwriting your own changes.
   both agents follow the same workflows (git, pull requests, docs, testing,
   code review). Pull request work runs through the `git-proceed` workflow by
   default unless you say otherwise. Agents wait for your go-ahead before
-  starting a coding task you did not directly ask for. Where a repository
+  starting a coding task you did not directly ask for. Full test suites take
+  turns on a machine, through the `suite-slot` command. Where a repository
   keeps records, they record its decisions and non-obvious bugs, and they
   guard every non-obvious bug with a check rather than prose where one fits,
   through the `records` skill and its `agent-records` command.

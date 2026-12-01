@@ -89,6 +89,9 @@ Correct stale plan facts instead of bending the implementation to match them.
 
 ## Parallel Work
 
+The shared instructions' "Full test suites" section applies to every check and
+review in this workflow.
+
 Run independent work in parallel by default when it is safe, within the
 runner's concurrency limits. Two steps are independent when neither needs the
 other's output and neither writes anything the other reads or writes, such as

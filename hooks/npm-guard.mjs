@@ -91,6 +91,7 @@ const wrapperCommands = new Set([
   "nohup",
   "nice",
   "xargs",
+  "suite-slot",
 ]);
 const shellCommands = new Set(["sh", "bash", "zsh", "dash"]);
 const programsOfInterest = new Set([

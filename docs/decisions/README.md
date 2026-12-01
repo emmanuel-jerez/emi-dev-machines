@@ -80,3 +80,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0034](0034-use-auto-permission-mode-on-macos-and-keep-bypass-mode-on-ubuntu.md) | Use auto permission mode on macOS and keep bypass mode on Ubuntu | Active |
 | [0035](0035-guard-main-in-every-repository-with-an-owners-exemption.md) | Guard main in every repository, with an owner's exemption per clone | Active |
 | [0036](0036-let-an-unapproved-agent-write-a-read-only-tools-script.md) | Let an unapproved agent write a read-only tool's script | Active |
+| [0037](0037-take-turns-running-full-test-suites.md) | Take turns running full test suites on a machine | Proposed |

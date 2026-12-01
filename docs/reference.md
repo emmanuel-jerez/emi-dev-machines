@@ -89,6 +89,8 @@ prints a pointer instead of invoking the wrong package manager.
 - `bin/git-proceed`: discovery shim for the `git-proceed` skill.
 - `bin/agent-records`: runs the `records` skill's tool from the installed skill
   (see [Decision And Bug Records](#decision-and-bug-records)).
+- `bin/suite-slot`: runs a full test suite when no other is running on the
+  machine (see [Full Test Suites](#full-test-suites)).
 - `bin/codex-update`, `bin/pnpm-update`, and `bin/machine-update`: explicit
   update commands
   installed into `~/.local/bin`
@@ -611,6 +613,7 @@ Both installers:
 - install a `git-proceed` discovery shim into `~/.local/bin/git-proceed`;
 - install `agent-records` into `~/.local/bin/agent-records`, which runs the
   tool that ships with the installed `records` skill;
+- install `suite-slot` into `~/.local/bin/suite-slot`;
 - copy `shell/common.sh`, `shell/bashrc.custom`, `shell/zshrc.custom`, and
   `shell/profile.custom` into
   `~/.config/emi-dev-machines`;
@@ -1257,6 +1260,34 @@ missing Git guard to an existing one, and refreshes
 `~/.codex/rules/pnpm-only.rules` on every run; see [Git Guard](#git-guard) and
 [pnpm Only](#pnpm-only), including the one-time `/hooks` trust step.
 
+### Full Test Suites
+
+The shared instructions' "Full test suites" section keeps agents from running
+whole test suites at the same time. `suite-slot <command> [args...]`, installed
+into `~/.local/bin`, waits for the machine's one slot and then runs the command
+in place of itself, so input, output, signals, and the exit status are the
+command's own.
+
+- Every project, worktree, and client of one user shares the slot: a lock in
+  `/tmp/suite-slot-<user id>`, where Codex's sandbox can write too.
+- The slot frees itself when the command ends, even if it is killed. A shell
+  script passes the lock on to what it starts, so a process it leaves behind
+  keeps the slot until it ends; Node-based commands such as `pnpm` do not.
+- While waiting it says which directory holds the slot, every 30 seconds. It
+  never prints another suite's command, which could hold secrets.
+- A suite started by the slot's holder runs at once, so a project's scripts can
+  nest, such as `verify` calling `test`. It recognises its holder by
+  `SUITE_SLOT_TOKEN` and `SUITE_SLOT_FD`; a task runner that strips the
+  environment must pass them on, or the inner suite waits for the outer one.
+- It locks with `flock`, or with perl on macOS, which has no `flock` command.
+  When it cannot use the lock or say who holds it, it says so and runs the
+  command.
+
+A project takes the slot by putting the command in its scripts, such as
+`"test": "suite-slot vitest run"`, with a fallback where the command is missing,
+such as a hosted build. This repository's `./scripts/check.sh` takes it itself. A
+test runner started directly skips the slot.
+
 ### Decision And Bug Records
 
 The shared instructions' "Decision and bug records" rule sends agents to the
@@ -1626,8 +1657,11 @@ of `git-guard.mjs`, alongside the installed one, and the same check scripts for 
   output. On the third consecutive failure in the same stop sequence, the
   hook reports the failure and lets the turn end.
 
-The check adds about 10 seconds when a session starts and each time the agent
-finishes a turn with a passing baseline. The hooks keep their per-session
+The check adds about 10 seconds, and any wait for the machine's slot (see
+[Full Test Suites](#full-test-suites)), when a session starts and each time the agent
+finishes a turn with a passing baseline. If that wait outlasts the client's hook
+timeout, the check does not run that time; when that happens as a session starts,
+no baseline is recorded and the check is off for that session. The hooks keep their per-session
 state in `$TMPDIR`, or `/tmp` when it is unset. Resumed sessions keep their
 original baseline. A session start prunes state files untouched for a week.
 Claude Code asks you to trust the repository. In Codex, trust the project and
