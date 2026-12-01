@@ -32,8 +32,8 @@ Run the `code-review` skill with these inputs:
   `## What was broken out` list to that file so the Spec axis can tell
   deliberate gaps from missing requirements. The pull-request description is
   the implementation agent's own account of the change, not the spec.
-- **Suite result**: the `./scripts/check.sh` result for this source commit, for
-  the sub-agents to rely on instead of running it again.
+- **Suite result**: the `./scripts/check.sh` result for this source commit, as the
+  shared instructions' "Full test suites" section describes.
 - **Decision log**: the file mr-review-loop.md describes, given to both
   sub-agents, headed as the implementation agent's decisions rather than the
   user's.

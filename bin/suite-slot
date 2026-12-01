@@ -57,7 +57,13 @@ fi
 if command -v flock >/dev/null 2>&1; then
   try_lock() { flock -n 8; }
 elif command -v perl >/dev/null 2>&1; then
-  try_lock() { perl -MFcntl=:flock -e 'open(F, ">>&=", 8) or exit 2; flock(F, LOCK_EX | LOCK_NB) or exit 1'; }
+  # Only "held by another" exits 1; perl's locale warnings would bury the status.
+  try_lock() {
+    PERL_BADLANG=0 perl -MFcntl=:flock -MErrno=EWOULDBLOCK -e '
+      open(F, ">>&=", 8) or exit 2;
+      flock(F, LOCK_EX | LOCK_NB) or exit($! == EWOULDBLOCK ? 1 : 2);
+    ' 2> /dev/null
+  }
 else
   run_without_slot 'found neither flock nor perl' "$@"
 fi

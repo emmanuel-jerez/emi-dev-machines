@@ -241,6 +241,17 @@ test('when locking itself fails it runs the command and says so', () => {
   assert.match(result.stderr, /locking does not work here/);
 });
 
+test('perl stays quiet about a locale it lacks', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'suite-slot-'));
+  const result = spawnSync(slot, ['echo', 'ran'], {
+    env: { PATH: pathWithoutFlock(root), SUITE_SLOT_DIR: path.join(root, 'slot'), LC_ALL: 'xx_YY.UTF-8' },
+    encoding: 'utf8'
+  });
+  rmSync(root, { recursive: true, force: true });
+  assert.equal(result.stdout, 'ran\n');
+  assert.doesNotMatch(result.stderr, /perl/);
+});
+
 test('without flock or perl it runs the command and says so', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'suite-slot-'));
   const bin = pathWithoutFlock(root);
