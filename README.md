@@ -41,11 +41,11 @@ machine brings it up to date without overwriting your own changes.
   published packages. These rules are a backstop, not a sandbox: an
   interpreter or wrapped command can still get past them, so real secrets
   belong in Bitwarden. Agents and `git pull` rebase instead of merging, and a
-  rebased branch is pushed with a lease. This repository configures a Git guard
-  and a verification hook for Claude Code and Codex. The guard blocks commits
-  and pushes to `main`, destructive Git commands, and force-pushes without a
-  lease. The verification hook reports newly failing repository checks before
-  the agent finishes.
+  rebased branch is pushed with a lease. In every repository, a Git guard for
+  Claude Code and Codex blocks commits and pushes to `main`, destructive Git
+  commands, and force-pushes without a lease; you can exempt a clone from the
+  `main` rules. This repository also configures a verification hook that reports
+  newly failing repository checks before the agent finishes.
 - **Secrets and GitHub access without stored credentials**: secrets live in
   Bitwarden Secrets Manager. Two companion projects handle them:
   - **bws-agent** installs the `bws` CLI and runs commands with secrets

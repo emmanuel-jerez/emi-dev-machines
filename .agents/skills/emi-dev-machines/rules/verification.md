@@ -43,9 +43,11 @@
   alone holds only those someone thought of. Extend such a guard with another
   reading that can only add refusals, never by rewriting the text an existing
   one reads, and compare old and new on random commands (B0028). Code that
-  grants an exemption is the opposite case: it must parse strictly and refuse
-  whatever it does not fully understand, and its test requires that nothing
-  allowed only by the exemption has an effect beyond it (D0035).
+  grants an exemption is the opposite case: allow a short list of words, options,
+  and separators and refuse the rest, rather than list what is dangerous, and
+  require that nothing allowed only by the exemption has an effect beyond it
+  (D0035). Code that reports a guard as enabled matches the exact configuration
+  that runs it, not a file that mentions its name.
 - A Node tool that reads a command's output with `execFileSync` or
   `spawnSync` sets `maxBuffer` well above Node's 1 MiB default. File lists from
   `git ls-files` pass that limit in a large repository and crash the tool with

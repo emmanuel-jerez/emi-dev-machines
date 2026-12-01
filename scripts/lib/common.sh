@@ -303,6 +303,29 @@ install_codex_config() {
   } > "$config_file"
 }
 
+# git_guard_enabled FILE GUARD: whether FILE, a Claude Code settings or Codex
+# hooks file, runs GUARD before shell commands. Anything it cannot tell counts
+# as not enabled, which costs at most a second run of the guard.
+git_guard_enabled() {
+  node - "$1" "$2" <<'NODE'
+const fs = require('node:fs');
+const os = require('node:os');
+try {
+  const config = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+  const guard = process.argv[3];
+  const commands = [guard, guard.replace(os.homedir(), '$HOME')].map(path => `node "${path}"`);
+  const enabled = config.disableAllHooks !== true && config.hooks.PreToolUse.some(group =>
+    ['Bash', '^Bash$', '*', '', undefined].includes(group?.matcher) && Array.isArray(group?.hooks) &&
+    group.hooks.some(hook => hook?.type === 'command' && hook.enabled !== false &&
+      hook.async !== true && commands.includes(hook.command)));
+  process.exitCode = enabled ? 0 : 1;
+} catch {
+  // Do not print parser errors, which may contain private settings content.
+  process.exitCode = 1;
+}
+NODE
+}
+
 # The npm and Git guards are the only hooks this bootstrap enables machine-wide
 # (D0035). Codex runs a new or changed user-level hook only after the user
 # trusts it with /hooks, so seeding the file never runs code nobody reviewed. An
@@ -352,31 +375,27 @@ install_codex_hooks() {
     printf 'Warning: leaving %s unchanged: node is unavailable.\n' "$hooks_file" >&2
     return 0
   fi
+  if git_guard_enabled "$hooks_file" "$git_guard"; then
+    return 0
+  fi
   mode="$(file_mode "$hooks_file")"
   temp_file="$(mktemp "$hooks_file.tmp.XXXXXX")"
   if ! node - "$hooks_file" "$git_guard" > "$temp_file" <<'NODE'
 const fs = require('node:fs');
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 try {
-  const original = fs.readFileSync(process.argv[2], 'utf8');
-  const config = JSON.parse(original);
+  const config = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   if (!isObject(config)) throw new Error('hooks must be an object');
   const hooks = config.hooks ?? {};
   if (!isObject(hooks)) throw new Error('hooks must be an object');
   const groups = hooks.PreToolUse ?? [];
   if (!Array.isArray(groups)) throw new Error('PreToolUse must be an array');
-  const enabled = groups.some(group => Array.isArray(group?.hooks) &&
-    group.hooks.some(hook => String(hook?.command).includes('git-guard.mjs')));
-  if (enabled) {
-    process.stdout.write(original);
-  } else {
-    const group = {
-      matcher: '^Bash$',
-      hooks: [{ type: 'command', command: `node "${process.argv[3]}"` }],
-    };
-    const merged = { ...config, hooks: { ...hooks, PreToolUse: [...groups, group] } };
-    process.stdout.write(JSON.stringify(merged, null, 2) + '\n');
-  }
+  const group = {
+    matcher: '^Bash$',
+    hooks: [{ type: 'command', command: `node "${process.argv[3]}"` }],
+  };
+  const merged = { ...config, hooks: { ...hooks, PreToolUse: [...groups, group] } };
+  process.stdout.write(JSON.stringify(merged, null, 2) + '\n');
 } catch {
   // Do not print parser errors, which may contain private settings content.
   process.exitCode = 1;
@@ -387,10 +406,6 @@ NODE
     printf 'Warning: leaving %s unchanged: could not add the Git guard.\n' "$hooks_file" >&2
     return 0
   fi
-  if cmp -s "$hooks_file" "$temp_file"; then
-    rm -f "$temp_file"
-    return 0
-  fi
   if ! backup_if_exists "$hooks_file" ||
     ! chmod "$mode" "$temp_file" || ! mv "$temp_file" "$hooks_file"; then
     rm -f "$temp_file"
@@ -399,12 +414,13 @@ NODE
 }
 
 # Claude Code and Codex run a command unguarded when a guard is missing or its
-# hook is off, so say so at the end of an install instead of leaving it unseen.
+# hook is off, so say so during an install instead of leaving it unseen.
 check_git_guard_enabled() {
   local client config_file guard
 
   if ! command -v node >/dev/null 2>&1; then
     printf 'Warning: the Git guard cannot run: node is unavailable.\n' >&2
+    return 0
   fi
   for client in claude codex; do
     if [[ "$client" == claude ]]; then
@@ -415,13 +431,10 @@ check_git_guard_enabled() {
     guard="$HOME/.$client/hooks/git-guard.mjs"
     if [[ ! -f "$guard" ]]; then
       printf 'Warning: the Git guard is missing: %s\n' "$guard" >&2
-    elif ! grep -Fq 'git-guard.mjs' "$config_file" 2>/dev/null; then
+    elif ! git_guard_enabled "$config_file" "$guard"; then
       printf 'Warning: the Git guard is not enabled in %s\n' "$config_file" >&2
     fi
   done
-  if grep -Eq '"disableAllHooks"[[:space:]]*:[[:space:]]*true' "$HOME/.claude/settings.json" 2>/dev/null; then
-    printf 'Warning: the Git guard is off: ~/.claude/settings.json disables all hooks.\n' >&2
-  fi
   printf 'If Codex reports hooks that need review, run /hooks in it and trust the guards.\n'
 }
 

@@ -182,9 +182,9 @@ main() {
   install_codex_rules
   install_local_bin_commands
   install_shell_integration
+  check_git_guard_enabled
   install_bws_agent || return 1
 
-  check_git_guard_enabled
   printf 'Installed emi-dev-machines assets for %s\n' "${USER:-$(id -un)}"
 }
 

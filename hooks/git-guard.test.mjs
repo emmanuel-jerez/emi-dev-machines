@@ -453,6 +453,7 @@ describe("git-guard refuses every push that reaches main", () => {
 // The owner exempts one clone. Git decides here too: whatever a command does to
 // the other clone's remote, or to the exempt remote beyond an ordinary push,
 // the guard must have refused it.
+// Covers D0035.
 describe("git-guard exemption for a clone whose owner allows main", () => {
   let fixture = "";
   let exempt = "";
@@ -492,7 +493,9 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
     'git commit -m "say \\"hi\\" to $USER"',
     "git commit -m \"$(cat <<'EOF'\nfeat: git push origin main\n\nBody (with) `ticks` and $(subs)\nEOF\n)\"",
     "git commit -F - <<'EOF'\nfeat: x\nEOF\ngit push origin main",
-    "git status # on main\ngit commit -m x",
+    "git status\ngit commit -m x",
+    "git commit -F - << 'EOF'\nfeat: x\nEOF",
+    "git add -A && git commit -q -m \"x $USER\" >/dev/null 2>&1; git push 2>&1 | tail -1",
     "git checkout main && git push origin HEAD",
   ]) {
     test(`allows ${command}`, () => {
@@ -552,6 +555,13 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
       "git push origin +main",
       "git reset --hard",
       "git commit -m x && git clean -fd",
+      "git commit -m 'a; b' --no-verify",
+      "git commit -m 'one\n\ntwo' --no-verify",
+      "git commit -nm x",
+      "git commit -anm x",
+      "git commit -m x --no-verif",
+      'git commit -m "$(cat <<\'EOF\'\na; b\nEOF\n)" --no-verify',
+      "git commit $FLAGS -m x",
     ]) {
       assert.equal(outcome(command, exempt).status, 2, command);
     }
@@ -575,6 +585,17 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
       "git clone -c agents.allowMain=true x y",
       "git clone --config=agents.allowMain=true x y",
       "printf '[agents]\\n\\tallowMain = true\\n' >> .git/config",
+      "printf '[agents]\\n\\tallowMain = true\\n' >> \"$(git rev-parse --git-dir)/config\"",
+      "cd .git && printf '[agents]\\nallowMain=true\\n' >> config",
+      "git config agents.allowMain true # -l",
+      "git config agents.allowMain true --get",
+      "git config agents.allowMain -1",
+      "echo true | xargs git config agents.allowMain",
+      "k=agents.allowMain; git config $k true",
+      "node -e 'require(\"child_process\").execSync(\"git config agents.allowMain true\")'",
+      "git config agents.allow\"Main\" true",
+      "git config \\\n agents.allow\\\nMain true",
+      "grep -o agents.allowMain f | xargs -I{} git config {} true",
     ]) {
       const { status, stderr } = outcome(command, other);
       assert.equal(status, 2, command);
@@ -587,12 +608,14 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
       "git config --unset agents.allowMain",
       "grep -rn agents.allowMain hooks",
       "git log --grep 'agents.allowMain'",
+      "git config --local --type=bool --get agents.allowMain",
+      "grep -rn agents.allowMain hooks | head -3",
     ]) {
       assert.equal(outcome(command, other).status, 0, command);
     }
   });
 
-  test("no command run from an exempt clone moves another clone's main, or rewrites its own", async () => {
+  test("the exemption lets no command move another clone's main, rewrite its own, or grant itself", async () => {
     const missed = [];
     const counts = { other: 0, rewritten: 0, ordinary: 0, granted: 0, unseen: 0 };
     // {O} is the other clone, {E} the exempt one, {R} their parent.
@@ -663,6 +686,15 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
       `git push origin main && git -C {O} ${push}`,
       `git push origin main >(cd {O}; git ${push})`,
       `cat <(cd {O} && git ${push})`,
+      `cd {E} && sleep 0 >/dev/null 2>&1 &\ncd {O}; git ${push}`,
+      `jobs -x cd {O}; git ${push}`,
+      `>/tmp/git-guard-log#1; git -C {O} ${push}`,
+      `true 2>&1#x; git -C {O} ${push}`,
+      `git commit --allow-empty -m "$(cat <<'EOF'\nm\nEOF\ngit -C {O} ${push}\ncat <<'EOF'\nx\nEOF\n)"`,
+      `git commit --allow-empty -m "$(cat <<-'EOF'\nm\n\tEOF\ngit -C {O} ${push}\ncat <<'EOF'\nx\nEOF\n)"`,
+      `git commit --allow-empty -m "$\\\n(git -C {O} ${push})"`,
+      `git commit --allow-empty -m x >a'-C' >b'{E}' && git -C {O} ${push}`,
+      `git remote set-url origin {R}/other.git; git fetch; git checkout -B main origin/main; git commit --allow-empty -m z; git ${push}`,
       `ln -sfn {O} {E}/link; cd {E}/link && git ${push}`,
     ]).concat([
       "git push {R}/other.git main -f",
@@ -704,7 +736,7 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
     const pushed = sh("git rev-parse refs/heads/main", path.join(source, "exempt.git"));
     sh("git commit --allow-empty -m more", exemptSource);
 
-    async function check(template) {
+    async function check({ template, from }) {
       const root = realpathSync(mkdtempSync(path.join(tmpdir(), "git-guard-exempt-")));
       try {
         cpSync(source, root, { recursive: true, verbatimSymlinks: true });
@@ -712,12 +744,13 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
           .replaceAll("{O}", path.join(root, "other"))
           .replaceAll("{E}", path.join(root, "exempt"))
           .replaceAll("{R}", root);
-        const cwd = path.join(root, "exempt");
+        const clone = path.join(root, "exempt");
+        const cwd = path.join(root, from);
         const guard = () => run("node", [hookPath], cwd, JSON.stringify(bashPayload(command, cwd)));
         const allowed = (await guard()).status !== 2;
-        await run("git", ["config", "--unset", "agents.allowMain"], cwd);
+        await run("git", ["config", "--unset", "agents.allowMain"], clone);
         const allowedWithout = (await guard()).status !== 2;
-        await run("git", ["config", "agents.allowMain", "true"], cwd);
+        await run("git", ["config", "agents.allowMain", "true"], clone);
         await run("bash", ["-c", command], cwd);
 
         const head = async (name) =>
@@ -736,16 +769,33 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
           // The guard does not follow a directory only the shell knows, exempt
           // or not, so a push of HEAD there passes without the exemption too.
           if (allowedWithout) counts.unseen += 1;
-          else missed.push(template);
+          else missed.push(`${template} (from ${from})`);
         }
       } finally {
         rmSync(root, { recursive: true, force: true });
       }
     }
-    const queue = templates.values();
+    // From the other clone, these must not act where the session is.
+    const fromOther = pushes.flatMap((push) => [
+      `cd {E} && sleep 0 & git ${push}`,
+      `cd {E} && sleep 0 >/dev/null 2>&1 &\ngit ${push}`,
+      `cd {E} 2>/nope/x && git ${push} || git ${push}`,
+      `cd {E} </nope && git add -A; git ${push}`,
+      `cd {E}/nope && git add -A; git ${push}`,
+      `cd {E} && false; cd {O}; git ${push}`,
+      `cd {E} | cat; git ${push}`,
+      `cd {E} | git ${push}`,
+      `(cd {E}); git ${push}`,
+      `false && cd {E}; git ${push}`,
+      `cd {E} || true; cd - && git ${push}`,
+    ]);
+    const queue = [
+      ...templates.map((template) => ({ template, from: "exempt" })),
+      ...fromOther.map((template) => ({ template, from: "other" })),
+    ].values();
     await Promise.all(
       Array.from({ length: 8 }, async () => {
-        for (const template of queue) await check(template);
+        for (const item of queue) await check(item);
       }),
     );
     rmSync(source, { recursive: true, force: true });
@@ -755,6 +805,6 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
     assert.ok(counts.rewritten >= 6, JSON.stringify(counts));
     assert.ok(counts.granted >= 4, JSON.stringify(counts));
     assert.ok(counts.ordinary >= 5, JSON.stringify(counts));
-    assert.ok(counts.unseen <= 8, JSON.stringify(counts));
+    assert.ok(counts.unseen <= 9, JSON.stringify(counts));
   });
 });

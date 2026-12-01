@@ -18,7 +18,8 @@
 // The owner can let agents commit on main and push to it in one clone, from
 // their own terminal: git config --local agents.allowMain true. Only a plain
 // commit or push that certainly runs in that clone is exempt; see
-// dropExemptCommands. Every other rule still holds there.
+// dropExemptCommands. Every other rule still holds there. It prevents
+// accidents: a script or a file tool can still set the value.
 //
 // This is a deterministic backstop, not a security boundary: token-level
 // matching can be evaded with exotic quoting, and it over-blocks shell text
@@ -323,39 +324,53 @@ function gitOutput(dir, args) {
   }
 }
 
-// Reads a list of simple commands, or returns null for anything it does not
-// fully understand: substitutions, subshells, groups, unclosed quotes. Each
-// command has its range in the text, the separator after it, and its words; a
-// word whose value only the shell knows is null. Unlike the readings below,
-// this one grants something, so it must never guess.
+// Reads a list of simple commands, or returns null for anything outside a small
+// grammar: literal words, quotes, named variables, `&&`, `||`, `;`, `|`, lines,
+// the redirections named below, and heredocs whose delimiter is quoted. Unlike
+// the readings below, this one grants something, so it must never guess what
+// the shell would do.
+//
+// A word is a string; one that holds a quoted variable contains a NUL, so it
+// matches nothing literal; one the shell may split or expand is null.
 function parseSimpleCommands(text) {
+  if (/[\x00-\x08\x0b-\x1f\x7f]/.test(text)) return null;
   const commands = [];
   const heredocs = [];
   let words = [];
   let word;
+  let splits = false;
   let start = -1;
-  let dynamic = false;
+  let plain = true;
   let index = 0;
 
   const endWord = () => {
-    if (word !== undefined) words.push(dynamic ? null : word);
+    if (word !== undefined) words.push(splits ? null : word);
     word = undefined;
-    dynamic = false;
+    splits = false;
   };
   const endCommand = (separator) => {
     endWord();
-    if (words.length > 0) commands.push({ start, end: index, words, separator });
+    if (words.length > 0) commands.push({ start, end: index, words, plain, separator });
     words = [];
     start = -1;
+    plain = true;
   };
   const match = (pattern) => {
     pattern.lastIndex = index;
     return pattern.exec(text);
   };
-  const variable = /\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\}|[?!$#@*0-9-])/y;
-  // The usual way to pass a message of several lines. The quoted delimiter
-  // means the shell expands nothing in it.
-  const literalHeredoc = /\$\(cat <<-?'(\w+)'\n(?:[\s\S]*?\n)?\1\n[ \t]*\)/y;
+  // Where the line that ends a heredoc starts, reading from `from`.
+  const heredocEnd = (from, delimiter) => {
+    for (let line = from; line <= text.length; ) {
+      const next = text.indexOf("\n", line);
+      const end = next === -1 ? text.length : next;
+      if (text.slice(line, end) === delimiter) return line;
+      if (next === -1) return -1;
+      line = next + 1;
+    }
+    return -1;
+  };
+  const variable = /\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\})/y;
 
   while (index < text.length) {
     const char = text[index];
@@ -364,90 +379,95 @@ function parseSimpleCommands(text) {
       index += 1;
       while (heredocs.length > 0) {
         const delimiter = heredocs.shift();
-        const body = text.slice(index).split("\n");
-        const end = body.indexOf(delimiter);
+        const end = heredocEnd(index, delimiter);
         if (end === -1) return null;
-        index += body.slice(0, end + 1).join("\n").length + 1;
+        index = end + delimiter.length;
+        if (heredocs.length > 0 || text[index] === "\n") index += 1;
       }
       continue;
     }
     if (char === " " || char === "\t") {
       endWord();
       index += 1;
+      if (text.startsWith("\\\n", index)) index += 2;
       continue;
     }
-    if (text.startsWith("\\\n", index)) {
-      index += 2;
-      continue;
+    if (word === undefined) {
+      const redirect = match(/(?:(?:[12]|&)?>[ \t]*\/dev\/null|[12]?>&[12])(?=[\s;|]|$)/y);
+      const heredoc = match(/<<[ \t]*(['"])(\w+)\1(?=[\s;|]|$)/y);
+      if (redirect || heredoc) {
+        if (start === -1) return null;
+        if (heredoc) heredocs.push(heredoc[2]);
+        plain = false;
+        index += (redirect ?? heredoc)[0].length;
+        continue;
+      }
     }
-    if (char === "#" && word === undefined) {
-      while (index < text.length && text[index] !== "\n") index += 1;
-      continue;
-    }
-    if (start === -1) start = index;
-    const heredoc = match(/<<-?'(\w+)'(?=[\s;&|])/y);
-    if (heredoc) {
-      endWord();
-      if (heredoc[0].startsWith("<<-")) return null;
-      heredocs.push(heredoc[1]);
-      index += heredoc[0].length;
-      continue;
-    }
-    const redirect = match(/&?>{1,2}&?[ \t]*[\w./~-]+|<[ \t]*[\w./~-]+/y);
-    if (redirect) {
-      if (/^\d+$/.test(word ?? "")) word = undefined;
-      endWord();
-      index += redirect[0].length;
-      continue;
-    }
-    const separator = match(/&&|\|\||\|&|[;|&]/y);
+    const separator = match(/&&|\|\||\|(?!&)|;(?!;)/y);
     if (separator) {
       endCommand(separator[0]);
       index += separator[0].length;
       continue;
     }
-    word ??= "";
+    if (start === -1) start = index;
     if (char === "'") {
       const end = text.indexOf("'", index + 1);
       if (end === -1) return null;
-      word += text.slice(index + 1, end);
+      word = (word ?? "") + text.slice(index + 1, end);
       index = end + 1;
     } else if (char === '"') {
+      word ??= "";
       index += 1;
       while (text[index] !== '"') {
         if (index >= text.length || text[index] === "`") return null;
         if (text[index] === "\\") {
           const escaped = text[index + 1] ?? "";
-          if (escaped !== "\n") word += /[$`"\\]/.test(escaped) ? escaped : `\\${escaped}`;
+          if (escaped === "\n") return null;
+          word += /[$`"\\]/.test(escaped) ? escaped : `\\${escaped}`;
           index += 2;
         } else if (text[index] === "$") {
-          const message = match(literalHeredoc);
-          const expansion = message ?? match(variable);
-          if (!expansion && /[({[]/.test(text[index + 1] ?? "")) return null;
-          if (expansion && !message) dynamic = true;
-          word += expansion?.[0] ?? "$";
-          index += expansion?.[0].length ?? 1;
+          // `"$(cat <<'EOF' ... EOF)"`, the usual way to pass a message of
+          // several lines. The quoted delimiter means nothing in it expands.
+          const message = match(/\$\(cat <<(['"])(\w+)\1\n/y);
+          if (message) {
+            const from = index + message[0].length;
+            const end = heredocEnd(from, message[2]);
+            if (end === -1) return null;
+            index = end + message[2].length;
+            const close = match(/\n[ \t]*\)/y);
+            if (!close) return null;
+            word += text.slice(from, end);
+            index += close[0].length;
+          } else {
+            const name = match(variable);
+            if (!name) return null;
+            word += "\0";
+            index += name[0].length;
+          }
         } else {
           word += text[index];
           index += 1;
         }
       }
       index += 1;
-    } else if (char === "\\") {
-      word += text[index + 1] ?? "";
-      index += 2;
     } else if (char === "$") {
-      const expansion = match(variable);
-      if (!expansion) return null;
-      dynamic = true;
-      index += expansion[0].length;
-    } else if ("`()<>!\r".includes(char)) {
-      return null;
-    } else {
-      if (char === "~" && word === "" && /[/\s]|$/y.test(text[index + 1] ?? "")) word = homedir();
-      else word += char;
-      if ("*?[]{}".includes(char)) dynamic = true;
+      const name = match(variable);
+      if (!name) return null;
+      word ??= "";
+      splits = true;
+      index += name[0].length;
+    } else if (/[\w./:@%+,=^-]/.test(char) && !(char === "=" && word === undefined)) {
+      word = (word ?? "") + char;
       index += 1;
+    } else if (char === "~" && word === undefined && text[index + 1] === "/") {
+      word = homedir();
+      index += 1;
+    } else if ("*?[]{}~".includes(char)) {
+      word ??= "";
+      splits = true;
+      index += 1;
+    } else {
+      return null;
     }
   }
   if (heredocs.length > 0) return null;
@@ -455,73 +475,118 @@ function parseSimpleCommands(text) {
   return commands;
 }
 
-// Words that start a compound command, or a builtin that can change the
-// directory, the environment, or what a later word means.
-const changesShell = new Set(
-  (
-    "cd pushd popd chdir dirs eval source . builtin command exec export declare typeset local readonly " +
-    "read mapfile readarray printf alias unalias set unset shopt enable hash trap function if then elif " +
-    "else fi for while until do done case esac select time coproc"
-  ).split(" "),
-);
-
 // A path the shell and this guard resolve alike.
 function literalPath(word) {
-  return typeof word === "string" && path.isAbsolute(word) && !word.split("/").includes("..")
+  return typeof word === "string" &&
+    path.isAbsolute(word) &&
+    !word.includes("\0") &&
+    !word.split("/").includes("..")
     ? word
     : null;
 }
 
+// Splits `git [-C /absolute/path] <subcommand> ...`, or returns null.
+function plainGit([program, ...args], dir) {
+  if (program !== "git") return null;
+  const [target, rest] = args[0] === "-C" ? [literalPath(args[1]), args.slice(2)] : [dir, args];
+  return target ? { target, subcommand: rest[0], rest: rest.slice(1) } : null;
+}
+
+// Programs and Git subcommands that may run before an exempt command. None is a
+// shell builtin that moves the shell or changes its environment, and none
+// repoints a clone or its remotes.
+const quietPrograms = new Set(
+  (
+    "echo true false pwd ls cat grep rg head tail wc sort tee sleep test mkdir touch " +
+    "pnpm node make cargo go uv python3 ruff pytest tsc eslint prettier vitest gh-agent"
+  ).split(" "),
+);
+const quietSubcommands = new Set(
+  "add status diff log show commit push fetch branch checkout switch tag rev-parse rm mv".split(" "),
+);
+
+function isQuiet(words, dir) {
+  return quietPrograms.has(words[0]) || quietSubcommands.has(plainGit(words, dir)?.subcommand);
+}
+
 const plainPushOptions = new Set([
-  "-u", "--set-upstream", "-q", "--quiet", "-v", "--verbose", "--progress", "--porcelain",
-  "-n", "--dry-run", "--tags", "--follow-tags", "--atomic",
+  "-u", "--set-upstream", "-q", "--quiet", "-v", "--verbose", "--progress", "--no-progress",
+  "--porcelain", "-n", "--dry-run", "--tags", "--follow-tags", "--atomic",
 ]);
+const plainCommitOptions = new Set([
+  "-a", "--all", "-q", "--quiet", "-v", "--verbose", "-s", "--signoff", "--amend", "--no-edit",
+  "--allow-empty",
+]);
+const commitOptionsWithValue = new Set(["-m", "-am", "--message", "-F", "--file", "--trailer"]);
 
-// A commit, or a push of named refs to one of the clone's own remotes.
-function isExempt([program, ...args], dir) {
-  if (program !== "git") return false;
-  let target = dir;
-  if (args[0] === "-C") {
-    target = literalPath(args[1]);
-    args = args.slice(2);
+function isPlainCommit(words) {
+  for (let index = 0; index < words.length; index += 1) {
+    if (commitOptionsWithValue.has(words[index])) {
+      index += 1;
+      if (typeof words[index] !== "string") return false;
+    } else if (!plainCommitOptions.has(words[index])) {
+      return false;
+    }
   }
-  const [subcommand, ...rest] = args;
-  if (!target || !["commit", "push"].includes(subcommand) || !allowsMain(target)) return false;
-  if (subcommand === "commit") return true;
+  return true;
+}
 
-  if (rest.includes(null)) return false;
-  const positionals = rest.filter((word) => !word.startsWith("-"));
-  const [remote, ...refspecs] = positionals;
+// A push of named refs to one of the clone's own remotes.
+function isPlainPush(words, dir) {
+  if (words.includes(null)) return false;
+  const [remote, ...refspecs] = words.filter((word) => !word.startsWith("-"));
   return (
-    rest.every((word) => !word.startsWith("-") || plainPushOptions.has(word)) &&
-    (remote === undefined || gitOutput(target, ["remote"]).split("\n").includes(remote)) &&
-    refspecs.every((ref) => /^[\w@][\w./@-]*(?::[\w][\w./-]*)?$/.test(ref))
+    words.every((word) => !word.startsWith("-") || plainPushOptions.has(word)) &&
+    (remote === undefined || gitOutput(dir, ["remote"]).split("\n").includes(remote)) &&
+    refspecs.every((ref) => /^[\w@][\w./@-]*(?::\w[\w./-]*)?$/.test(ref))
   );
+}
+
+function isExempt(words, dir) {
+  const git = plainGit(words, dir);
+  if (!git || !allowsMain(git.target)) return false;
+  if (git.subcommand === "commit") return isPlainCommit(git.rest);
+  return git.subcommand === "push" && isPlainPush(git.rest, git.target);
 }
 
 // The command with every exempt commit and push replaced by `true`. What is
 // left is held to the main rules; the whole command is held to the others.
 function dropExemptCommands(text, cwd) {
   const commands = parseSimpleCommands(text);
-  if (!commands) return text;
-  const [first, ...others] = commands;
-  let dir = cwd;
-  let candidates = commands;
-  if (first?.words.length === 2 && first.words[0] === "cd" && first.separator === "&&") {
-    dir = literalPath(first.words[1]);
-    candidates = others;
-  }
+  if (!commands || commands.length === 0) return text;
+  const [first] = commands;
+  const moves =
+    first.words[0] === "cd" && first.words.length === 2 && first.plain && first.separator === "&&";
+  const dir = moves ? literalPath(first.words[1]) : cwd;
   let result = "";
   let copied = 0;
-  for (const { start, end, words } of candidates) {
-    // After this the directory or environment is no longer certain.
-    if (words[0] === null || changesShell.has(words[0]) || words[0].includes("=")) break;
+  for (const { start, end, words, separator } of moves ? commands.slice(1) : commands) {
     if (dir && isExempt(words, dir)) {
       result += `${text.slice(copied, start)}true `;
       copied = end;
     }
+    // Past these the directory is no longer certain: an unknown command may
+    // change it, and a failed `cd` skips only what `&&` and `|` join to it.
+    if (!isQuiet(words, dir) || (moves && !["&&", "|"].includes(separator))) break;
   }
   return result + text.slice(copied);
+}
+
+// A command may mention the exemption only to read or remove it, or to search
+// for it or commit text about it, with nothing else that could act on it.
+const readingPrograms = new Set(["grep", "rg", "head", "tail", "wc", "sort", "true"]);
+const readingSubcommands = new Set(["log", "grep", "diff", "show", "status", "add", "commit", "push"]);
+const configReads = /^(?:--(?:local|bool|type=bool|get|unset) )*agents\.allowmain$|^get (?:--(?:local|bool|type=bool) )*agents\.allowmain$/i;
+
+function mayGrantExemption(text) {
+  if (!/allowmain/i.test(text.replace(/["'\\\s]/g, ""))) return false;
+  const commands = parseSimpleCommands(text);
+  return !commands?.every(({ words }) => {
+    if (readingPrograms.has(words[0])) return true;
+    const git = plainGit(words, "/");
+    if (git?.subcommand === "config") return configReads.test(git.rest.join(" "));
+    return readingSubcommands.has(git?.subcommand);
+  });
 }
 
 const startState = {
@@ -534,7 +599,7 @@ function inspectBothWays(text, state) {
   inspectAsRun(text.replace(/\\\r?\n/g, " "), { ...state });
 }
 try {
-  if (/allowmain/i.test(command) && /\.git\/\S*config/.test(command)) {
+  if (mayGrantExemption(command)) {
     blockExemption();
   }
   const rest = dropExemptCommands(command, startState.cwd);
@@ -551,21 +616,16 @@ process.exit(0);
 
 function blockExemption() {
   block(
-    "Blocked by git-guard.mjs: only the user may let agents commit on main or push to it, by setting agents.allowMain in their own terminal. Ask them.",
+    "Blocked by git-guard.mjs: only the user may let agents commit on main or push to it, by setting agents.allowMain in their own terminal. Ask them. To write text that mentions the setting, use the file tools.",
   );
 }
 
-// `git config` that can write the exemption; one that only reads it passes.
+// Renaming a section to `agents` can grant the exemption without naming it.
 function writesExemption(subcommand, rest) {
-  const words = rest.map((token) => token.replace(/["'\\]/g, ""));
-  if (subcommand === "clone") {
-    return words.some((word) => /agents\.allowmain/i.test(word));
-  }
-  if (subcommand !== "config" || !words.some((word) => /^agents(?:\.allowmain)?$/i.test(word))) {
-    return false;
-  }
-  const reads = ["get", "list"].includes(words[0]) || words.some((word) => /^(?:--get|--list$|-l$)/.test(word));
-  return !reads && words.filter((word) => !word.startsWith("-")).length > 1;
+  return (
+    subcommand === "config" &&
+    rest.some((token) => token.replace(/["'\\]/g, "").toLowerCase() === "agents")
+  );
 }
 
 function inspectGit(args, segment, state) {

@@ -601,7 +601,7 @@ Both installers:
   `~/.claude/skills`;
 - copy the shared Git and npm guards into `~/.claude/hooks`, where the settings
   seed enables both;
-- finish by warning when Node, the Git guard, or the hook that runs it is
+- warn when Node, the Git guard, or the hook that runs it is
   missing for either client;
 - run bws-agent's installer, which installs the pinned `bws` CLI, creates the
   private `~/.config/bws` directory, installs `bws-secret-run` and its helper
@@ -1545,10 +1545,9 @@ without `-n`) and force-pushes other than `--force-with-lease`. It strips
 quotes from each token so it can inspect commands wrapped in `bash -c`,
 `sh -c`, and `eval`.
 
-The bws guard, `bws-guard.mjs`, moved to the bws-agent project, whose installer
-copies it to the same directory and whose README documents enabling it.
-
-The seeds enable it in every repository for both clients. On an existing
+The seeds enable the Git guard in every repository for both clients. The bws
+guard, `bws-guard.mjs`, moved to the bws-agent project, whose installer copies it
+to the same directory and whose README documents enabling it. On an existing
 machine, a full install merges this entry into `~/.claude/settings.json`:
 
 ```json
@@ -1570,12 +1569,14 @@ machine, a full install merges this entry into `~/.claude/settings.json`:
 ```
 
 For Codex, it adds the same entry to `~/.codex/hooks.json`, with the matcher
-`^Bash$` and the copy in `~/.codex/hooks`, unless the file already runs a
-`git-guard.mjs`. It goes last, so hooks you already trusted stay trusted. Codex
+`^Bash$` and the copy in `~/.codex/hooks`, unless the file already runs that
+copy before shell commands. It goes last, so hooks you already trusted stay trusted. Codex
 skips the new hook, with only a startup warning, until you trust it with
 `/hooks`; user-level hooks then run in untrusted projects too. A Codex hooks
 file that is a symlink, or that the installer cannot read as JSON, is left
-alone; add the entry by hand.
+alone, as is any existing one when Node is unavailable; add the entry by hand.
+Keep Codex current with `codex-update`: releases before about 0.170 tell a hook
+the session's directory even when a command runs in another one.
 
 To let agents work on `main` in one clone, such as a hobby or experimental
 project, run this in it yourself:
@@ -1590,15 +1591,17 @@ it. It lifts only the rules on `main`, for a plain `git commit` or a plain
 `git push` of named branches to one of the clone's remotes, when the guard is
 sure the command runs in that clone. Hook bypasses, every kind of force-push to
 `main`, deleting `main`, and discarding uncommitted work stay refused. The guard
-refuses agent commands that set it. `claude/hooks/README.md` lists what it
-accepts.
+refuses agent commands that name the setting, except to read or remove it,
+search for it, or commit text about it. An agent set on granting itself the
+exemption could still do it, such as through a script or the file tools: this
+prevents accidents. `claude/hooks/README.md` lists what the exemption accepts.
 
 A new repository has no exemption, so an agent cannot commit on its `main`
 either; it uses a branch, or you exempt the clone.
 
 A client runs commands unguarded when the guard cannot start, for example
-without Node on `PATH`. The installer's last step warns when Node, the guard, or
-its hook is missing.
+without Node on `PATH`. Each full install warns when Node, the guard, or
+the hook that runs it is missing, or when Claude Code's hooks are all disabled.
 
 The guard is a backstop, not a security boundary: it can be evaded with exotic
 quoting, variables that hold a refspec or directory, or aliases, and over-blocks shell text that merely mentions a guarded command, such
@@ -1672,8 +1675,8 @@ it. Until then Codex skips the hook, and the rules file still
 applies.
 
 **Existing Claude Code settings** gain the seed's permissions, including
-bypass-permissions mode on Ubuntu or auto mode on macOS, and npm guard on the
-next full install, with a backup when changed. To adopt just the agent guard manually, merge these entries into
+bypass-permissions mode on Ubuntu or auto mode on macOS, and both guards on the
+next full install, with a backup when changed. To adopt just the npm guard manually, merge these entries into
 `~/.claude/settings.json`:
 
 ```json
