@@ -171,7 +171,7 @@ reports no issues or the limit below ends the loop. An issue is a bug, a complet
 or a failure of a requirement, including a request carried out only partly.
 Documentation that still describes behavior from before the pull request is
 stale and waits for the staleness cleanup. Everything else is a note, recorded
-in the description and never acted on. The loop never stops to ask the
+in the description; only its wording is fixed, in the last pass. The loop never stops to ask the
 maintainer anything. Decisions a finding needs are made with the repository's
 conflict policy and kept in a decision log the reviewers also see; a decision
 the `records` skill counts also gets a decision record where the repository
@@ -187,9 +187,13 @@ asks for more:
 
 | Tier | Covers | Reviews, at most |
 | --- | --- | --- |
-| Light | Text that no program, check, or agent acts on | None |
-| Standard | Everything else, including styling | One, then one recheck of the fixes |
-| Critical | Sign-in, permissions, secrets, public routes, migrations, deleting data, deployment, CI, hooks, agent guards and guidance, installers, and the checks that protect them | Two, then one final review of the fixes or redesign |
+| Light | Documentation and product copy that states no rule | None |
+| Standard | Everything else, including styling and a repository's own agent guidance | One, then one recheck of the fixes |
+| Critical | Sign-in, permissions, secrets, public routes, migrations, deleting data, deployment, CI, hooks, agent guards, installers, agent guidance installed for every repository, and the checks that protect them | Two, then one redesign with its own review |
+
+Only an issue that makes something behave wrongly, weakens security, risks
+data, or leaves a requirement unmet earns another review. Wording is fixed once,
+after the last one.
 
 The iterator's changes are critical. It handles what the reviews find
 automatically:
@@ -198,13 +202,13 @@ automatically:
   agent records both readings in the description and does not change the text
   again.
 - When the second review repeats an issue of the first, or reports several with
-  one cause, the agent redesigns once: with the `codebase-design` skill's
-  design-it-twice pattern for code, or by rewriting the passage a different way
-  for documentation and guidance.
-- Issues the final review reports are fixed and checked, and the description
-  says they were fixed after the last review. One the agent cannot settle goes
-  into the description as a persistent concern, with its most likely cause,
-  and under `Before merge:`.
+  one cause, the agent redesigns once and reviews the redesign: with the
+  `codebase-design` skill's design-it-twice pattern for code, or by rewriting
+  the passage a different way for documentation and guidance.
+- Other issues of the last review are fixed and checked without another, and
+  the description says so. One the agent cannot settle goes into the
+  description as a persistent concern, with its most likely cause, and under
+  `Before merge:`.
 - However the loop ends, a staleness cleanup runs once on the final state: a
   fresh reviewer finds documentation that still describes
   behavior as it was before the pull request, and the agent updates it, with

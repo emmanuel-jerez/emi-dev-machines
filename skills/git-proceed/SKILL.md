@@ -108,8 +108,8 @@ files, caches, ports, databases, or Git state.
     task worktree
   - Git operations that change the index, refs, or a worktree, including refs
     that worktrees of one repository share
-  - the publication chain, steps 7 through 16: each review round still waits
-    for the previous round's fixes, commit, and push
+  - the publication chain, steps 7 through 16: each review still waits
+    for the previous review's fixes, commit, and push
   - writes to external services
   - any step that needs an earlier step's result
 - Implement the change in one sequence. Do not split the implementation across
@@ -278,31 +278,35 @@ between two, take the higher.
 
 | Tier | What it covers | Reviews, at most |
 | --- | --- | --- |
-| Light | Only text that no program, check, or agent acts on: READMEs, comments, records, product copy with no rule in it | None |
-| Standard | Everything else, including styling and layout | One, then one recheck if it reported issues |
-| Critical | Sign-in, sessions, permissions, secrets; routes open without sign-in; migrations and code that deletes data; deployment, CI, and Git hooks; agent guards and permissions; installers; shared agent guidance; the checks that protect any of these | Two, then one final review if the second reported issues |
+| Light | Documentation and product copy that states no rule agents, checks, or users are held to, such as a README, a comment, or a record | None |
+| Standard | Everything else, including styling, layout, and a repository's own agent guidance | One, then one recheck if it found an issue that earns one |
+| Critical | Sign-in, sessions, permissions, secrets; routes open without sign-in; migrations and code that deletes data; deployment, CI, and Git hooks; agent guards and permissions; installers; agent guidance installed for every repository; the checks that protect any of these | Two, then one redesign with its own review |
 
-- A repository's agent guidance may name areas that need more reviews, or put
-  them in a higher tier. It wins.
-- A recheck or final review covers what changed since the last review: give
-  the `code-review` skill the last reviewed commit as its fixed point, or the
-  base branch when a rebase came between.
-- When a critical change's second review still reports an issue, redesign what
-  produced it, once, if it repeats an issue of the first review or several
-  share a cause; otherwise fix it. The final review covers either.
-- Fix the issues the last allowed review reports, show each fix with a check
-  that fails without it where one can, and record in the PR description that
-  they were fixed after the last review. An issue you cannot settle that way
-  goes under `Before merge:`.
-- A security or data-loss issue moves a standard change to critical, with the
-  reviews already run counted.
-- Fix wording and stale documentation once, together, after the last review.
-  That pass needs no new review.
+- A repository's agent guidance may ask for more reviews of some areas, never
+  fewer.
+- An issue earns another review or a redesign only when it makes something
+  behave wrongly, weakens security, risks data, or leaves a requirement unmet.
+  For agent guidance, instructions that would lead an agent to do the wrong
+  thing count as behaving wrongly. Fix every other issue without another review.
+- The first reviews cover the whole change. A recheck, or the review of a
+  redesign, covers what changed since the last review: give the `code-review`
+  skill the last reviewed commit as its fixed point, or the base branch when a
+  rebase came between.
+- When a critical change's second review still reports an issue that earns
+  another, redesign what produced it, once, if it repeats an issue of the first
+  review or several share a cause. Otherwise fix it, without a third review.
+- Show each fix made after the last review with a check that fails without it,
+  where one can, and record it in the PR description as fixed after the last
+  review. An issue you cannot fix goes under `Before merge:`.
+- A security or data-loss issue moves a standard change to critical. The
+  reviews already run count, and the next one covers the whole change.
+- After the last review, fix the wording it and earlier reviews noted, and the
+  stale documentation, once and together. That pass needs no new review.
 
 ## Review Boundaries
 
-Independent review uses the `code-review` skill, with the PR base branch as
-the fixed point, the spec found by that skill's own lookup order, and the
+Independent review uses the `code-review` skill, with the fixed point Review
+Depth gives, or the PR base branch for a whole change, the spec found by that skill's own lookup order, and the
 repository's agent guidance as standards sources. The PR description is the
 implementer's account of the change, not the spec. A repository review
 workflow can add inputs and safety limits but does not replace that skill's
@@ -310,9 +314,9 @@ review.
 
 - Treat only issues as actionable: a bug, a complete contradiction, or a
   failure of a requirement, including a request carried out only partly.
-  Apart from stale documentation, handled below, record everything else,
-  including baseline smells, as a note in the PR description rather than
-  acting on it.
+  Apart from stale documentation, handled below, and wording, which Review
+  Depth's last pass fixes, record everything else, including baseline smells,
+  as a note in the PR description rather than acting on it.
 - Defer documentation that still describes pre-change behavior until review
   ends, then clean it up once against the final state. Stale text that breaks
   a check, script, or test is a bug; fix it at once.
@@ -322,13 +326,14 @@ review.
 - Do not stop for human input. When a finding requires a product,
   architecture, scope, or risk-acceptance decision, make it with the
   repository's conflict policy, preferring least privilege and recoverable
-  behavior, and record the decision and why in the PR description.
+  behavior, and record the decision and why in the PR description, under
+  `## Decisions needing your nod` when the owner can judge its outcome.
 - Fix the underlying bounded concern class, record its lesson in the same
   commit as the shared `Lessons from audits and reviews` instructions describe,
   verify it, commit, push, update the PR record when needed, and use a
   fresh reviewer for any review that follows.
-- Follow repository-specific iteration and convergence limits, or Review Depth
-  where there are none. Stop early rather than repeatedly patch the same
+- Follow Review Depth, and any repository workflow that asks for more. Stop
+  early rather than repeatedly patch the same
   mechanism or materially grow the PR beyond its objective.
 
 ## Existing PR Follow-ups
@@ -362,9 +367,9 @@ usually because another PR merged first, follow the shared instructions'
    it, recreate it from the primary clone with
    `git worktree add <path> <branch-name>`, as in step 3.
 2. Rerun step 6's verification before the push.
-3. When resolving conflicts changed behavior, run one review of that change
-   at its tier, even if Review Depth's limit was reached, and update the PR
-   record. Otherwise the checks are enough.
+3. When resolving conflicts changed behavior, update the PR record and, unless
+   the tier is Light, run one review of that change, even if Review Depth's
+   limit was reached. Otherwise the checks are enough.
 
 ## Merge Handoff
 

@@ -2,8 +2,8 @@
 
 - **Status:** Active
 - **Date:** 2026-11-30
-- **Decided by:** the owner (none for docs, one plus a recheck for normal work, two plus one redesign for critical work); which work falls in each tier, dropping the automatic narrowing, and fixing the last review's issues without another review are the implementer's, not yet confirmed by the owner
-- **Where:** `skills/git-proceed/SKILL.md`, "Review Depth"; `.agents/skills/emi-dev-machines/workflows/mr-review-loop.md`
+- **Decided by:** the owner (none for docs, one plus a recheck for normal work, two plus one redesign for critical work; stopping on severity; one wording pass); which work falls in each tier, dropping the automatic narrowing, and fixing the last review's issues without another review are the implementer's, not yet confirmed by the owner
+- **Where:** PR #23; `skills/git-proceed/SKILL.md`, "Review Depth"; `.agents/skills/emi-dev-machines/workflows/mr-review-loop.md`
 - **Area:** `skills/git-proceed/SKILL.md`, `.agents/skills/emi-dev-machines/workflows/mr-review-loop.md`
 
 ## Context
@@ -12,7 +12,7 @@ The iterator allowed 5 reviews for each of 4 designs in each of 4 rounds, 80 in 
 
 ## Decision
 
-Reviews are capped by tier, in every repository, in `git-proceed`'s Review Depth. A repository may ask for more. The iterator takes its limit from there and adds only how it handles issues. A change too broad to settle is reported instead of split automatically. Agent guidance is critical here, because agents act on it as they act on code.
+Reviews are capped by tier, in every repository, in `git-proceed`'s Review Depth. A repository may ask for more. The iterator takes its limit from there and adds only how it handles issues. A change too broad to settle is reported instead of split automatically. Agent guidance installed for every repository is critical, because every agent acts on it; a repository's own guidance is standard, or almost every fantasy app change would be critical.
 
 ## Rejected alternatives
 

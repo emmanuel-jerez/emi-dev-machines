@@ -2,17 +2,18 @@
 
 Use this workflow after creating or updating a GitHub pull request that changes
 an installer, privilege boundary, BWS or secret handling, machine-wide
-configuration, reusable Codex guidance, or the validation that protects those
-areas. These changes are in the `git-proceed` skill's critical tier; its
-"Review Depth" section sets how many reviews they get. Other pull requests here
-need only that skill's review.
+configuration, agent guidance this repository installs, or the validation that protects those
+areas. These changes are in the `git-proceed` skill's critical tier. Its
+"Review Depth" section sets how many reviews they get, what each covers, what
+earns another, when to redesign, and what happens after the last; this workflow
+adds only how this repository runs them. Other pull requests here follow that
+section alone.
 
 ## Goal and roles
 
-Run reviews until one reports no issues or the limit ends the loop. The loop
-never asks the user anything. An issue that comes back starts the one redesign,
-and an issue still open at the end is a persistent concern (see Second review
-and Persistent concerns). The
+Run reviews until one reports no issues or Review Depth ends the loop. The loop
+never asks the user anything. An issue still open at the end is a persistent
+concern (see Persistent concerns). The
 implementation agent owns all edits, verification, commits, pushes,
 pull-request updates, and worktree cleanup. Each review follows
 system-mr-review.md, which runs the shared `code-review` skill. The loop
@@ -39,7 +40,8 @@ Every finding is an issue, stale documentation, or a note.
   arguable readings, and suggestions.
 
 Only issues are actionable. Notes are recorded under `## What to watch` and are
-never fixed, redesigned, or counted toward recurrence by the loop.
+never redesigned or counted toward recurrence. The Staleness cleanup fixes the
+wording among them.
 Deferred stale documentation goes on a cleanup list in the decision log and
 never counts toward recurrence or triggers a redesign.
 
@@ -91,14 +93,13 @@ repository:
 
 ## Safety limits
 
-- Run at most the reviews, and the one redesign, that the `git-proceed`
-  skill's "Review Depth" section allows a critical change. Nothing restarts the
-  count except the review a conflicting rebase needs, as that skill describes.
+- Run no more reviews and redesigns than Review Depth allows.
 - Never stop to ask the user. When a finding needs a product, scope, or risk
   decision, make it with the conflict policy in
   .agents/skills/emi-dev-machines/SKILL.md, preferring least privilege,
-  recoverable behavior, and user-owned state. Record the decision and why under
-  `## Where a reviewer should look`, and continue.
+  recoverable behavior, and user-owned state. Record the decision and why
+  under `## Decisions needing your nod`, or under
+  `## Where a reviewer should look` when it is technical, and continue.
 - Preserve every reviewer result in the task record or pull-request update so
   the next implementation step is auditable.
 - A reviewer can identify a concern, but only the implementation agent changes
@@ -119,9 +120,7 @@ repository:
      or triggers a redesign.
    - **Stale documentation**: add it to the cleanup list. It is not an issue,
      so it never counts toward recurrence.
-   - **Any issue in the second review**: handle it as Second review describes.
-   - **Any issue in the final review**: fix it in place, or record it as a
-     persistent concern.
+   - **Redesign**: an issue Review Depth redesigns. Follow Redesign.
    - **Note**: record it under `## What to watch`.
    - **Any other issue**: fix it in the implementation worktree. Fix a bug with
      the `diagnosing-bugs` skill; if it finds no correct seam for the
@@ -131,12 +130,10 @@ repository:
    verification, commit without bypassing hooks, push the source branch, and
    update the pull-request title or description when the new work changes
    reviewer-relevant scope or evidence.
-5. Run the next review the limit allows after a fix or redesign, with new
-   sub-agents. The first two reviews cover the whole change; the final one
-   covers what changed since the second.
+5. Run the next review Review Depth allows, with new sub-agents.
 
-The iterator succeeds when the newest review reports no issues. When the limit
-ends it instead, report what was fixed after the last review. When a review's only
+The iterator succeeds when the newest review reports no issues. When Review
+Depth ends it instead, report what was fixed after the last review. When a review's only
 issues are flip-flops, the iterator ends too, with those unclear requirements
 recorded; report that as finished with unclear requirements, not as clean.
 However the iterator ends, run the Staleness cleanup before handing back.
@@ -144,13 +141,11 @@ Report the number of reviews, any redesign, the lessons recorded, any unclear re
 cleanup changed, and the final verdict when handing the pull request back to
 the user.
 
-## Second review
+## Redesign
 
-An issue recurs when the second review reports the same issue as the first, of
-the same nature (the same kind of bug, contradiction, or failed requirement),
-however it is worded and wherever it appears. A recurring issue, or several
-issues with one cause, means the design is producing them, so patching again is
-not allowed: redesign once, covering all of them. Fix any other issue in place.
+An issue repeats an earlier one when it has the same nature (the same kind of
+bug, contradiction, or failed requirement), however it is worded and wherever
+it appears. Patching it again is not allowed: the design produces it.
 
 A redesign:
 
@@ -215,4 +210,5 @@ pull request.
    stop, and record anything left under `## What to watch` in the
    pull-request description.
 
-The cleanup never adds to the review count and never reopens the iterator.
+The cleanup also makes Review Depth's one wording pass. It never adds to the
+review count and never reopens the iterator.

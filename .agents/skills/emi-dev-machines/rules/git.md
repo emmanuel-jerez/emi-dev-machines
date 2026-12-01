@@ -48,7 +48,8 @@ diff.
   actually ran and meaningful manual checks, and name any skipped check. Record
   the fresh independent review outcome from `workflows/mr-review-loop.md`,
   including the review tier, the reviews and any redesign it took, the
-  guidance lessons it recorded, and any persistent concern,
+  guidance lessons it recorded, and any persistent concern (D0036). Say so
+  when the tier needs no review,
   or state that review is pending and why a reviewer runner was unavailable.
 - End the description with `Before merge:` and `After merge:` lines. Each lists
   only work a person must do beyond normal review and merge, or says

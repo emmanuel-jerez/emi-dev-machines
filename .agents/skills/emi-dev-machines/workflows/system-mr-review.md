@@ -23,8 +23,8 @@ limits its sub-agents need in this repository.
 
 Run the `code-review` skill with these inputs:
 
-- **Fixed point**: `origin/<target_branch>`, or for the final review, the
-  commit the second review covered.
+- **Fixed point**: as the `git-proceed` skill's "Review Depth" section says,
+  with `origin/<target_branch>` as the base branch.
 - **Spec**: found the way the skill's own lookup order describes. Resolve issue
   and pull-request references through `docs/agents/issue-tracker.md`. For the
   path argument, write the originating request (the task as the user gave it,

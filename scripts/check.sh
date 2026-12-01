@@ -351,7 +351,7 @@ grep -Fq 'fresh independent reviewer' "$review_iterator" ||
 # The limit lives in git-proceed's Review Depth section (D0036); the iterator
 # points there rather than keeping a second copy.
 grep -Fxq '## Review Depth' "$repo_root/skills/git-proceed/SKILL.md" &&
-  grep -Fq 'Two, then one final review' "$repo_root/skills/git-proceed/SKILL.md" ||
+  grep -Fq 'Two, then one redesign with its own review' "$repo_root/skills/git-proceed/SKILL.md" ||
   fail "git-proceed must bound the reviews of each tier"
 tr '\n' ' ' < "$review_iterator" | tr -s ' ' |
   grep -Fq "the \`git-proceed\` skill's \"Review Depth\" section" ||

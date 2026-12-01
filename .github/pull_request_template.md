@@ -40,8 +40,8 @@ The real alternative that was considered and why it lost.
 ## How we know it works
 
 - [ ] `./scripts/check.sh` — and what passing it demonstrates
-- [ ] Fresh independent review — outcome, or why a reviewer runner was
-  unavailable
+- [ ] Fresh independent review — tier and outcome, that the tier needs none, or
+  why a reviewer runner was unavailable
 
 ## What to watch
 

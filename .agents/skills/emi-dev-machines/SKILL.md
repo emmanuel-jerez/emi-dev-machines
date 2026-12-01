@@ -80,8 +80,8 @@ Spec sub-agents are the independent reviewers.
 - Least privilege, explicit confirmation, and recoverable behavior beat
   automation that silently makes broad changes. The maintainer explicitly
   authorized the pull-request review iterator's automatic fixes, redesign,
-  and decisions, and the iterator records each one, so it is
-  neither unconfirmed nor silent. Agents never merge: gh-agent has no merge
+  and decisions without asking first, and the iterator records each one for the
+  owner's nod, so it is not silent. Agents never merge: gh-agent has no merge
   command, so a human merges every pull request.
 - Bootstrap-specific policies beat analytics-app conventions that depend on
   application routes, data, or project-local allowlists.

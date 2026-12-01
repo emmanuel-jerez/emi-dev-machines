@@ -2,8 +2,8 @@
 
 - **Status:** Active
 - **Date:** 2026-11-30
-- **Decided by:** the owner
-- **Where:** `skills/mr-pr-description/SKILL.md`, "Target Format"
+- **Decided by:** the owner (the section, read from `Decided by`); including choices that have no record, and not counting a merge as confirmation, are the implementer's, not yet confirmed by the owner
+- **Where:** PR #23; `skills/mr-pr-description/SKILL.md`, "Target Format"
 - **Area:** `skills/mr-pr-description/SKILL.md`, `.github/pull_request_template.md`
 
 ## Context

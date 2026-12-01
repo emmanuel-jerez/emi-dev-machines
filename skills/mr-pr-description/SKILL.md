@@ -47,7 +47,7 @@ Developers have the diff; nobody else does. Three rules govern every section:
 Always include `## The short version`, `## How we know it works`, and the
 closing `Before merge:` and `After merge:` lines. Use the other headings only
 when they have something substantive to say; omit them rather than padding a
-small change to nine sections. Keep the headings in the order shown.
+small change to every section. Keep the headings in the order shown.
 
 ```markdown
 ## The short version
