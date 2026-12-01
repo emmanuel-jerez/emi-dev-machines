@@ -4,7 +4,7 @@
 - **Date:** 2026-12-01
 - **Decided by:** the owner (one full suite at a time on a machine); the lock, its place and its fallback are the implementer's, not yet confirmed by the owner
 - **Where:** PR #25; `bin/suite-slot`; `agents/config/AGENTS.md`, "Full test suites"; `docs/reference.md`, "Full Test Suites"
-- **Area:** `bin/suite-slot`, `scripts/check.sh`, `agents/config/AGENTS.md`
+- **Area:** `bin/suite-slot`, `scripts/check.sh`, `hooks/project/`, `agents/config/AGENTS.md`, `skills/git-proceed/SKILL.md`
 
 ## Context
 
@@ -19,6 +19,7 @@ The lock is under `/tmp` because Codex's sandbox can write there and not to the 
 ## Rejected alternatives
 
 - **A wrapper that stays running beside the command:** it has to forward signals, and one killed outright leaves the suite running without the slot.
+- **Waiting in the kernel's queue, with a second process to report progress:** first come, first served, but a waiter that is killed leaves the second process holding its output, which hung a caller that reads to the end. Waiters try twice a second instead.
 - **A lock file holding a process ID:** a killed holder leaves it behind.
 - **Finding the holder among a call's parent processes:** it would also work where the environment is stripped, but process IDs mean different things in different sandboxes.
 - **macOS's `lockf`, or a tool to install:** perl's `flock` ships with macOS and makes the same system call as Linux's `flock`.

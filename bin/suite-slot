@@ -10,8 +10,8 @@
 set -euo pipefail
 
 if [[ "$#" -eq 0 || "$1" == -h || "$1" == --help ]]; then
-  printf 'Usage: suite-slot <command> [args...]\n' >&2
-  printf 'Waits for the slot for full test suites on this machine, then runs the command.\n' >&2
+  printf 'Usage: suite-slot <command> [args...]\n%s\n' \
+    'Waits for the slot for full test suites on this machine, then runs the command.' >&2 || true
   [[ "$#" -gt 0 ]] && exit 0
   exit 2
 fi
@@ -41,23 +41,23 @@ read_holder() {
   read -r holder_token holder_since holder_directory 2>/dev/null < "$holder_file" || true
 }
 
+# Node closes inherited descriptors in the commands it starts only when they are
+# low, so the lock's descriptor stays below 16, and a process that a Node command
+# leaves behind does not keep the slot.
 mkdir -m 700 "$slot_dir" 2>/dev/null || true
 if [[ ! -d "$slot_dir" || -L "$slot_dir" || ! -O "$slot_dir" ]] ||
   ! { exec 8>> "$lock_file"; } 2>/dev/null; then
   run_without_slot "cannot use $slot_dir" "$@"
 fi
 
-# Node closes inherited descriptors in the commands it starts only when they are
-# low, so the descriptor stays below 16 and a process that a Node command leaves
-# behind does not keep the slot.
 # Locks the open file on descriptor 8, which this process shares with the
-# helper, so the lock outlives the helper. macOS has no flock command.
+# helper, so the lock outlives the helper. macOS has no flock command. Trying again
+# twice a second gives up first come, first served, but leaves no waiting process
+# behind when a waiter is killed.
 if command -v flock >/dev/null 2>&1; then
   try_lock() { flock -n 8; }
-  wait_for_lock() { flock 8; }
 elif command -v perl >/dev/null 2>&1; then
-  try_lock() { perl -MFcntl=:flock -e 'open(F, ">>&=", 8) or exit 1; flock(F, LOCK_EX | LOCK_NB) or exit 1'; }
-  wait_for_lock() { perl -MFcntl=:flock -e 'open(F, ">>&=", 8) or exit 1; flock(F, LOCK_EX) or exit 1'; }
+  try_lock() { perl -MFcntl=:flock -e 'open(F, ">>&=", 8) or exit 2; flock(F, LOCK_EX | LOCK_NB) or exit 1'; }
 else
   run_without_slot 'found neither flock nor perl' "$@"
 fi
@@ -67,7 +67,16 @@ report_wait() {
   say "waited ${1}s for the full suite running in ${holder_directory:-an unknown directory} (since ${holder_since:-unknown})"
 }
 
-if ! try_lock; then
+# 0 when locked, 1 when another suite holds the lock, and anything else when
+# locking does not work here, which waiting would not change.
+lock_status() {
+  local status=0
+  try_lock || status="$?"
+  printf '%s' "$status"
+}
+
+status="$(lock_status)"
+if [[ "$status" == 1 ]]; then
   # The token counts only while the lock is held, so one that outlives its
   # holder does not skip the wait.
   read_holder
@@ -75,28 +84,29 @@ if ! try_lock; then
     exec 8>&-
     exec "$@"
   fi
-  report_wait 0
-  # Reports every 30 seconds, and ends with this process even if it is killed.
-  (
-    exec 8>&-
-    waited=0
-    while sleep 1 > /dev/null 2>&1 && kill -0 "$$" 2>/dev/null; do
-      waited=$((waited + 1))
-      [[ $((waited % 30)) -ne 0 ]] || report_wait "$waited"
-    done
-  ) &
-  reporter="$!"
-  locked=true
-  wait_for_lock < /dev/null > /dev/null 2>&1 || locked=false
-  kill "$reporter" 2>/dev/null || true
-  [[ "$locked" == true ]] || run_without_slot 'could not wait for the lock' "$@"
+  # Without this, an interrupt that the sleep takes would not end the wait.
+  trap 'exit 130' INT
+  SECONDS=0
+  next_report=0
+  while [[ "$status" == 1 ]]; do
+    if [[ "$SECONDS" -ge "$next_report" ]]; then
+      report_wait "$SECONDS"
+      next_report=$((SECONDS + 30))
+    fi
+    sleep 0.5
+    status="$(lock_status)"
+  done
+  trap - INT
 fi
+[[ "$status" == 0 ]] || run_without_slot 'locking does not work here' "$@"
 
 # Written aside and moved, so a waiter never reads half of it. No command text:
 # arguments can hold secrets.
 token="$$.$(date +%s).$RANDOM$RANDOM"
-if ! { printf '%s %s %s\n' "$token" "$(date +%H:%M:%S)" "$PWD" > "$holder_file.$$" &&
+if [[ -d "$holder_file" ]] ||
+  ! { printf '%s %s %s\n' "$token" "$(date +%H:%M:%S)" "${PWD:-}" > "$holder_file.$$" &&
   mv -f "$holder_file.$$" "$holder_file"; } 2>/dev/null; then
+  rm -f "$holder_file.$$" 2>/dev/null || true
   # A nested call could not recognise its holder and would wait for it forever.
   run_without_slot "cannot write $holder_file" "$@"
 fi

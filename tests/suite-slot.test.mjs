@@ -1,4 +1,4 @@
-// Tests for bin/suite-slot, through its command line only. Covers D0037.
+// Tests for bin/suite-slot, through its command line only. Covers D0037 and part of B0030.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ const hasFlock = spawnSync('sh', ['-c', 'command -v flock']).status === 0;
 function pathWithoutFlock(root) {
   const bin = path.join(root, 'bin');
   mkdirSync(bin, { recursive: true });
-  for (const name of ['bash', 'sh', 'id', 'mkdir', 'date', 'sleep', 'cat', 'echo', 'mv', 'true', 'perl', 'env']) {
+  for (const name of ['bash', 'sh', 'id', 'mkdir', 'date', 'sleep', 'cat', 'echo', 'mv', 'rm', 'true', 'perl', 'env']) {
     const found = process.env.PATH.split(':').map((dir) => path.join(dir, name)).find((file) => existsSync(file));
     if (found && !existsSync(path.join(bin, name))) symlinkSync(found, path.join(bin, name));
   }
@@ -87,22 +87,22 @@ for (const variant of variants) {
       for (const { done, err } of jobs) assert.equal((await done).status, 0, err);
     });
 
-    test('runs its command whatever the holder file holds', async () => {
-      const first = start(['sh', '-c', 'echo up; read -r _']);
-      await until(() => first.out === 'up\n');
-      writeFileSync(path.join(env.SUITE_SLOT_DIR, 'holder'), '');
-      const second = start(['echo', 'ran']);
-      await until(() => second.err !== '');
-      first.child.stdin.end('\n');
-      assert.equal((await second.done).status, 0);
-      assert.equal(second.out, 'ran\n');
-    });
+    for (const [name, text] of [['empty', ''], ['half-written', '12.34']]) {
+      test(`runs its command when the holder file is ${name}`, async () => {
+        const first = start(['sh', '-c', 'echo up; read -r _']);
+        await until(() => first.out === 'up\n');
+        writeFileSync(path.join(env.SUITE_SLOT_DIR, 'holder'), text);
+        const second = start(['echo', 'ran']);
+        await until(() => second.err !== '');
+        first.child.stdin.end('\n');
+        assert.equal((await second.done).status, 0);
+        assert.equal(second.out, 'ran\n');
+      });
+    }
 
     test('runs without the slot when it cannot say who holds it', () => {
-      mkdirSync(path.join(env.SUITE_SLOT_DIR, 'holder', 'in-the-way'), { recursive: true });
-      chmodSync(path.join(env.SUITE_SLOT_DIR, 'holder'), 0o500);
+      mkdirSync(path.join(env.SUITE_SLOT_DIR, 'holder'));
       const result = run([slot, 'echo', 'ran']);
-      chmodSync(path.join(env.SUITE_SLOT_DIR, 'holder'), 0o700);
       assert.equal(result.stdout, 'ran\n');
       assert.match(result.stderr, /cannot write .*running without the slot/);
     });
@@ -157,6 +157,22 @@ for (const variant of variants) {
       assert.equal(second.out, '');
     });
 
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGKILL']) {
+      test(`a waiter that gets ${signal} ends and leaves nothing holding its output`, async () => {
+        const first = start(['sh', '-c', 'echo up; read -r _']);
+        await until(() => first.out === 'up\n');
+        const second = start(['echo', 'never']);
+        await until(() => second.err !== '');
+        second.child.kill(signal);
+        // `close` waits for every process that holds the output, unlike `exit`.
+        const late = sleep(5000, 'late', { ref: false });
+        assert.notEqual(await Promise.race([second.done, late]), 'late');
+        assert.equal(second.out, '');
+        first.child.stdin.end('\n');
+        await first.done;
+      });
+    }
+
     test('a nested call runs at once', () => {
       const result = run([slot, 'sh', '-c', `${slot} echo inner`]);
       assert.equal(result.stdout, 'inner\n');
@@ -204,9 +220,24 @@ for (const variant of variants) {
       assert.equal(run([]).status, 2);
       assert.equal(run(['--help']).status, 0);
       assert.match(run(['--help']).stderr, /Usage: suite-slot/);
+      assert.equal(spawnSync('sh', ['-c', `exec ${slot} --help 2>&-`], { env }).status, 0);
     });
   });
 }
+
+test('when locking itself fails it runs the command and says so', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'suite-slot-'));
+  const bin = pathWithoutFlock(root);
+  writeFileSync(path.join(bin, 'flock'), '#!/bin/sh\nexit 71\n', { mode: 0o755 });
+  const result = spawnSync(slot, ['echo', 'ran'], {
+    env: { PATH: bin, SUITE_SLOT_DIR: path.join(root, 'slot') },
+    encoding: 'utf8',
+    timeout: 10_000
+  });
+  rmSync(root, { recursive: true, force: true });
+  assert.equal(result.stdout, 'ran\n');
+  assert.match(result.stderr, /locking does not work here/);
+});
 
 test('without flock or perl it runs the command and says so', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'suite-slot-'));
