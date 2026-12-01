@@ -1,7 +1,7 @@
 # 0028. git-guard let pushes reach main by other spellings
 
 - **Found:** 2026-11-30, while denying pushes to `main` (a test against real Git)
-- **Fixed in:** PR #21
+- **Fixed in:** PR #22
 - **Area:** `hooks/git-guard.mjs`
 - **Rule:** `.agents/skills/emi-dev-machines/rules/verification.md`, "Test a guard that decides what a command does against the program itself"
 - **Class:** [Command guard matches only one spelling](classes.md#command-guard-matches-only-one-spelling)
