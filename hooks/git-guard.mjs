@@ -312,7 +312,7 @@ function gitOutput(dir, args) {
 // Reads a list of simple commands, or returns null for anything outside a small
 // grammar: literal words, quotes, named variables, `&&`, `||`, `;`, `|`, lines,
 // the redirections named below, and heredocs whose delimiter is quoted. Unlike
-// the readings below, this one grants something, so it must never guess what
+// the readings above, this one grants something, so it must never guess what
 // the shell would do.
 //
 // A word is a string; one that holds a quoted variable contains a NUL, so it

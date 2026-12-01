@@ -1586,7 +1586,7 @@ git config --local agents.allowMain true
 ```
 
 The setting covers that clone's worktrees, is not committed, and must be set
-again in another clone; `git config --local --unset agents.allowMain` removes
+again in another clone, though a copy of the whole directory carries it; `git config --local --unset agents.allowMain` removes
 it. It lifts only the rules on `main`, for a plain `git commit` or a plain
 `git push` to one of the clone's remotes, when the guard is
 sure the command runs in that clone. It never covers a hook bypass, any kind of

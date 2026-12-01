@@ -57,7 +57,8 @@ guess would let a command act on another clone:
 - no configured push refspec, mirror, or recursive push to submodules, which can
   force, delete, or reach another repository;
 - quotes, named variables in double quotes, heredocs with a quoted delimiter
-  (including `"$(cat <<'EOF' ...)"` for a message), and redirections to
+  that their text does not contain (including `"$(cat <<'EOF' ...)"` for a
+  message), and redirections to
   `/dev/null` or between output streams;
 - for a commit, file names and options such as `-a`, `-m`, `-F`, `-s`, and
   `--amend`; for a push, options such as `-u`, `--tags`, and `--dry-run`.
