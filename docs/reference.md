@@ -585,8 +585,8 @@ Both installers:
   recording what each audit or
   review fix teaches, and why the accepted fix won, in the
   repository's agent guidance; and the tools
-  inventory (connected services, Codex local tools, what is not available, and
-  confirming before any write to an external service); back up a differing file next
+  inventory (connected services, local service tools, Codex local tools, what
+  is not available, and confirming before any write to an external service); back up a differing file next
   to it as `AGENTS.md.backup-<timestamp>` before replacement, leaving identical
   files and symlinks alone;
 - make `~/.codex/AGENTS.md` a symlink to `~/.agents/AGENTS.md`, so Codex reads
@@ -1245,8 +1245,8 @@ any route, also writes a decision or bug record in the same change and guards
 the bug with the strongest guardrail that fits, as
 [Decision And Bug Records](#decision-and-bug-records) describes; the incident
 goes in the record, not the guidance. The file
-also carries the tools inventory: connected services, Codex local tools, what is
-not available, and the rule to confirm before any write to an external service.
+also carries the tools inventory: connected services, local service tools,
+Codex local tools, what is not available, and the rule to confirm before any write to an external service.
 
 The installer also seeds `~/.codex/hooks.json` when it is missing, adds a
 missing Git guard to an existing one, and refreshes

@@ -83,3 +83,6 @@
   installer run creates, say which existing machines need that run before any
   documented shortcut, such as copying the `~/.local/bin` wrappers, works
   (B0006).
+- When you remove a tool's skill or guidance and the tool can stay installed,
+  or be installed from its own project, keep a line in the shared seed that
+  names it. An agent that cannot name a tool works around it (B0029).
