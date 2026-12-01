@@ -23,14 +23,13 @@ limits its sub-agents need in this repository.
 
 Run the `code-review` skill with these inputs:
 
-- **Fixed point**: `origin/<target_branch>`.
+- **Fixed point**: `origin/<target_branch>`, or for the final review, the
+  commit the second review covered.
 - **Spec**: found the way the skill's own lookup order describes. Resolve issue
   and pull-request references through `docs/agents/issue-tracker.md`. For the
   path argument, write the originating request (the task as the user gave it,
   or the saved plan item it implements) to a file outside the repository and
-  pass that path. After a narrowing, add the pull request's
-  `## What was broken out` list to that file so the Spec axis can tell
-  deliberate gaps from missing requirements. The pull-request description is
+  pass that path. The pull-request description is
   the implementation agent's own account of the change, not the spec.
 - **Decision log**: the file mr-review-loop.md describes, given to both
   sub-agents, headed as the implementation agent's decisions rather than the

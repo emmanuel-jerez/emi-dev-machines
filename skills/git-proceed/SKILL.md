@@ -214,17 +214,17 @@ files, caches, ports, databases, or Git state.
 14. Run the repository's post-PR review loop when it has one:
     - look for a review-loop workflow in the repo's agent guidance, for example
       `.agents/skills/*/workflows/mr-review-loop.md`
-    - follow that workflow's reviews, issue fixes, redesigns, narrowings,
-      limits, and closing staleness cleanup in full
-    - with no such workflow, run a fresh independent review with the
-      `code-review` skill, fix only its issues, verify, commit, push, update
-      the description when scope changed, and review again as Review
-      Boundaries describes
+    - follow that workflow's reviews, issue fixes, redesigns, limits, and
+      closing staleness cleanup in full
+    - with no such workflow, run the reviews the change's tier allows under
+      Review Depth, with the `code-review` skill, fix only their issues,
+      verify, commit, push, and update the description when scope changed
     - record each issue fix's lesson as the shared
       `Lessons from audits and reviews` instructions describe, plus anything
       the repository's workflow adds
-    - stop when a review reports no issues, the workflow's limits end the loop,
-      or the current runner cannot launch independent reviewers
+    - stop when a review reports no issues, the workflow's or Review Depth's
+      limits end the loop, or the current runner cannot launch independent
+      reviewers
 15. Leave the PR ready for a human to merge:
     - do not merge; gh-agent has no merge command, and a human reviews and
       merges every PR
@@ -269,6 +269,36 @@ who will not read the diff.
 - Explain material scope decisions and corrections to stale plan assumptions so
   reviewers can tell why adjacent work is deliberately absent.
 
+## Review Depth
+
+Reviews find less each round, so their number follows what a mistake would
+cost, and checks carry the rest. Take the highest tier any part of the change
+falls in, and name it with its reason in the PR description. When unsure
+between two, take the higher.
+
+| Tier | What it covers | Reviews, at most |
+| --- | --- | --- |
+| Light | Only text that no program, check, or agent acts on: READMEs, comments, records, product copy with no rule in it | None |
+| Standard | Everything else, including styling and layout | One, then one recheck if it reported issues |
+| Critical | Sign-in, sessions, permissions, secrets; routes open without sign-in; migrations and code that deletes data; deployment, CI, and Git hooks; agent guards and permissions; installers; shared agent guidance; the checks that protect any of these | Two, then one final review if the second reported issues |
+
+- A repository's agent guidance may name areas that need more reviews, or put
+  them in a higher tier. It wins.
+- A recheck or final review covers what changed since the last review: give
+  the `code-review` skill the last reviewed commit as its fixed point, or the
+  base branch when a rebase came between.
+- When a critical change's second review still reports an issue, redesign what
+  produced it, once, if it repeats an issue of the first review or several
+  share a cause; otherwise fix it. The final review covers either.
+- Fix the issues the last allowed review reports, show each fix with a check
+  that fails without it where one can, and record in the PR description that
+  they were fixed after the last review. An issue you cannot settle that way
+  goes under `Before merge:`.
+- A security or data-loss issue moves a standard change to critical, with the
+  reviews already run counted.
+- Fix wording and stale documentation once, together, after the last review.
+  That pass needs no new review.
+
 ## Review Boundaries
 
 Independent review uses the `code-review` skill, with the PR base branch as
@@ -296,10 +326,10 @@ review.
 - Fix the underlying bounded concern class, record its lesson in the same
   commit as the shared `Lessons from audits and reviews` instructions describe,
   verify it, commit, push, update the PR record when needed, and use a
-  fresh reviewer for the new source tip.
-- Follow repository-specific iteration and convergence limits. If none exist,
-  stop rather than repeatedly patching the same mechanism or materially growing
-  the PR beyond its objective.
+  fresh reviewer for any review that follows.
+- Follow repository-specific iteration and convergence limits, or Review Depth
+  where there are none. Stop early rather than repeatedly patch the same
+  mechanism or materially grow the PR beyond its objective.
 
 ## Existing PR Follow-ups
 
@@ -332,8 +362,9 @@ usually because another PR merged first, follow the shared instructions'
    it, recreate it from the primary clone with
    `git worktree add <path> <branch-name>`, as in step 3.
 2. Rerun step 6's verification before the push.
-3. The rebase produces a new source tip, so run step 14's review on it and
-   update the PR record when resolving conflicts changed behavior.
+3. When resolving conflicts changed behavior, run one review of that change
+   at its tier, even if Review Depth's limit was reached, and update the PR
+   record. Otherwise the checks are enough.
 
 ## Merge Handoff
 
@@ -358,7 +389,7 @@ description too.
 Keep the user informed at the decision points: branch/worktree choice,
 verification result, commit grouping, push result, PR URL, pre-merge check
 results, and cleanup result. The final update also reports
-the review rounds, redesigns, and reviews, reviewer-driven fixes, delegated
+the review tier, the reviews and any redesign, reviewer-driven fixes, delegated
 follow-ups, decisions made under the conflict policy, the guidance lessons
 recorded, unclear requirements, any persistent concern, what the staleness
 cleanup changed, and the Merge Handoff.

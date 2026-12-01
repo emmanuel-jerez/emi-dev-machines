@@ -348,12 +348,14 @@ done
 review_iterator="$repo_root/.agents/skills/emi-dev-machines/workflows/mr-review-loop.md"
 grep -Fq 'fresh independent reviewer' "$review_iterator" ||
   fail "missing fresh-reviewer iterator contract"
-grep -Fq 'at most 5 review iterations per design' "$review_iterator" ||
-  fail "missing bounded review-iteration limit"
-grep -Fq 'at most 3 redesigns per round' "$review_iterator" ||
-  fail "missing bounded redesign limit"
-grep -Fq 'at most 3 narrowings' "$review_iterator" ||
-  fail "missing bounded narrowing limit"
+# The limit lives in git-proceed's Review Depth section (D0036); the iterator
+# points there rather than keeping a second copy.
+grep -Fxq '## Review Depth' "$repo_root/skills/git-proceed/SKILL.md" &&
+  grep -Fq 'Two, then one final review' "$repo_root/skills/git-proceed/SKILL.md" ||
+  fail "git-proceed must bound the reviews of each tier"
+tr '\n' ' ' < "$review_iterator" | tr -s ' ' |
+  grep -Fq "the \`git-proceed\` skill's \"Review Depth\" section" ||
+  fail "the review iterator must take its limit from git-proceed's Review Depth"
 grep -Fq 'would undo an earlier fix' "$review_iterator" ||
   fail "missing flip-flop rule for unclear requirements"
 grep -Fq '## Staleness cleanup' "$review_iterator" ||

@@ -14,6 +14,11 @@ bootstrap, why, and the one thing to take away.
 The problem, request, or gap that made this worth doing, as it was experienced
 on a machine or in a workflow.
 
+## Decisions needing your nod
+
+Only when the change rests on a decision the owner has not confirmed: each one
+as a question, what was done meanwhile, and what changes if the answer is no.
+
 ## What's different now
 
 What a fresh machine now gets, and what happens on an existing machine:
@@ -45,8 +50,8 @@ this ships.
 
 ## What was broken out
 
-Only when the review iterator narrowed this pull request: each break-out pull
-request, what moved to it, why, and the order they merge in.
+Only when part of the work moved to a separate pull request: each one, what
+moved to it, why, and the order they merge in.
 
 ## Where a reviewer should look
 

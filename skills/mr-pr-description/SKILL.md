@@ -60,6 +60,11 @@ reader who stops here should not come away misled.
 The problem, request, or gap that made this worth doing, described as it was
 experienced rather than as it appears in the code.
 
+## Decisions needing your nod
+
+Only when the change rests on a decision the owner has not confirmed: each one
+as a question, what was done meanwhile, and what changes if the answer is no.
+
 ## What's different now
 
 What the system observably does differently. Say plainly when nothing is visible
@@ -107,6 +112,19 @@ The `Before merge:` and `After merge:` lines list only work a person must do
 beyond normal review and merge, such as a dependent PR, a manual check, a
 configuration or secret change, a migration, or re-running an installer. When
 there is none, keep the line and say `No additional action required.`
+
+Fill `## Decisions needing your nod` from what the branch decided for the owner:
+
+- Every decision record the branch adds or changes whose `Decided by` line says
+  any part is not yet confirmed, or whose Status is Proposed. Read the
+  `Decided by` line, because an Active record can hold an unconfirmed part.
+- Every product, scope, or risk choice made while building or reviewing that
+  the request did not settle, whether or not it has a record.
+
+Ask about outcomes the owner can judge without the code; a purely technical
+choice with no visible effect belongs under `## Why this approach`. A merge
+does not confirm these. The owner's answer does, and the record's `Decided by`
+line changes with it.
 
 Keep the body optimized for the rendered review page. GitHub renders it in the
 pull request's initial Conversation entry. Wrap commands, file names, config keys, package names, and
@@ -162,6 +180,8 @@ Before passing the final description file to the CLI, check:
 - `## The short version`, `## How we know it works`, `Before merge:`, and
   `After merge:` are present, and the headings follow the template order,
   unless a repository template or explicit user format applies.
+- `## Decisions needing your nod` lists every unconfirmed decision on the
+  branch, or is absent because there is none.
 - Verification items use `- [ ]` task-list checkboxes and say what each check
   proves, unless the user or project convention requests checked boxes.
 - The body describes behavior, with no file-by-file or symbol changelog

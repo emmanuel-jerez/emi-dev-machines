@@ -155,7 +155,8 @@ update an existing pull request instead of creating or overwriting one blindly.
 `git-proceed` and `github-pr` require loading and following
 `mr-pr-description` before drafting or updating titles or descriptions. Its
 pre-publish self-check covers required headings and their order, the closing
-`Before merge:` and `After merge:` lines, verification checkboxes,
+`Before merge:` and `After merge:` lines, the decisions the owner has not
+confirmed (`## Decisions needing your nod`), verification checkboxes,
 behavior-focused content, attribution, and title scope. These client-neutral files are installed
 byte-for-byte into both Codex and Claude Code; installer tests fail if either
 client misses or alters one.
@@ -163,10 +164,10 @@ client misses or alters one.
 For a pull request that changes an installer, a privilege or credential
 boundary, machine-wide configuration, reusable agent guidance, or the checks
 that protect those areas, follow the repository's pull request review iterator.
-When the current agent runner can launch internal reviewers, it repeats fresh,
+When the current agent runner can launch internal reviewers, it runs fresh,
 independent, read-only reviews, each running the imported `code-review` skill
-against the target branch with the originating request as the spec, until the
-newest review reports no issues. An issue is a bug, a complete contradiction,
+against the target branch with the originating request as the spec, until one
+reports no issues or the limit below ends the loop. An issue is a bug, a complete contradiction,
 or a failure of a requirement, including a request carried out only partly.
 Documentation that still describes behavior from before the pull request is
 stale and waits for the staleness cleanup. Everything else is a note, recorded
@@ -178,29 +179,34 @@ keeps records. Each issue
 fix and redesign also records its lesson in the repository's agent guidance:
 the rule and, unless it is self-evident, why the accepted fix won over the
 alternatives. A non-obvious bug also gets its guardrail, and its incident goes
-in a bug record where the repository keeps records. The lesson moves or goes
-with its fix when the pull request is narrowed or the design is replaced, and later reviews read that guidance as
-standards. An issue that keeps coming back is handled automatically:
+in a bug record where the repository keeps records. The lesson goes with its
+fix when the design is replaced, and later reviews read that guidance as
+standards. `git-proceed` limits the reviews of every pull request, in every
+repository, by what a mistake would cost, unless the repository's own guidance
+asks for more:
+
+| Tier | Covers | Reviews, at most |
+| --- | --- | --- |
+| Light | Text that no program, check, or agent acts on | None |
+| Standard | Everything else, including styling | One, then one recheck of the fixes |
+| Critical | Sign-in, permissions, secrets, public routes, migrations, deleting data, deployment, CI, hooks, agent guards and guidance, installers, and the checks that protect them | Two, then one final review of the fixes or redesign |
+
+The iterator's changes are critical. It handles what the reviews find
+automatically:
 
 - A finding whose fix would undo an earlier fix is an unclear requirement: the
   agent records both readings in the description and does not change the text
   again.
-- When two consecutive reviews report the same issue, the agent redesigns and
-  reviews the new design from a fresh count: with the `codebase-design`
-  skill's design-it-twice pattern for code, or by rewriting the passage a
-  different way for documentation and guidance. Each design gets at most 5
-  reviews; a design whose 5th review still reports an issue is redesigned the
-  same way.
-- When the issue survives 3 redesigns, the agent narrows the pull request: it
-  moves the part the issue belongs to onto its own branch and draft pull
-  request, fixes whatever left would break without it, links it under
-  `## What was broken out`, and starts the narrowed pull request over with
-  fresh review and redesign counts.
-- After 3 narrowings, an issue that still survives ends the loop and is
-  written into the description as a persistent concern, with its most likely
-  cause.
-- However the loop ends, a staleness cleanup runs once on the final state and
-  on each break-out: a fresh reviewer finds documentation that still describes
+- When the second review repeats an issue of the first, or reports several with
+  one cause, the agent redesigns once: with the `codebase-design` skill's
+  design-it-twice pattern for code, or by rewriting the passage a different way
+  for documentation and guidance.
+- Issues the final review reports are fixed and checked, and the description
+  says they were fixed after the last review. One the agent cannot settle goes
+  into the description as a persistent concern, with its most likely cause,
+  and under `Before merge:`.
+- However the loop ends, a staleness cleanup runs once on the final state: a
+  fresh reviewer finds documentation that still describes
   behavior as it was before the pull request, and the agent updates it, with
   at most three sweeps in all. Stale documentation found during review waits
   for this cleanup, unless it breaks a check or script. The loop also skips any
