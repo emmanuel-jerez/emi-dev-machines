@@ -20,7 +20,7 @@ The seeds enable `git-guard` machine-wide for Claude Code and Codex. The owner e
 - **Let each project enable the guard:** a repository nobody configured stays unprotected, and Codex skips project hooks in untrusted projects and other working directories.
 - **A checked-in file or an environment variable as the exemption:** an agent could add either in the course of its work. Git's local config is untracked, stays in one clone, and covers its worktrees.
 - **Exempt whatever runs while the session is in an exempt clone:** `bash -c 'cd /elsewhere && git push origin main'` would pass.
-- **A fuller shell parser that lists the dangerous builtins instead:** the first version was one, and review found a backgrounded `cd`, a failed redirect and a heredoc that each carried the exemption into another clone. A bare push also has to resolve to one of the clone's own remotes, because an earlier `fetch --set-upstream` can repoint it.
+- **A fuller shell parser that lists the dangerous builtins instead:** the first version was one, and review found a backgrounded `cd`, a failed redirect and a heredoc that each carried the exemption into another clone. Later reviews found that `fetch --set-upstream`, `push -u` and recursive submodule pushes lead out of the clone too, so a push also has to go to the clone's own remotes and nowhere else.
 - **Claude Code's `onFailure: "block"`, so a guard that cannot start blocks:** where Node is not on `PATH` it would refuse every shell command, including the one that fixes it.
 - **Pay for GitHub Pro to protect `main`:** left to the owner; local guards are free and cover the accidents seen so far.
 

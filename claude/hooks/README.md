@@ -52,8 +52,10 @@ by `&&` and `|`. The list of what it accepts is short on purpose, because a wron
 guess would let a command act on another clone:
 
 - before the exempt command, only common programs and Git commands, whose own
-  effects it does not see; a push that names no remote also needs the branch to
-  still track one of the clone's remotes;
+  effects it does not see; a push that names no remote must not go anywhere but
+  the clone's own remotes, and nothing before it may change its upstream;
+- no configured push refspec, mirror, or recursive push to submodules, which can
+  force, delete, or reach another repository;
 - quotes, named variables in double quotes, heredocs with a quoted delimiter
   (including `"$(cat <<'EOF' ...)"` for a message), and redirections to
   `/dev/null` or between output streams;

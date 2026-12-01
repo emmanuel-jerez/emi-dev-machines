@@ -313,11 +313,13 @@ const os = require('node:os');
 try {
   const [file, guard] = process.argv.slice(2);
   const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const only = (object, keys) => Object.keys(object).every(key => keys.includes(key));
   const commands = [guard, guard.replace(os.homedir(), '$HOME')].map(path => `node "${path}"`);
   const enabled = !(file.endsWith('settings.json') && config.disableAllHooks === true) && config.hooks.PreToolUse.some(group =>
     ['Bash', '^Bash$', '*', '', undefined].includes(group?.matcher) && Array.isArray(group?.hooks) &&
-    group.hooks.some(hook => hook?.type === 'command' && hook.enabled !== false &&
-      hook.async !== true && commands.includes(hook.command)));
+    only(group, ['matcher', 'hooks']) &&
+    group.hooks.some(hook => hook?.type === 'command' && commands.includes(hook.command) &&
+      only(hook, ['type', 'command', 'timeout', 'statusMessage'])));
   process.exitCode = enabled ? 0 : 1;
 } catch {
   // Do not print parser errors, which may contain private settings content.

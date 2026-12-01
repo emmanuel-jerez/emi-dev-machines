@@ -532,11 +532,25 @@ describe("git-guard exemption for a clone whose owner allows main", () => {
       assert.equal(outcome("git push", exempt).status, 0, key);
       sh(`git config --unset ${key}`, exempt);
     }
-    for (const [key, value] of [["remote.origin.push", "+main"], ["remote.origin.mirror", "true"]]) {
+    for (const command of [
+      "git push -u ../other.git HEAD:feature && git push",
+      "git push --set-upstream ../other.git main:refs/heads/x; git push",
+    ]) {
+      assert.equal(outcome(command, exempt).status, 2, command);
+    }
+    for (const [key, value] of [
+      ["remote.origin.push", "+main"],
+      ["remote.origin.mirror", "true"],
+      ["submodule.recurse", "true"],
+      ["push.recurseSubmodules", "on-demand"],
+    ]) {
       sh(`git config ${key} ${value}`, exempt);
       assert.equal(outcome("git push origin main", exempt).status, 2, key);
       sh(`git config --unset ${key}`, exempt);
     }
+    sh("git config submodule.recurse false", exempt);
+    assert.equal(outcome("git push origin main", exempt).status, 0);
+    sh("git config --unset submodule.recurse", exempt);
   });
 
   test("a relative path is the session's, not the guard process's", () => {

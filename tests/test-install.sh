@@ -1440,6 +1440,7 @@ NODE
   for not_enabled in \
     '{"hooks":{"PreToolUse":[{"matcher":"^Write$","hooks":[{"type":"command","command":"GUARD"}]}]}}' \
     '{"hooks":{"PreToolUse":[{"matcher":"^Bash$","hooks":[{"type":"command","command":"GUARD","enabled":false}]}]}}' \
+    '{"hooks":{"PreToolUse":[{"matcher":"^Bash$","hooks":[{"type":"command","command":"GUARD","if":"Bash(rm *)"}]}]}}' \
     '{"hooks":{"PreToolUse":[{"matcher":"^Bash$","hooks":[{"type":"command","command":"/nope/my-git-guard.mjs.disabled"}]}]}}' \
     '{"hooks":{"PreToolUse":[{"matcher":"^Bash$"},null]}}' '{"hooks":null}' \
     '{"disableAllHooks":true,"hooks":{}}'; do

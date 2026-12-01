@@ -299,9 +299,12 @@ function gitOutput(dir, args) {
     return execFileSync("git", args, {
       cwd: dir,
       encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
-  } catch {
+  } catch (error) {
+    // Too much output to read is not the same as none.
+    if (error.code === "ENOBUFS") throw error;
     return "";
   }
 }
@@ -529,6 +532,16 @@ function defaultPushRemote(dir) {
     .find((value) => value !== "");
 }
 
+// Configured refspecs and mirrors can force or delete, and a recursive push
+// reaches the submodules' remotes.
+function hasRiskyPushConfig(dir) {
+  const keys = "^(remote\\..*\\.(push|mirror)|submodule\\.recurse|push\\.recursesubmodules)$";
+  return gitOutput(dir, ["config", "--get-regexp", keys])
+    .split("\n")
+    .some((line) => line !== "" && !/ (?:false|no|off|0)$/i.test(line));
+}
+
+// A push of named refs to one of the clone's own remotes.
 function isPlainPush(words, dir, upstreamIsCertain) {
   if (words.includes(null)) return false;
   const [named, ...refspecs] = words.filter((word) => !word.startsWith("-"));
@@ -538,8 +551,7 @@ function isPlainPush(words, dir, upstreamIsCertain) {
     words.every((word) => !word.startsWith("-") || plainPushOptions.has(word)) &&
     (named !== undefined || upstreamIsCertain) &&
     (remote === undefined || remotes.includes(remote)) &&
-    // Configured refspecs and mirrors can force or delete.
-    gitOutput(dir, ["config", "--get-regexp", "^remote\\..*\\.(push|mirror)$"]) === "" &&
+    !hasRiskyPushConfig(dir) &&
     refspecs.every((ref) => /^(?!0+(?::|$))[\w@][\w./@-]*(?::\w[\w./-]*)?$/.test(ref))
   );
 }
@@ -564,7 +576,8 @@ function dropExemptCommands(text, cwd) {
   let upstreamIsCertain = true;
   for (const { start, end, words, separator } of moves ? commands.slice(1) : commands) {
     const git = plainGit(words, dir);
-    if (isExempt(git, upstreamIsCertain)) {
+    const exempt = isExempt(git, upstreamIsCertain);
+    if (exempt) {
       result += `${text.slice(copied, start)}true `;
       copied = end;
     }
@@ -574,7 +587,10 @@ function dropExemptCommands(text, cwd) {
       ? quietSubcommands.has(git.subcommand) || switchingSubcommands.has(git.subcommand)
       : quietPrograms.has(words[0]);
     if (!isQuiet || (moves && !["&&", "|"].includes(separator))) break;
-    if (git && mayChangeUpstream(git)) upstreamIsCertain = false;
+    // `push -u` sets the upstream to wherever it pushed.
+    if (git && (mayChangeUpstream(git) || (git.subcommand === "push" && !exempt))) {
+      upstreamIsCertain = false;
+    }
   }
   return result + text.slice(copied);
 }
