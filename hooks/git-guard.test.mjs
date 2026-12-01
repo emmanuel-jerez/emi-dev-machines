@@ -225,6 +225,21 @@ describe("git-guard shell wrappers", () => {
   }
 });
 
+describe("git-guard reading limits", () => {
+  test("refuses a command too deeply nested to read", () => {
+    const { status, stderr } = runGuard(bashPayload("$(".repeat(20000)));
+    assert.equal(status, 2);
+    assert.match(stderr, /could not read this command/);
+  });
+
+  test("a substitution runs where it appears, not in the session's directory", () => {
+    const command = `cd ${featureRepo} && out=$(git push -u origin HEAD 2>&1)`;
+    assert.equal(runGuard(bashPayload(command, mainRepo)).status, 0);
+    const back = `cd ${mainRepo} && out=$(git push origin HEAD)`;
+    assert.equal(runGuard(bashPayload(back, featureRepo)).status, 2);
+  });
+});
+
 describe("git-guard pass-through", () => {
   for (const [label, payload] of [
     ["non-git command", () => bashPayload("pnpm test")],
@@ -340,8 +355,10 @@ describe("git-guard refuses every push that reaches main", () => {
     "# a ->\ngit push origin main",
     'x="Q&A" git push origin main',
     "R=$(cd .. && pwd); git push origin HEAD",
-    "cd / && cd - >/dev/null && out=$(git push origin HEAD)",
     "x=$(echo $(git push origin main))",
+    "git checkout --quiet main && env /x/git checkout y; git push origin HEAD",
+    "git switch main; ls /x/git checkout y; git push origin HEAD",
+    "echo x > $(git push origin main)",
     "git push --mirr origin",
     "git push origin main>/dev/null",
     "git push origin main >log 2>&1",

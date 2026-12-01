@@ -184,18 +184,18 @@ function pushPositionals(rest) {
 
 // Shell text has no one right token stream without a real shell parser, and a
 // normalisation that exposes one spelling can hide another. So read the command
-// several ways and block when any reading finds a violation: each reading can
-// only add blocks. `inspectCommand` tracks `cd` and `git checkout/switch main`
-// across segments, so a chained `cd <main-checkout> && git commit` or
-// `git checkout main && git commit` is still caught, and returns every
-// directory it saw.
-function inspectCommand(text, separators, startCwd) {
-  const state = { cwd: startCwd, switchedToMain: false };
-  const visited = new Set([startCwd]);
-
-  // Inspect each simple command separately so a match in one segment cannot be
-  // hidden behind chaining or pipes.
+// two ways and block when either reading finds a violation: the reading of the
+// text as written stays as it is, and the other can only add blocks.
+//
+// `inspectCommand` inspects each simple command separately, so a match in one
+// segment cannot be hidden behind chaining or pipes, and tracks `cd` and
+// `git checkout/switch main` across segments, so a chained
+// `cd <main-checkout> && git commit` or `git checkout main && git commit` is
+// still caught. `state` carries both; `programsOf` picks the tokens to inspect
+// as git, and `onSegment` sees each segment before it is inspected.
+function inspectCommand(text, separators, state, programsOf, onSegment) {
   for (const segment of text.split(separators)) {
+    onSegment?.(segment, state);
     // Strip subshell/group punctuation so `(git push origin main)` still
     // tokenizes as a git command.
     const tokens = segment
@@ -207,27 +207,32 @@ function inspectCommand(text, separators, startCwd) {
       const target = stripQuotes(tokens[1]);
       if (!target.startsWith("-")) {
         state.cwd = path.resolve(state.cwd, target);
-        visited.add(state.cwd);
       }
       continue;
     }
-
-    // A path ending in /git can be the program or just an argument, as in
-    // `GIT_DIR=/srv/git git push`, so inspect each one up to the first plain git.
-    const plainGit = tokens.indexOf("git");
-    tokens.forEach((token, index) => {
-      const pathToGit =
-        token.endsWith("/git") && (plainGit === -1 || index < plainGit);
-      if (index === plainGit || pathToGit) {
-        inspectGit(tokens.slice(index + 1), segment, state);
-      }
-    });
+    for (const index of programsOf(tokens)) {
+      inspectGit(tokens.slice(index + 1), segment, state);
+    }
   }
-  return visited;
 }
 
-// Takes `$(...)` and backtick substitutions out of a command, leaving `$_` in
-// their place, and returns the commands inside them as well.
+function firstGit(tokens) {
+  const index = tokens.indexOf("git");
+  return index === -1 ? [] : [index];
+}
+
+// A path ending in /git can be the program or just an argument, as in
+// `GIT_DIR=/srv/git git push`, so take each one up to the first plain git.
+function gitOrPathToGit(tokens) {
+  const plain = tokens.indexOf("git");
+  const paths = [...tokens.keys()].filter(
+    (index) => tokens[index].endsWith("/git") && (plain === -1 || index < plain),
+  );
+  return [...paths, ...firstGit(tokens)];
+}
+
+// Takes `$(...)` and backtick substitutions out of a command, leaving a numbered
+// variable in the place of each, and returns the commands inside them as well.
 function splitSubstitutions(text) {
   const inner = [];
   let outer = "";
@@ -248,37 +253,53 @@ function splitSubstitutions(text) {
       if (open === 2 && text[end] === ")" && (depth -= 1) === 0) break;
       end += 1;
     }
+    outer += `$_${inner.length}_`;
     inner.push(text.slice(start, end));
-    outer += "$_";
     index = end + 1;
   }
   return { outer, inner };
 }
 
-const plainSeparators = /&&|\|\||;|\||\n/;
-const startCwd = typeof input.cwd === "string" ? input.cwd : process.cwd();
-
-// The text as written.
-inspectCommand(command, plainSeparators, startCwd);
-
 // The text as the shell runs it: a backslash-newline joins lines, redirections
 // such as `2>&1` and `main>log` are not arguments, a lone `&` ends a command,
-// and substitutions are commands of their own.
+// and a substitution is a command of its own, run where it appears.
 const redirection = /(?:(?<=\s)\d+|&)?(?:>{1,2}[|&]?|<)[ \t]*[^\s;|&()<>]*/g;
-function inspectAsRun(text, cwds) {
+function inspectAsRun(text, state) {
   const { outer, inner } = splitSubstitutions(text);
-  const seen = new Set(cwds);
-  for (const cwd of cwds) {
-    const visited = inspectCommand(
-      outer.replace(redirection, " "),
-      /&&|\|\||;|\||\n|&/,
-      cwd,
-    );
-    visited.forEach((directory) => seen.add(directory));
-  }
-  inner.forEach((nested) => inspectAsRun(nested, seen));
+  const inspected = new Set();
+  const inspectInner = (number, where) => {
+    if (inner[number] !== undefined && !inspected.has(number)) {
+      inspected.add(number);
+      inspectAsRun(inner[number], { ...where });
+    }
+  };
+  inspectCommand(
+    outer.replace(redirection, " "),
+    /&&|\|\||;|\||\n|&/,
+    state,
+    gitOrPathToGit,
+    (segment, where) => {
+      for (const [, number] of segment.matchAll(/\$_(\d+)_/g)) {
+        inspectInner(Number(number), where);
+      }
+    },
+  );
+  // A substitution inside a dropped redirection was not seen above.
+  inner.forEach((_, number) => inspectInner(number, state));
 }
-inspectAsRun(command.replace(/\\\r?\n/g, " "), [startCwd]);
+
+const startState = {
+  cwd: typeof input.cwd === "string" ? input.cwd : process.cwd(),
+  switchedToMain: false,
+};
+try {
+  inspectCommand(command, /&&|\|\||;|\||\n/, { ...startState }, firstGit);
+  inspectAsRun(command.replace(/\\\r?\n/g, " "), { ...startState });
+} catch (error) {
+  block(
+    `Blocked by git-guard.mjs: it could not read this command (${error.message}). Split it into simpler commands.`,
+  );
+}
 process.exit(0);
 
 function inspectGit(args, segment, state) {
@@ -407,4 +428,3 @@ function inspectGit(args, segment, state) {
     }
   }
 }
-
