@@ -48,9 +48,11 @@ which adds only Claude-specific workflow notes.
   shared seed's "Approval before coding" rule, which gates every imported
   skill before it starts a coding task (D0026).
 - Do not enable agent hooks in user-global configuration. Ship them disabled and
-  document the per-project opt-in. The one exception is `hooks/npm-guard.mjs`,
-  which the Claude Code settings seed and the Codex hooks seed enable because it
-  only refuses agent npm and npx package commands. Keep pnpm enforcement scoped
+  document the per-project opt-in. The exceptions are `hooks/npm-guard.mjs` and
+  `hooks/git-guard.mjs`, which the Claude Code settings seed and the Codex hooks
+  seed enable because they only refuse commands. Nothing in the seeds may deny
+  pushes to `main` outright: the owner exempts single clones from the Git
+  guard's `main` rules (D0035). Keep pnpm enforcement scoped
   to agents and interactive shells; never put an npm blocker on `PATH`, where it
   breaks programs that run npm themselves. This repository's own checked-in
   `.claude/settings.json` is a per-project opt-in, not user-global
@@ -80,13 +82,14 @@ which adds only Claude-specific workflow notes.
 
 - `skills/` - client-neutral skills installed to both `~/.codex/skills` and
   `~/.claude/skills`.
-- `hooks/` - client-neutral `PreToolUse` guards for Claude Code and Codex. The
-  npm guard is the one hook the config seeds enable.
+- `hooks/` - client-neutral `PreToolUse` guards for Claude Code and Codex, which
+  the config seeds enable.
 - `hooks/project/` - shared check hooks for this repository.
 - `claude/hooks/README.md` - Claude Code setup instructions for the installed
   shared guards.
 - `.claude/settings.json` and `.codex/hooks.json` - the project opt-ins to
-  `git-guard` and the shared `hooks/project/` checks for sessions opened here.
+  this checkout's `git-guard` and the shared `hooks/project/` checks for
+  sessions opened here.
 - The Bitwarden Secrets Manager workflow is not in this repository. The
   bws-agent project owns it, and `install_bws_agent` in `scripts/lib/common.sh`
   runs that project's installer.

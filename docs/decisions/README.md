@@ -78,3 +78,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0032](0032-manage-node-with-fnm-on-both-platforms-on-the-newest-node-26-and-remove.md) | Manage Node with fnm on both platforms, on the newest Node 26, and remove nvm | Active |
 | [0033](0033-allow-fnm-to-install-node-without-a-checksum-on-both-platforms.md) | Allow fnm to install Node without a checksum on both platforms | Active |
 | [0034](0034-use-auto-permission-mode-on-macos-and-keep-bypass-mode-on-ubuntu.md) | Use auto permission mode on macOS and keep bypass mode on Ubuntu | Active |
+| [0035](0035-guard-main-in-every-repository-with-an-owners-exemption.md) | Guard main in every repository, with an owner's exemption per clone | Active |

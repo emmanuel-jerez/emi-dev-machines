@@ -15,7 +15,8 @@
   host. Extend the repository's temporary-home test instead.
 - Shell scripts must pass `bash -n`; checks must exercise the safe installer
   validation path, preserve user keys while merging managed keys into existing
-  Codex config and Claude settings fixtures, preserve existing Codex hooks,
+  Codex config and Claude settings fixtures, preserve existing Codex hooks while
+  adding a missing Git guard,
   verify backups and idempotence, back up and refresh differing shared and
   Claude instructions fixtures, back up a regular `~/.codex/AGENTS.md` before
   replacing it with the link to `~/.agents/AGENTS.md`, and preserve dangling
@@ -36,6 +37,17 @@
   `records` skill's tool need `node --test tests/agent-records.test.mjs`;
   `./scripts/check.sh` runs both. The tests use only the Node.js test runner,
   so they must not gain third-party dependencies.
+- Test a guard that decides what a command does against the program itself:
+  run each spelling for real on throwaway data, and require a refusal of every
+  one that had the effect, with a floor on how many did. A list of spellings
+  alone holds only those someone thought of. Extend such a guard with another
+  reading that can only add refusals, never by rewriting the text an existing
+  one reads, and compare old and new on random commands (B0028). Code that
+  grants an exemption is the opposite case: allow a short list of words, options,
+  and separators and refuse the rest, rather than list what is dangerous, and
+  require that nothing allowed only by the exemption has an effect beyond it
+  (D0035). Code that reports a guard as enabled matches the exact configuration
+  that runs it, not a file that mentions its name.
 - A Node tool that reads a command's output with `execFileSync` or
   `spawnSync` sets `maxBuffer` well above Node's 1 MiB default. File lists from
   `git ls-files` pass that limit in a large repository and crash the tool with

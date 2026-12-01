@@ -104,7 +104,7 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
       install_system_packages install_go install_uv install_python_runtime install_pnpm configure_pnpm_security configure_git_rebase \
       install_homebrew install_homebrew_packages install_fnm install_node_runtime \
       prepare_pnpm_path install_codex install_agent_skills install_claude_hooks \
-      install_codex_hooks install_codex_rules install_local_bin_commands \
+      install_codex_hooks check_git_guard_enabled install_codex_rules install_local_bin_commands \
       install_shell_integration install_claude_system_link; do
       eval "$step() { printf '%s\n' '$step' >> \"\$installer_trace\"; }"
     done
@@ -1397,15 +1397,73 @@ install_codex_hooks
 codex_hooks="$HOME/.codex/hooks.json"
 assert_mode 600 "$codex_hooks"
 [[ -f "$HOME/.codex/hooks/npm-guard.mjs" ]] || fail "missing Codex npm guard"
+cmp -s "$repo_root/hooks/git-guard.mjs" "$HOME/.codex/hooks/git-guard.mjs" ||
+  fail "missing Codex Git guard"
 assert_line "            \"command\": \"node \\\"$HOME/.codex/hooks/npm-guard.mjs\\\"\"" "$codex_hooks"
+assert_line "            \"command\": \"node \\\"$HOME/.codex/hooks/git-guard.mjs\\\"\"" "$codex_hooks"
 if command -v node >/dev/null 2>&1; then
   node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' \
     "$codex_hooks" || fail "the seeded Codex hooks file must be valid JSON"
 fi
 
+# D0035: an existing hooks file gains only a missing Git guard, last and with a
+# backup; a file the installer cannot read is left alone with a warning.
+assert_codex_hooks_unchanged() {
+  cp "$codex_hooks" "$temp_root/codex-hooks-before"
+  install_codex_hooks 2> "$temp_root/codex-hooks-warning"
+  cmp -s "$temp_root/codex-hooks-before" "$codex_hooks" || fail "existing Codex hooks were replaced"
+}
+assert_codex_hooks_unchanged
+if command -v node >/dev/null 2>&1; then
+  printf '{"custom":true,"hooks":{"Stop":[],"PreToolUse":[{"matcher":"^Bash$","hooks":[{"type":"command","command":"mine"}]}]}}\n' > "$codex_hooks"
+  cp "$codex_hooks" "$temp_root/codex-hooks-original"
+  chmod 640 "$codex_hooks"
+  install_codex_hooks
+  assert_mode 640 "$codex_hooks"
+  backups=("$codex_hooks".backup-*)
+  [[ "${#backups[@]}" -eq 1 ]] || fail "missing Codex hooks backup"
+  cmp -s "$temp_root/codex-hooks-original" "${backups[0]}" || fail "Codex hooks backup changed"
+  node - "$codex_hooks" "$HOME/.codex/hooks/git-guard.mjs" <<'NODE'
+const assert = require('node:assert/strict');
+const config = JSON.parse(require('node:fs').readFileSync(process.argv[2], 'utf8'));
+assert.equal(config.custom, true);
+assert.deepEqual(config.hooks.Stop, []);
+assert.deepEqual(config.hooks.PreToolUse, [
+  { matcher: '^Bash$', hooks: [{ type: 'command', command: 'mine' }] },
+  { matcher: '^Bash$', hooks: [{ type: 'command', command: `node "${process.argv[3]}"` }] },
+]);
+NODE
+  assert_codex_hooks_unchanged
+  printf '{ "custom": true }\n' > "$codex_hooks"
+  install_codex_hooks
+  grep -Fq 'git-guard.mjs' "$codex_hooks" || fail "Codex hooks without a hooks key gained no Git guard"
+  for not_enabled in \
+    '{"hooks":{"PreToolUse":[{"matcher":"^Write$","hooks":[{"type":"command","command":"GUARD"}]}]}}' \
+    '{"hooks":{"PreToolUse":[{"matcher":"^Bash$","hooks":[{"type":"command","command":"GUARD","enabled":false}]}]}}' \
+    '{"hooks":{"PreToolUse":[{"matcher":"^Bash$","hooks":[{"type":"command","command":"GUARD","if":"Bash(rm *)"}]}]}}' \
+    '{"hooks":{"PreToolUse":[{"matcher":"^Bash$","hooks":[{"type":"command","command":"/nope/my-git-guard.mjs.disabled"}]}]}}' \
+    '{"hooks":{"PreToolUse":[{"matcher":"^Bash$"},null]}}' '{"hooks":null}' \
+    '{"disableAllHooks":true,"hooks":{}}'; do
+    printf '%s\n' "${not_enabled//GUARD/node \\\"$HOME/.codex/hooks/git-guard.mjs\\\"}" > "$codex_hooks"
+    ! git_guard_enabled "$codex_hooks" "$HOME/.codex/hooks/git-guard.mjs" || fail "counted as enabled: $not_enabled"
+    install_codex_hooks
+    git_guard_enabled "$codex_hooks" "$HOME/.codex/hooks/git-guard.mjs" || fail "Git guard not added to: $not_enabled"
+  done
+  for invalid in '{ invalid JSON' '[]' '{"hooks":[]}' '{"hooks":{"PreToolUse":{}}}'; do
+    printf '%s\n' "$invalid" > "$codex_hooks"
+    assert_codex_hooks_unchanged
+    grep -q 'could not add the Git guard' "$temp_root/codex-hooks-warning" || fail "missing Codex hooks warning"
+  done
+fi
 printf '{ "custom": true }\n' > "$codex_hooks"
-install_codex_hooks
-[[ "$(<"$codex_hooks")" == '{ "custom": true }' ]] || fail "existing Codex hooks were replaced"
+(
+  command() {
+    if [[ "${1:-}" == -v && "${2:-}" == node ]]; then return 1; fi
+    builtin command "$@"
+  }
+  assert_codex_hooks_unchanged
+)
+grep -q 'node is unavailable' "$temp_root/codex-hooks-warning" || fail "missing Codex Node warning"
 
 install_codex_rules
 cmp -s "$repo_root/codex/rules/pnpm-only.rules" "$HOME/.codex/rules/pnpm-only.rules" ||
@@ -1416,8 +1474,10 @@ claude_settings="$HOME/.claude/settings.json"
 assert_mode 600 "$claude_settings"
 grep -Fq '"deny"' "$claude_settings" || fail "seeded Claude settings must deny secret reads"
 grep -Fq '"Bash(npx:*)"' "$claude_settings" || fail "seeded Claude settings must deny npx"
-grep -Fq 'hooks/npm-guard.mjs' "$claude_settings" ||
-  fail "seeded Claude settings must enable the npm guard"
+for seeded_guard in npm-guard git-guard; do
+  grep -Fq "hooks/$seeded_guard.mjs" "$claude_settings" ||
+    fail "seeded Claude settings must enable $seeded_guard"
+done
 
 for setting in '"autoMemoryEnabled": false,' '"autoDreamEnabled": false,' '"outputStyle": "Concise",'; do
   assert_line "  $setting" "$claude_settings"
@@ -1777,6 +1837,34 @@ install_claude_hooks
 [[ ! -e "$HOME/.claude/hooks/bws-guard.mjs" ]] ||
   fail "the bws guard hook belongs to bws-agent, not this bootstrap"
 [[ -f "$HOME/.claude/hooks/npm-guard.mjs" ]] || fail "missing npm guard hook"
+# D0035: the install says when either client would run unguarded.
+guard_home="$temp_root/guard-home"
+(
+  HOME="$guard_home"
+  mkdir -p "$HOME/.claude/hooks" "$HOME/.codex/hooks"
+  if ! command -v node >/dev/null 2>&1; then
+    check_git_guard_enabled > /dev/null 2> "$temp_root/guard-warning"
+    grep -Fq 'node is unavailable' "$temp_root/guard-warning" || fail "missing Node not reported"
+    exit 0
+  fi
+  check_git_guard_enabled > /dev/null 2> "$temp_root/guard-warning"
+  grep -Fq "missing: $HOME/.claude/hooks/git-guard.mjs" "$temp_root/guard-warning" || fail "missing guard not reported"
+  touch "$HOME/.claude/hooks/git-guard.mjs" "$HOME/.codex/hooks/git-guard.mjs"
+  printf '{ "custom": true }\n' > "$HOME/.claude/settings.json"
+  check_git_guard_enabled > /dev/null 2> "$temp_root/guard-warning"
+  for expected in "not enabled in $HOME/.claude/settings.json" "not enabled in $HOME/.codex/hooks.json"; do
+    grep -Fq "$expected" "$temp_root/guard-warning" || fail "guard warning missing: $expected"
+  done
+  rm "$HOME/.claude/settings.json"
+  install_codex_hooks
+  install_claude_settings
+  check_git_guard_enabled > /dev/null 2> "$temp_root/guard-warning"
+  [[ ! -s "$temp_root/guard-warning" ]] || fail "an enabled guard was reported: $(<"$temp_root/guard-warning")"
+  printf '{ "disableAllHooks": true,%s\n' "$(tail -c +2 "$HOME/.claude/settings.json")" > "$HOME/.claude/settings.json.new"
+  mv "$HOME/.claude/settings.json.new" "$HOME/.claude/settings.json"
+  check_git_guard_enabled > /dev/null 2> "$temp_root/guard-warning"
+  grep -Fq "not enabled in $HOME/.claude/settings.json" "$temp_root/guard-warning" || fail "disabled hooks not reported"
+)
 hook_test_matches=("$HOME"/.claude/hooks/*.test.mjs)
 [[ ! -e "${hook_test_matches[0]}" ]] || fail "hook tests must not be installed"
 

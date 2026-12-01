@@ -53,13 +53,12 @@ prints a pointer instead of invoking the wrong package manager.
   tabs (`slack-block-kit`), and the imported engineering skills described in
   [Imported Engineering Skills](#imported-engineering-skills).
 - `hooks/npm-guard.mjs`: client-neutral `PreToolUse` guard that keeps Claude
-  Code and Codex agents on pnpm. It is the one hook the config seeds enable. See
+  Code and Codex agents on pnpm. The config seeds enable it. See
   [pnpm Only](#pnpm-only).
-- `hooks/git-guard.mjs`: the Git guard shared by both clients. The installer copies
-  it into `~/.claude/hooks` for Claude Code projects to opt in. See
-  [Project Hooks](#project-hooks).
+- `hooks/git-guard.mjs`: the Git guard shared by both clients. The config seeds
+  enable it in every repository. See [Git Guard](#git-guard).
 - `.claude/settings.json` and `.codex/hooks.json`: this repository's opt-in to
-  the Git guard and the shared check scripts under `hooks/project/`. See
+  its own copy of the Git guard and the shared check scripts under `hooks/project/`. See
   [Project Hooks](#project-hooks).
 - `codex/rules/pnpm-only.rules`: Codex execpolicy rules that forbid npm package
   commands and npx for Codex agents.
@@ -553,15 +552,16 @@ Both installers:
   memory disabled; on reinstall, re-apply only verbosity and memory settings
   for supported TOML syntax, preserving other user keys and backing up changed
   files (see [Codex CLI](#codex-cli));
-- create `~/.codex/hooks.json` if it is missing, enabling the npm guard for
-  Codex, and install `~/.codex/hooks/npm-guard.mjs` and
-  `~/.codex/rules/pnpm-only.rules`;
+- create `~/.codex/hooks.json` if it is missing, enabling the npm and Git guards
+  for Codex, or add a missing Git guard to an existing file after backing it up,
+  and install `~/.codex/hooks/npm-guard.mjs`, `~/.codex/hooks/git-guard.mjs`,
+  and `~/.codex/rules/pnpm-only.rules`;
 - create `~/.claude/settings.json` if it is missing, with sessions starting in
   bypass-permissions mode (full machine access, no prompts) on Ubuntu and in
   auto mode on macOS (see [Claude Code](#claude-code)), an inspection
   command allowlist, deny rules for env and secret files, `.envrc`, `~/.ssh/`,
   git commands that discard uncommitted work or force-push, and agent npm and
-  npx package commands, the npm guard as its only enabled hook, automatic
+  npx package commands, the npm and Git guards as its only enabled hooks, automatic
   memory and background memory consolidation disabled, and concise output; on
   reinstall, merge the seed into existing settings, preserving user-only keys
   and backing up changed files;
@@ -599,8 +599,10 @@ Both installers:
   monitoring ends; back up a differing file as `CLAUDE.md.backup-<timestamp>`;
 - copy every skill in `skills/` into both `~/.codex/skills` and
   `~/.claude/skills`;
-- copy the shared Git and npm guards into `~/.claude/hooks`;
-  only the settings seed enables a hook, and only the npm guard;
+- copy the shared Git and npm guards into `~/.claude/hooks`, where the settings
+  seed enables both;
+- warn when Node, the Git guard, or the hook that runs it is
+  missing for either client;
 - run bws-agent's installer, which installs the pinned `bws` CLI, creates the
   private `~/.config/bws` directory, installs `bws-secret-run` and its helper
   into `~/.local/bin`, copies the bws guard hook into `~/.claude/hooks` without
@@ -695,7 +697,7 @@ Reload the shell after installation so the managed `PATH` order, `git-sync`,
 and the other shell commands load. On Ubuntu, `claude` already runs before the
 reload, while `node` and `npm` come from fnm and need it, and so does `codex`,
 which comes from pnpm's global bin directory and runs `node`. The agent
-npm guard hook runs `node` too, so reload before relying on it. Reload on
+guard hooks run `node` too, so reload before relying on it. Reload on
 Ubuntu:
 
 ```sh
@@ -861,16 +863,16 @@ Trade-offs:
   checksum on Ubuntu and by Homebrew on macOS.
 - On Ubuntu, Node is reachable in interactive shells, through the `~/.bashrc`
   block, in login shells, through the `~/.profile` block, and in programs they
-  start. The agent npm guard hook depends on that, since it runs `node`.
+  start. The agent guard hooks depend on that, since they run `node`.
   Nothing is installed at `/usr/bin/node`, so cron jobs, system services,
   `sudo`, and a plain non-login `ssh host command` do not see it, and an agent
-  started from one of those runs its hooks without Node, so the npm guard does
-  not apply.
+  started from one of those runs its hooks without Node, so the npm and Git
+  guards do not apply.
 - macOS adds no login-shell block for Node. fnm's Node is on `PATH` only in
   shells that load `~/.zshrc`, which Terminal's login shells do, and in
   programs they start. An agent started outside one, for example by an app
-  launched from the Dock, runs its hooks without Node, so the npm guard does
-  not apply there.
+  launched from the Dock, runs its hooks without Node, so the npm and Git
+  guards do not apply there.
 
 #### Moving a Mac from nvm to fnm
 
@@ -1246,9 +1248,10 @@ goes in the record, not the guidance. The file
 also carries the tools inventory: connected services, Codex local tools, what is
 not available, and the rule to confirm before any write to an external service.
 
-The installer also seeds `~/.codex/hooks.json` when it is missing and refreshes
-`~/.codex/rules/pnpm-only.rules` on every run. Both keep Codex agents on pnpm;
-see [pnpm Only](#pnpm-only), including the one-time `/hooks` trust step.
+The installer also seeds `~/.codex/hooks.json` when it is missing, adds a
+missing Git guard to an existing one, and refreshes
+`~/.codex/rules/pnpm-only.rules` on every run; see [Git Guard](#git-guard) and
+[pnpm Only](#pnpm-only), including the one-time `/hooks` trust step.
 
 ### Decision And Bug Records
 
@@ -1380,18 +1383,17 @@ It also manages these machine-level assets in `~/.claude`:
 
 - `~/.claude/skills/`: the same skills installed for Codex, refreshed from
   `skills/` on every install.
-- `~/.claude/hooks/`: the guard hooks described below, installed but not
-  enabled, and the npm guard, which the settings seed enables.
+- `~/.claude/hooks/`: the npm and Git guards, which the settings seed enables.
 - `~/.claude/settings.json`: seeded with mode 600 when missing, with an
   inspection command allowlist, deny rules for `.env`, its private variants,
   and `.envrc`, `*.secret` and `*.token` files, `~/.config/bws/`, `~/.ssh/`,
   git commands that discard uncommitted work or force-push, and agent npm and
-  npx package commands, and the npm guard hook. On Ubuntu the seed sets
+  npx package commands, and the npm and Git guard hooks. On Ubuntu the seed sets
   `permissions.defaultMode: "bypassPermissions"`, so every session starts with
   full machine access and no permission prompts instead of Claude Code's
   built-in auto mode, and `skipDangerousModePermissionPrompt: true`, so the
   one-time bypass-mode warning does not block the first session. Deny rules and
-  the npm guard hook still apply in this mode; allow rules have no effect.
+  the guard hooks still apply in this mode; allow rules have no effect.
   Claude Code refuses this mode when run as root or under `sudo`. On macOS the
   installer merges `claude/config/settings.macos.json` over the seed, which
   sets `permissions.defaultMode: "auto"` and
@@ -1449,7 +1451,9 @@ flag anywhere after the subcommand: `git -C <dir> …`, `git reset HEAD --hard`,
 and `git clean build -f` are all denied. `git push --force-with-lease` and
 `--force-if-includes` stay allowed because the shared instructions require them
 after a rebase, and `git clean -n`, `git restore --staged <file>`, branch
-creation and switching, and feature-branch pushes stay allowed.
+creation and switching, and feature-branch pushes stay allowed. Pushes to
+`main` are left to the [Git Guard](#git-guard), because no setting lifts a deny
+rule and the owner can exempt a clone.
 
 Matching anywhere over-blocks, which is the accepted direction:
 
@@ -1477,8 +1481,8 @@ deny rules miss the same wrapped forms of git commands. A dependency or script
 a command starts reads files without any check at all. Keep real secrets out of
 files agents can reach: treat the `bws-env` skill and `bws-secret-run` as the
 operative protection, and enable `bws-guard.mjs` in projects that use BWS
-through an agent. bws-agent installs all three. In projects that enable it,
-`git-guard.mjs` catches the shell-wrapped git commands.
+through an agent. bws-agent installs all three. `git-guard.mjs` catches the
+shell-wrapped git commands.
 
 The seed does not enable Claude Code's sandbox. On Linux it enforces only
 concrete paths, not glob rules such as `//**/.env`, so it does not close the
@@ -1524,31 +1528,27 @@ refs, including the fast-forward-only default-branch update the `AGENTS.md` seed
 asks for, which Git refuses when it is not a fast-forward or the branch is
 checked out in a worktree. The prefix rule also permits forced refspecs,
 `--force`, and `--prune`. The allowlist permits named commands, unlike a hook, which executes
-arbitrary code in whatever repository the session happens to be in. The npm
-guard is the one hook the seed enables machine-wide: it reads only the proposed
-command and refuses npm and npx package commands, so the pnpm policy holds in
-every repository.
+arbitrary code in whatever repository the session happens to be in. The npm and Git
+guards are the only hooks the seed enables machine-wide, and they only refuse
+commands.
 
-### Project Hooks
+### Git Guard
 
 `hooks/git-guard.mjs` is a deterministic `PreToolUse` guard for the `Bash` tool.
 
 It blocks hook bypasses (`--no-verify`, `-n`), commits on `main`, and pushes
 that would land on `origin/main`, including the implicit `git push` from a
-`main` checkout. It also blocks commands that discard uncommitted work
+`main` checkout, a plain push from a branch that tracks it, and a push of every
+branch. It also blocks commands that discard uncommitted work
 (`reset --hard`, path `checkout`, working-tree `restore`, and `clean -f`
 without `-n`) and force-pushes other than `--force-with-lease`. It strips
 quotes from each token so it can inspect commands wrapped in `bash -c`,
 `sh -c`, and `eval`.
 
-The bws guard, `bws-guard.mjs`, moved to the bws-agent project, whose installer
-copies it to the same directory and whose README documents enabling it.
-
-The installer copies the git guard to `~/.claude/hooks` but never enables it,
-because a hook registered in `~/.claude/settings.json` runs in every repository
-on the machine. The client-neutral npm guard is the exception described in
-[pnpm Only](#pnpm-only). Opt in per project by adding this to the project's
-`.claude/settings.json`:
+The seeds enable the Git guard in every repository for both clients. The bws
+guard, `bws-guard.mjs`, moved to the bws-agent project, whose installer copies it
+to the same directory and whose README documents enabling it. On an existing
+machine, a full install merges this entry into `~/.claude/settings.json`:
 
 ```json
 {
@@ -1568,15 +1568,52 @@ on the machine. The client-neutral npm guard is the exception described in
 }
 ```
 
+For Codex, it adds the same entry to `~/.codex/hooks.json`, with the matcher
+`^Bash$` and the copy in `~/.codex/hooks`, unless the file already runs that
+copy before shell commands. It goes last, so hooks you already trusted stay trusted. Codex
+skips the new hook, with only a startup warning, until you trust it with
+`/hooks`; user-level hooks then run in untrusted projects too. A Codex hooks
+file that is a symlink, or that the installer cannot read as a JSON hooks file,
+is left alone, as is any existing one when Node is unavailable; add the entry by hand.
+Keep Codex current with `codex-update`: releases before about 0.170 tell a hook
+the session's directory even when a command runs in another one.
+
+To let agents work on `main` in one clone, such as a hobby or experimental
+project, run this in it yourself:
+
+```sh
+git config --local agents.allowMain true
+```
+
+The setting covers that clone's worktrees, is not committed, and must be set
+again in another clone, though a copy of the whole directory carries it; `git config --local --unset agents.allowMain` removes
+it. It lifts only the rules on `main`, for a plain `git commit` or a plain
+`git push` to one of the clone's remotes, when the guard is
+sure the command runs in that clone. It never covers a hook bypass, any kind of
+force-push, or deleting the remote's `main`, and discarding uncommitted work
+stays refused. The guard refuses agent commands that name the setting, except
+simple ones that read or remove it, search for it, or commit text about it. An agent set on granting itself the
+exemption could still do it, such as through a script or the file tools: this
+prevents accidents. `claude/hooks/README.md` lists what the exemption accepts.
+
+A new repository has no exemption, so an agent cannot commit on its `main`
+either; it uses a branch, or you exempt the clone.
+
+A client runs commands unguarded when the guard cannot start, for example
+without Node on `PATH`. Each full install warns when Node, the guard, or
+the hook that runs it is missing, or when Claude Code's hooks are all disabled.
+
 The guard is a backstop, not a security boundary: it can be evaded with exotic
-quoting and over-blocks shell text that merely mentions a guarded command, such
+quoting, variables that hold a refspec or directory, or aliases, and over-blocks shell text that merely mentions a guarded command, such
 as `echo 'git reset --hard'` or a heredoc. Over-blocking is the accepted
 failure direction. `claude/hooks/README.md` documents the details, and
 `./scripts/check.sh` runs its tests when Node.js is available.
 
+### Project Hooks
+
 This repository opts in through `.claude/settings.json` for Claude Code and
 `.codex/hooks.json` for Codex. Both configurations run the repository's copy
-of `git-guard.mjs` and the same check scripts for sessions opened here:
+of `git-guard.mjs`, alongside the installed one, and the same check scripts for sessions opened here:
 
 - A `SessionStart` hook records whether `./scripts/check.sh` passes before
   the agent changes anything.
@@ -1585,7 +1622,7 @@ of `git-guard.mjs` and the same check scripts for sessions opened here:
   output. On the third consecutive failure in the same stop sequence, the
   hook reports the failure and lets the turn end.
 
-The check adds about 3 seconds when a session starts and each time the agent
+The check adds about 10 seconds when a session starts and each time the agent
 finishes a turn with a passing baseline. The hooks keep their per-session
 state in `$TMPDIR`, or `/tmp` when it is unset. Resumed sessions keep their
 original baseline. A session start prunes state files untouched for a week.
@@ -1634,12 +1671,12 @@ or anything after a wrapper such as `sudo` or `xargs`.
 
 **Fresh machines** get everything enabled by the seeds. Codex additionally asks
 you to trust a new user-level hook once: start `codex`, run `/hooks`, and trust
-the npm guard. Until then Codex skips the hook, and the rules file still
+it. Until then Codex skips the hook, and the rules file still
 applies.
 
 **Existing Claude Code settings** gain the seed's permissions, including
-bypass-permissions mode on Ubuntu or auto mode on macOS, and npm guard on the
-next full install, with a backup when changed. To adopt just the agent guard manually, merge these entries into
+bypass-permissions mode on Ubuntu or auto mode on macOS, and both guards on the
+next full install, with a backup when changed. To adopt just the npm guard manually, merge these entries into
 `~/.claude/settings.json`:
 
 ```json
@@ -1672,7 +1709,7 @@ next full install, with a backup when changed. To adopt just the agent guard man
 }
 ```
 
-**Existing Codex hooks** in `~/.codex/hooks.json` are left alone too. Add a
+**Existing Codex hooks** in `~/.codex/hooks.json` do not gain the npm guard. Add a
 `PreToolUse` entry with matcher `^Bash$` and the command
 `node "$HOME/.codex/hooks/npm-guard.mjs"` (the seed writes the absolute path),
 then trust it with `/hooks`. The rules file needs no merge: Codex loads every

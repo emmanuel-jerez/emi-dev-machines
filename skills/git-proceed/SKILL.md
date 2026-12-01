@@ -124,6 +124,10 @@ files, caches, ports, databases, or Git state.
 1. Inspect repository state:
    - current path, branch, worktree list, remotes, and dirty files
    - default base branch and forge host
+   - on GitHub, with `gh-agent` installed, the `Rulesets` line of
+     `gh-agent status`. When it reports none, report `UNPROTECTED MAIN` in the
+     branch/worktree update: GitHub shows nothing that would stop an agent's
+     push to the default branch
    - open PRs and remote branches that match the requested objective or
      selected plan item, not only the current branch; reuse a matching source
      branch and update its existing PR instead of creating a duplicate

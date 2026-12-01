@@ -60,6 +60,15 @@
             "command": "node \"$HOME/.claude/hooks/npm-guard.mjs\""
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.claude/hooks/git-guard.mjs\""
+          }
+        ]
       }
     ]
   }
