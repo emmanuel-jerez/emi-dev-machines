@@ -2,7 +2,8 @@
 
 - **Found:** 2026-12-01, by the owner, while an agent worked on the Premier League app's PR #78
 - **Fixed in:** PR #24
-- **Area:** `agents/config/AGENTS.md`
+- **Area:** `agents/config/AGENTS.md`,
+  `.agents/skills/emi-dev-machines/rules/docs.md`
 - **Rule:** `agents/config/AGENTS.md` "Local service tools";
   `.agents/skills/emi-dev-machines/rules/docs.md`
 
@@ -27,6 +28,8 @@ local command, names `vercel-read-only`, and is pointed to from the "Not
 available" list. `scripts/check.sh` fails when the section loses its search rule
 or the tool's name. That protects the text but cannot tell whether an agent
 follows it, so there is no Guard line.
+Nothing stronger than text with a
+check fits, because no design or lint rule can see an agent overlook a command.
 Restoring the skill alone was rejected: a skill's description acts only once
 an agent thinks it applies, and this one had already decided there was no
 tool. A session hook that lists installed tools was rejected as one more hook
