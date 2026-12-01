@@ -1,6 +1,6 @@
 # 0026. Require approval before starting a coding task the user did not directly request
 
-- **Status:** Active
+- **Status:** Active, amended by [0036](0036-let-an-unapproved-agent-write-the-script-that-reads-a-log.md): one temporary script may be created before approval
 - **Date:** 2026-11-20
 - **Decided by:** the owner
 - **Where:** PR #14; `agents/config/AGENTS.md` "Approval before coding"; recorded as the exception in `AGENTS.md` "Safety Defaults", the local skill's "Conflict Policy", and `docs/reference.md` "Imported Engineering Skills"

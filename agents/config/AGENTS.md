@@ -27,7 +27,7 @@ it to its own file in `~/.agents/` and link it from here.
   is allowed. Do not edit or create files, make a branch or worktree, install
   dependencies, or write a prototype or tests. The one file you may create is
   the wrapper script the `bws-env` skill asks for, outside every project, to
-  run a read-only command in "Local service tools".
+  run a read-only command in "Local service tools"; delete it afterwards.
 - **Imported skills too:** This rule applies before any skill starts a coding
   task, including one whose own steps begin by writing tests or code.
 - **Scope:** An approval covers that task to its end, including the fixes its

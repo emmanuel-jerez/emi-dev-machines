@@ -417,7 +417,8 @@ grep -Fq '"defaultMode": "bypassPermissions"' "$repo_root/claude/config/settings
   fail "the shared settings seed must keep bypass permission mode for Ubuntu"
 
 # This project is hosted on GitHub only. GitLab assets, the GitLab-hosted
-# read-only CLIs, and their skills were removed and must not come back.
+# read-only CLIs, and their skills were removed from this repository and must
+# not come back to it. A tool installed from its own project is unaffected.
 for removed_asset in .gitlab-ci.yml .gitlab .gitlab-mr.toml skills/gitlab-mr \
   bin/gitlab-ssh-key-rotate skills/vercel-read-only skills/shopify-read-only \
   skills/neon-read-only; do
