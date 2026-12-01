@@ -136,6 +136,15 @@ Verified 2026-09-24 on the reference Linux machine (codex-cli 0.156.1, logged in
 | Claude Docs | Shareable living docs | Yes | No |
 | OpenAI Sites | Hosted sites: deploy, versions, env vars, domains, logs | No | Yes (26 tools) |
 
+## Local service tools
+
+Some services are reached through a command on this machine instead of a connector, and its name may not be the vendor's. `vercel` isn't installed, for example, while `vercel-read-only` may be.
+
+- **Look before you go without:** Before you call a service unavailable, ask the user to sign in, or work around missing access, list `~/.local/bin` and look for any command whose name contains the service's name. Read its `--help` before you use it. Checking only for the vendor's own command is not enough. Working around includes finding out what a log would say by other means, such as trial deployments, timing, or guesses.
+- **Vercel:** When `vercel-read-only` is installed, use it for projects, deployments, build logs, environment variable names, and domains. When a deployment fails, read its build log with `vercel-read-only build-logs` before anything else. It makes only read requests.
+- **Its token:** `vercel-read-only` needs a token from Bitwarden Secrets Manager. Run it through `bws-secret-run` as the `bws-env` skill describes, from the project's main checkout. A sibling worktree may not be mapped to a secrets account.
+- **Not installed:** Say so, and then treat the service as the sections below do.
+
 ## Codex local tools
 
 - **Built in:** shell (full machine access when the sandbox is bypassed, otherwise limited by the configured sandbox), `apply_patch`, web search and fetch, image generation, image viewing, goals, and its own sub-agents.
@@ -145,7 +154,7 @@ Verified 2026-09-24 on the reference Linux machine (codex-cli 0.156.1, logged in
 ## Not available
 
 - **Neither side:** Gmail, Google Calendar, Google Drive, Notion. On Claude's side these need sign-in in the claude.ai connector settings. They aren't installed in Codex.
-- **Claude only, needs sign-in:** Figma, Klaviyo, Meta, NetSuite, ShipBob, Vercel, Webflow, BigQuery, Microsoft 365, Cloudflare, Intelligems, Lifetimely, Loop, Docusign, Higgsfield, and others. In Claude Code, ask the user to authorize a connector when a task needs it; in Codex, report that the service is unavailable.
+- **Claude only, needs sign-in:** These are connectors; apply "Local service tools" first. Figma, Klaviyo, Meta, NetSuite, ShipBob, Vercel, Webflow, BigQuery, Microsoft 365, Cloudflare, Intelligems, Lifetimely, Loop, Docusign, Higgsfield, and others. In Claude Code, ask the user to authorize a connector when a task needs it; in Codex, report that the connector is unavailable.
 - **Codex on the reference machine:** no `node_repl`, no `cua_repl` or computer use, no browser automation plugins, and no Documents, PDF, Presentations, Spreadsheets, or Template Creator plugins. No local MCP servers are configured. Box, Outlook, SharePoint, and Teams aren't installed. For JavaScript, run `node` from the shell.
 
 ## Safety
