@@ -19,7 +19,7 @@ The lock is under `/tmp` because Codex's sandbox can write there and not to the 
 ## Rejected alternatives
 
 - **A wrapper that stays running beside the command:** it has to forward signals, and one killed outright leaves the suite running without the slot.
-- **Waiting in the kernel's queue, with a second process to report progress:** first come, first served, but a waiter that is killed leaves the second process holding its output, which hung a caller that reads to the end. Waiters try twice a second instead.
+- **Waiting in the kernel's queue, with a second process to report progress:** first come, first served, but a waiter that is killed leaves the second process holding its output, which hung a caller that reads to the end. Waiters try five times a second instead.
 - **A lock file holding a process ID:** a killed holder leaves it behind.
 - **Finding the holder among a call's parent processes:** it would also work where the environment is stripped, but process IDs mean different things in different sandboxes.
 - **macOS's `lockf`, or a tool to install:** perl's `flock` ships with macOS and makes the same system call as Linux's `flock`.

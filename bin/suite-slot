@@ -52,7 +52,7 @@ fi
 
 # Locks the open file on descriptor 8, which this process shares with the
 # helper, so the lock outlives the helper. macOS has no flock command. Trying again
-# twice a second gives up first come, first served, but leaves no waiting process
+# five times a second gives up first come, first served, but leaves no waiting process
 # behind when a waiter is killed.
 if command -v flock >/dev/null 2>&1; then
   try_lock() { flock -n 8; }
@@ -93,7 +93,7 @@ if [[ "$status" == 1 ]]; then
       report_wait "$SECONDS"
       next_report=$((SECONDS + 30))
     fi
-    sleep 0.5
+    sleep 0.2
     status="$(lock_status)"
   done
   trap - INT
