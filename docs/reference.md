@@ -585,8 +585,8 @@ Both installers:
   recording what each audit or
   review fix teaches, and why the accepted fix won, in the
   repository's agent guidance; and the tools
-  inventory (connected services, Codex local tools, what is not available, and
-  confirming before any write to an external service); back up a differing file next
+  inventory (connected services, local service tools, Codex local tools, what
+  is not available, and confirming before any write to an external service); back up a differing file next
   to it as `AGENTS.md.backup-<timestamp>` before replacement, leaving identical
   files and symlinks alone;
 - make `~/.codex/AGENTS.md` a symlink to `~/.agents/AGENTS.md`, so Codex reads
@@ -1160,6 +1160,9 @@ problem report, a review, an investigation, or a task the agent worked out
 itself from a branch name or dirty files, the agent says what it would change, where, and how it would verify
 it, then waits for the user's go-ahead. Until then it does only read-only work:
 no edits, branches, worktrees, dependency installs, prototypes, or new tests.
+It may bring the local default branch up to date, and create the temporary
+script that the secret runner needs to run a read-only local service tool,
+outside every project, deleting it afterwards.
 This holds whether the task would run through `git-proceed` or through a
 discovery, diagnosis, testing, or prototype workflow. An approval covers the
 task to its end, including the fixes its review loop makes, and a subagent
@@ -1245,8 +1248,9 @@ any route, also writes a decision or bug record in the same change and guards
 the bug with the strongest guardrail that fits, as
 [Decision And Bug Records](#decision-and-bug-records) describes; the incident
 goes in the record, not the guidance. The file
-also carries the tools inventory: connected services, Codex local tools, what is
-not available, and the rule to confirm before any write to an external service.
+also carries the tools inventory: connected services, local service tools,
+Codex local tools, what is not available, and the rule to confirm before any
+write to an external service.
 
 The installer also seeds `~/.codex/hooks.json` when it is missing, adds a
 missing Git guard to an existing one, and refreshes

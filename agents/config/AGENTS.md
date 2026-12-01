@@ -25,7 +25,10 @@ it to its own file in `~/.agents/` and link it from here.
 - **Before approval:** Do only read-only work: read code, fetch, look up docs,
   and run existing checks. The start-of-task update in "Before starting work"
   is allowed. Do not edit or create files, make a branch or worktree, install
-  dependencies, or write a prototype or tests.
+  dependencies, or write a prototype or tests. The one file you may create is
+  the wrapper script the `bws-env` skill asks for, outside every project, to
+  run a read-only command found through "Local service tools"; delete it
+  afterwards.
 - **Imported skills too:** This rule applies before any skill starts a coding
   task, including one whose own steps begin by writing tests or code.
 - **Scope:** An approval covers that task to its end, including the fixes its
@@ -136,6 +139,15 @@ Verified 2026-09-24 on the reference Linux machine (codex-cli 0.156.1, logged in
 | Claude Docs | Shareable living docs | Yes | No |
 | OpenAI Sites | Hosted sites: deploy, versions, env vars, domains, logs | No | Yes (26 tools) |
 
+## Local service tools
+
+Some services are reached through a command on this machine instead of a connector, and its name may not be the vendor's. For example, Vercel's may be `vercel-read-only` rather than `vercel`.
+
+- **Look before you go without:** Before you call a service unavailable, ask the user to sign in, or work around missing access, search the folders on `PATH`, `~/.local/bin` included, for any command whose name contains the service's name. Looking only for the vendor's own command is not enough. Read the command's `--help` before you use it. Inferring from a service's behavior what its logs or data would say is a workaround.
+- **Vercel:** When `vercel-read-only` is installed, use it for projects, deployments, build logs, environment variable names, and domains. When a deployment fails, read its build log with `vercel-read-only build-logs` before you change or push anything because of the failure. It makes only read requests. If it refuses a project, say so rather than widening its allowlist.
+- **Its token:** `vercel-read-only` needs a token from Bitwarden Secrets Manager, so run it as the `bws-env` skill describes.
+- **Not installed:** Say so, then go by "Connected services" and "Not available".
+
 ## Codex local tools
 
 - **Built in:** shell (full machine access when the sandbox is bypassed, otherwise limited by the configured sandbox), `apply_patch`, web search and fetch, image generation, image viewing, goals, and its own sub-agents.
@@ -144,8 +156,10 @@ Verified 2026-09-24 on the reference Linux machine (codex-cli 0.156.1, logged in
 
 ## Not available
 
+Follow "Local service tools" before treating a service as out of reach.
+
 - **Neither side:** Gmail, Google Calendar, Google Drive, Notion. On Claude's side these need sign-in in the claude.ai connector settings. They aren't installed in Codex.
-- **Claude only, needs sign-in:** Figma, Klaviyo, Meta, NetSuite, ShipBob, Vercel, Webflow, BigQuery, Microsoft 365, Cloudflare, Intelligems, Lifetimely, Loop, Docusign, Higgsfield, and others. In Claude Code, ask the user to authorize a connector when a task needs it; in Codex, report that the service is unavailable.
+- **Claude only, needs sign-in:** Figma, Klaviyo, Meta, NetSuite, ShipBob, Vercel, Webflow, BigQuery, Microsoft 365, Cloudflare, Intelligems, Lifetimely, Loop, Docusign, Higgsfield, and others. In Claude Code, ask the user to authorize a connector when a task needs it; in Codex, report that the connector is unavailable.
 - **Codex on the reference machine:** no `node_repl`, no `cua_repl` or computer use, no browser automation plugins, and no Documents, PDF, Presentations, Spreadsheets, or Template Creator plugins. No local MCP servers are configured. Box, Outlook, SharePoint, and Teams aren't installed. For JavaScript, run `node` from the shell.
 
 ## Safety

@@ -159,6 +159,15 @@ for claude_skill_copy in "$repo_root"/claude/skills/*; do
     fail "skills must stay client-neutral in skills/, not duplicated per client"
 done
 
+# Covers part of B0029: an agent that cannot name a local service tool works
+# around the service instead, so the always-loaded seed names it, says how to
+# look for others, and points there from the list of what is not available.
+for local_tool_text in '## Local service tools' '`vercel-read-only build-logs`' \
+  'search the folders on `PATH`' 'Follow "Local service tools" before'; do
+  grep -Fq "$local_tool_text" "$repo_root/agents/config/AGENTS.md" ||
+    fail "the shared seed must contain $local_tool_text"
+done
+
 # A seed names a skill's section by its exact heading (rules/docs.md), so the
 # pointer must resolve: `name` skill's "Heading" needs `## Heading` in
 # skills/name/SKILL.md. A renamed heading otherwise leaves agents following a
@@ -408,7 +417,8 @@ grep -Fq '"defaultMode": "bypassPermissions"' "$repo_root/claude/config/settings
   fail "the shared settings seed must keep bypass permission mode for Ubuntu"
 
 # This project is hosted on GitHub only. GitLab assets, the GitLab-hosted
-# read-only CLIs, and their skills were removed and must not come back.
+# read-only CLIs, and their skills were removed from this repository and must
+# not come back to it. A tool installed from its own project is unaffected.
 for removed_asset in .gitlab-ci.yml .gitlab .gitlab-mr.toml skills/gitlab-mr \
   bin/gitlab-ssh-key-rotate skills/vercel-read-only skills/shopify-read-only \
   skills/neon-read-only; do
