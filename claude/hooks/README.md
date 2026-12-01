@@ -9,8 +9,10 @@ exits `2` to block it and feed its stderr message back to Claude.
 
 - `git-guard.mjs` blocks hook bypasses (`--no-verify`, `-n`), commits made on
   `main`, and pushes that would land on `origin/main` — including the implicit
-  `git push` from a `main` checkout, `cd`/`git -C` into a `main` checkout, and
-  `git checkout main && git commit` chained in one call. It also blocks
+  `git push` from a `main` checkout, a plain push from a branch that tracks
+  `origin/main`, a push of every branch (`--all`, `--mirror`, or a wildcard),
+  `cd`/`git -C` into a `main` checkout, and `git checkout main && git commit`
+  chained in one call. It also blocks
   commands that discard uncommitted work (`reset --hard`, path `checkout`,
   working-tree `restore`, `clean -f` without `-n`) and force-pushes other than
   `--force-with-lease`. Tokens are stripped of surrounding quotes, so

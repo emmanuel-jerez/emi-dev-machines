@@ -26,4 +26,4 @@ Records: [B0001](0001-homebrew-node-shadowed-nvm-node.md), [B0003](0003-linux-go
 
 A guard that matches command text, such as a permission rule or a `PreToolUse` hook, lets through an equivalent spelling: a global option before the subcommand (`git -C <dir>`), a flag after an argument, or the command quoted inside `bash -c`, `sh -c`, or `eval`. Normalise or loosen the match so the dangerous part is found wherever it sits, accept the extra over-blocking as the safe direction, and verify against a list of spellings rather than by reading the pattern.
 
-Records: [B0013](0013-git-guard-missed-shell-wrapped-commands.md), [B0014](0014-positional-git-deny-rules-missed-forms.md).
+Records: [B0013](0013-git-guard-missed-shell-wrapped-commands.md), [B0014](0014-positional-git-deny-rules-missed-forms.md), [B0028](0028-git-guard-let-pushes-reach-main-by-other-spellings.md).

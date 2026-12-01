@@ -1,9 +1,10 @@
 // Run with: node --test hooks/*.test.mjs
 import assert from "node:assert/strict";
-import { execSync, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { execSync, spawn, spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import process from "node:process";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath, URL } from "node:url";
 
@@ -227,6 +228,162 @@ describe("git-guard pass-through", () => {
   ]) {
     test(`exits 0 for ${label}`, () => {
       assert.equal(runGuard(payload()).status, 0);
+    });
+  }
+});
+
+// Guards B0028: Git itself decides which spellings reach main. Each command
+// runs for real against a throwaway remote, and the guard must refuse every
+// one that moved the remote's main.
+describe("git-guard refuses every push that reaches main", () => {
+  let fixture = "";
+  const env = {
+    ...process.env,
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_AUTHOR_NAME: "t",
+    GIT_AUTHOR_EMAIL: "t@example.com",
+    GIT_COMMITTER_NAME: "t",
+    GIT_COMMITTER_EMAIL: "t@example.com",
+  };
+
+  function run(program, args, cwd, input) {
+    return new Promise((resolve, reject) => {
+      const child = spawn(program, args, { cwd, env });
+      let stdout = "";
+      child.stdout.on("data", (chunk) => (stdout += chunk));
+      child.stderr.resume();
+      child.on("error", reject);
+      child.on("close", (status) => resolve({ status, stdout }));
+      child.stdin.on("error", () => {});
+      child.stdin.end(input);
+    });
+  }
+
+  before(() => {
+    fixture = mkdtempSync(path.join(tmpdir(), "git-guard-push-"));
+    const sh = (command, cwd = fixture) =>
+      execSync(command, { cwd, env, stdio: "ignore" });
+    // The remote's HEAD is not main, so it also accepts main's deletion.
+    sh("git init --bare -b trunk --template= remote.git");
+    sh("git init -b main --template= work");
+    const work = path.join(fixture, "work");
+    sh("git remote add origin ../remote.git", work);
+    sh("git commit --allow-empty -m base", work);
+    sh("git push origin main", work);
+    sh("git branch chore/feature && git commit --allow-empty -m ahead", work);
+    sh("git switch --track -c chore/tracks-main origin/main", work);
+    sh("git commit --allow-empty -m task", work);
+  });
+  after(() => rmSync(fixture, { recursive: true, force: true }));
+
+  const refspecs = [
+    "",
+    "HEAD",
+    "@",
+    "main",
+    "+main",
+    "'main'",
+    "HEAD:main",
+    "@:main",
+    "HEAD:heads/main",
+    "HEAD:refs/heads/main",
+    "refs/heads/main",
+    "heads/main",
+    "main:main",
+    ":main",
+    "--delete main",
+    ":",
+    "+:",
+    "'refs/heads/*'",
+    "'refs/heads/*:refs/heads/*'",
+    "'refs/heads/m*:refs/heads/m*'",
+    "chore/feature main",
+    "chore/feature HEAD",
+    "chore/feature",
+    "main:chore/other",
+    "HEAD:chore/main",
+    "'refs/heads/chore/*:refs/heads/chore/*'",
+  ];
+  const commands = refspecs.map((refspec) => `git push origin ${refspec}`);
+  commands.push(
+    "git push",
+    "git push --all",
+    "git push --branches origin",
+    "git push --mirror origin",
+    "git push --all origin",
+    "git -c push.default=upstream push",
+    "git config push.default upstream && git push",
+  );
+  for (const push of ["push origin HEAD:main", "push origin main", "push --all"]) {
+    commands.push(
+      `/usr/bin/env git ${push}`,
+      `"$(command -v git)" ${push} || git ${push}`,
+      `$(dirname "$(command -v git)")/git ${push}`,
+      `git -C . ${push}`,
+      `git --no-pager -c user.name=x ${push}`,
+      `bash -c 'git ${push}'`,
+      `sh -c "git ${push}"`,
+      `eval git ${push}`,
+      `(git ${push})`,
+      `{ git ${push}; }`,
+      `echo $(git ${push})`,
+      `echo "$(git ${push})"`,
+      `echo \`git ${push}\``,
+      `true & git ${push}`,
+      `true 2>&1 && git ${push} 2>&1`,
+      `git status | cat; git ${push}`,
+      `git ${push.replace(" ", " \\\n  ")}`,
+      `cd . && git ${push}`,
+    );
+  }
+
+  test("every command that moves main is refused", async () => {
+    const reached = [];
+    const missed = [];
+    const cases = ["main", "chore/feature", "chore/tracks-main"].flatMap((branch) =>
+      commands.map((command) => ({ branch, command })),
+    );
+    async function check({ branch, command }, index) {
+      const copy = path.join(fixture, `case-${index}`);
+      for (const name of ["remote.git", "work"]) {
+        cpSync(path.join(fixture, name), path.join(copy, name), { recursive: true });
+      }
+      const work = path.join(copy, "work");
+      await run("git", ["switch", "--quiet", branch], work);
+      const mainOf = () =>
+        run("git", ["rev-parse", "--verify", "--quiet", "refs/heads/main"], path.join(copy, "remote.git"));
+      const guard = await run("node", [hookPath], work, JSON.stringify(bashPayload(command, work)));
+      const before = await mainOf();
+      await run("bash", ["-c", command], work);
+      const movedMain = (await mainOf()).stdout !== before.stdout;
+      if (movedMain) {
+        reached.push(command);
+        if (guard.status !== 2) missed.push(`${command} (on ${branch})`);
+      }
+    }
+    const queue = cases.entries();
+    await Promise.all(
+      Array.from({ length: 8 }, async () => {
+        for (const [index, item] of queue) await check(item, index);
+      }),
+    );
+    assert.deepEqual(missed, []);
+    // The comparison means nothing if the pushes stopped working.
+    assert.ok(reached.length >= 100, `only ${reached.length} commands reached main`);
+  });
+
+  for (const command of [
+    "git push origin chore/feature",
+    "git push origin main:chore/other",
+    "git push origin 'refs/heads/chore/*:refs/heads/chore/*'",
+    "git push origin HEAD 2>&1 | tail -3",
+    "git push -u origin @",
+    "git stash push --all",
+  ]) {
+    test(`allows ${command}`, () => {
+      const work = path.join(fixture, "work");
+      assert.equal(runGuard(bashPayload(command, work)).status, 0);
     });
   }
 });

@@ -3,7 +3,8 @@
 - **Applies to:** `.github/`, `bin/git-proceed`, `skills/git-proceed/`, `skills/github-pr/`, `skills/mr-pr-description/`, `hooks/git-guard.mjs`
 
 - Use an isolated task worktree for implementation work.
-- Never commit directly on `main`, push to `origin/main`, or bypass hooks.
+- Never commit directly on `main`, push to `origin/main`, or bypass hooks. The
+  settings seed denies agent pushes to `main` in every repository (D0035).
 - Rebase and push rebased branches as the shared seed's "Rebase, never merge",
   "When to rebase", and "Pushing rewritten history" rules describe. Never
   force-push `main`.

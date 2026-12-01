@@ -70,3 +70,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0025](0025-owner-go-ahead-read-as-inferred-task.md) | The owner's "git proceed with this" would have needed approval again | PR #14 |
 | [0026](0026-macos-awk-rejected-the-multi-line-rc-block.md) | macOS awk rejected the multi-line rc block | PR #19 |
 | [0027](0027-pnpm-hardening-went-to-a-config-file-pnpm-on-macos-never-reads.md) | pnpm hardening went to a config file pnpm on macOS never reads | PR #20 |
+| [0028](0028-git-guard-let-pushes-reach-main-by-other-spellings.md) | git-guard let pushes reach main by other spellings | PR #21 |

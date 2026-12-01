@@ -2,7 +2,8 @@
 // rules deterministically instead of relying on prose instructions:
 //   - never bypass Git hooks (--no-verify / -n on commit, --no-verify on push)
 //   - never commit directly on main
-//   - never push to main (branch arg or refspec target)
+//   - never push to main (branch arg, refspec target, upstream, or a push of
+//     every branch)
 //   - never discard uncommitted work (reset --hard, path checkout, working-tree
 //     restore, clean -f without -n)
 //   - never force-push except with --force-with-lease
@@ -17,7 +18,7 @@
 // matching can be evaded with exotic quoting, and it over-blocks shell text
 // that merely mentions a guarded git command, such as heredocs or a quoted
 // `echo 'git reset --hard'`. Over-blocking is the accepted failure direction.
-import { execSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import console from "node:console";
 import path from "node:path";
 import process from "node:process";
@@ -52,6 +53,10 @@ function stripQuotes(token) {
   return token.replace(/^["']|["']$/g, "");
 }
 
+function stripGroup(token) {
+  return token.replace(/^(?:\$\(|[({`])+|[)}`]+$/g, "");
+}
+
 function currentBranch(cwd) {
   try {
     return execSync("git branch --show-current", {
@@ -74,6 +79,25 @@ const globalOptionsWithValue = new Set([
   "--exec-path",
   "--namespace",
 ]);
+
+// Where a plain `git push` can go: the branch Git resolves for a push, and the
+// upstream. A branch created from origin/main tracks it, so a plain push lands
+// on main once push.default is `upstream`, which the same command can set.
+function plainPushReachesMain(cwd) {
+  return ["@{push}", "@{upstream}"].some((ref) => {
+    try {
+      return execFileSync("git", ["rev-parse", "--symbolic-full-name", ref], {
+        cwd,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      })
+        .trim()
+        .match(/^refs\/remotes\/[^/]+\/main$/);
+    } catch {
+      return false;
+    }
+  });
+}
 
 function parseGitInvocation(args) {
   let cwdOverride = null;
@@ -119,6 +143,20 @@ function targetsMain(token) {
   );
 }
 
+// `:` pushes every branch both sides have, and a wildcard destination such as
+// `refs/heads/*` can cover main without naming it.
+function coversMain(ref) {
+  if (ref === ":") {
+    return true;
+  }
+  const destination = ref.slice(ref.indexOf(":") + 1);
+  if (!destination.includes("*")) {
+    return false;
+  }
+  const [before, after] = destination.split("*");
+  return "refs/heads/main".startsWith(before) && "refs/heads/main".endsWith(after);
+}
+
 // Push-subcommand options that consume the next token as their value, so the
 // refspec finder must skip them (`git push -o ci.skip origin HEAD`).
 const pushOptionsWithValue = new Set([
@@ -153,17 +191,22 @@ function pushPositionals(rest) {
 // `git checkout/switch main` across segments so a chained
 // `cd <main-checkout> && git commit` or `git checkout main && git commit`
 // is still caught.
-const segments = command.split(/&&|\|\||;|\||\n/);
+// A backslash-newline continues a command, and a lone `&` ends one unless it
+// belongs to a redirection such as `2>&1` or `&>`.
+const segments = command
+  .replace(/\\\r?\n/g, " ")
+  .split(/&&|\|\||;|\||\n|(?<![<>&])&(?![>&])/);
 let effectiveCwd = typeof input.cwd === "string" ? input.cwd : process.cwd();
 let switchedToMain = false;
 
 for (const segment of segments) {
-  // Strip subshell/group punctuation so `(git push origin main)` still
-  // tokenizes as a git command.
+  // Strip subshell, group, and command-substitution punctuation so
+  // `(git push origin main)` and `$(git push origin main)` still tokenize as
+  // a git command.
   const tokens = segment
     .trim()
     .split(/\s+/)
-    .map((token) => stripQuotes(token.replace(/^[({]+|[)}]+$/g, "")));
+    .map((token) => stripQuotes(stripGroup(stripQuotes(stripGroup(token)))));
 
   if (tokens[0] === "cd" && tokens[1]) {
     const target = stripQuotes(tokens[1]);
@@ -173,7 +216,9 @@ for (const segment of segments) {
     continue;
   }
 
-  const gitIndex = tokens.indexOf("git");
+  const gitIndex = tokens.findIndex(
+    (token) => token === "git" || token.endsWith("/git"),
+  );
   if (gitIndex === -1) {
     continue;
   }
@@ -255,6 +300,15 @@ for (const segment of segments) {
         "Blocked by git-guard.mjs: never push to origin/main. Push the feature branch instead: git push -u origin HEAD.",
       );
     }
+    const refspecs = pushPositionals(rest).slice(1);
+    const pushesEveryBranch =
+      rest.some((token) => ["--all", "--branches", "--mirror"].includes(token)) ||
+      refspecs.some(coversMain);
+    if (pushesEveryBranch) {
+      block(
+        "Blocked by git-guard.mjs: never push to origin/main, which a push of every branch includes. Push the feature branch instead: git push -u origin HEAD.",
+      );
+    }
     const forced = rest.some(
       (token) =>
         token === "--force" ||
@@ -268,16 +322,21 @@ for (const segment of segments) {
     }
     // A push with no refspec (or only HEAD) pushes the current branch, so
     // `git push` / `git push origin HEAD` from a main checkout targets main
-    // without ever naming it.
-    const refspecs = pushPositionals(rest).slice(1);
+    // without ever naming it. `@` is Git's short name for HEAD.
     const pushesCurrentBranch =
-      refspecs.length === 0 || refspecs.every((ref) => ref === "HEAD");
+      refspecs.length === 0 ||
+      refspecs.some((ref) => ref === "HEAD" || ref === "@");
     if (
       pushesCurrentBranch &&
       (switchedToMain || currentBranch(gitCwd) === "main")
     ) {
       block(
         "Blocked by git-guard.mjs: never push while on main; the current branch would be pushed to origin/main. Switch to a feature branch first.",
+      );
+    }
+    if (refspecs.length === 0 && plainPushReachesMain(gitCwd)) {
+      block(
+        "Blocked by git-guard.mjs: never push to origin/main, which this branch tracks. Push the feature branch instead: git push -u origin HEAD.",
       );
     }
   }

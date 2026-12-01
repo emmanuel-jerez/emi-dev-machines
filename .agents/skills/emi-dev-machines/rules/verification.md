@@ -36,6 +36,10 @@
   `records` skill's tool need `node --test tests/agent-records.test.mjs`;
   `./scripts/check.sh` runs both. The tests use only the Node.js test runner,
   so they must not gain third-party dependencies.
+- Test a guard that decides what a command does against the program itself:
+  run each spelling for real on throwaway data, and require a refusal of every
+  one that had the effect, with a floor on how many did. A list of spellings
+  alone holds only those someone thought of (B0028).
 - A Node tool that reads a command's output with `execFileSync` or
   `spawnSync` sets `maxBuffer` well above Node's 1 MiB default. File lists from
   `git ls-files` pass that limit in a large repository and crash the tool with

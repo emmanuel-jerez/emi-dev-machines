@@ -560,7 +560,8 @@ Both installers:
   bypass-permissions mode (full machine access, no prompts) on Ubuntu and in
   auto mode on macOS (see [Claude Code](#claude-code)), an inspection
   command allowlist, deny rules for env and secret files, `.envrc`, `~/.ssh/`,
-  git commands that discard uncommitted work or force-push, and agent npm and
+  git commands that discard uncommitted work, force-push, or push to `main`,
+  and agent npm and
   npx package commands, the npm guard as its only enabled hook, automatic
   memory and background memory consolidation disabled, and concise output; on
   reinstall, merge the seed into existing settings, preserving user-only keys
@@ -1385,7 +1386,8 @@ It also manages these machine-level assets in `~/.claude`:
 - `~/.claude/settings.json`: seeded with mode 600 when missing, with an
   inspection command allowlist, deny rules for `.env`, its private variants,
   and `.envrc`, `*.secret` and `*.token` files, `~/.config/bws/`, `~/.ssh/`,
-  git commands that discard uncommitted work or force-push, and agent npm and
+  git commands that discard uncommitted work, force-push, or push to `main`,
+  and agent npm and
   npx package commands, and the npm guard hook. On Ubuntu the seed sets
   `permissions.defaultMode: "bypassPermissions"`, so every session starts with
   full machine access and no permission prompts instead of Claude Code's
@@ -1443,13 +1445,16 @@ The git rules deny `reset --hard`, path `checkout` (`checkout -- <path>`,
 `checkout <ref> -- <path>`, and a `checkout` whose last argument is `.`),
 working-tree `restore` (a last argument of `.`, or `--worktree` or `-W`
 anywhere after `restore`),
-`clean -f` and `--force`, and force-pushes through `--force`, `-f`, or a
-`+refspec`. Each rule is written as `git *<command>*<flag>`, so it matches the
+`clean -f` and `--force`, force-pushes through `--force`, `-f`, or a
+`+refspec`, and, in every repository, pushes that name `main` as their
+destination (`main`, `<source>:main`, or a ref ending in `heads/main`). Each rule is written as `git *<command>*<flag>`, so it matches the
 flag anywhere after the subcommand: `git -C <dir> …`, `git reset HEAD --hard`,
 and `git clean build -f` are all denied. `git push --force-with-lease` and
 `--force-if-includes` stay allowed because the shared instructions require them
 after a rebase, and `git clean -n`, `git restore --staged <file>`, branch
-creation and switching, and feature-branch pushes stay allowed.
+creation and switching, feature-branch pushes, and `git fetch origin main:main`
+stay allowed. A repository whose agents should push straight to `main` has no
+way to opt out, because no allow rule beats a deny; push there yourself.
 
 Matching anywhere over-blocks, which is the accepted direction:
 
@@ -1463,6 +1468,14 @@ Matching anywhere over-blocks, which is the accepted direction:
 - A `git commit -m` message, `git log --grep`, or `git stash push -m` that
   mentions one of these commands is denied; write such a message to a file
   and use `git commit -F <file>`.
+- A command that mentions `push` and later `main` as separate words is denied
+  even when it pushes nothing, such as `git commit -m "push to main"` followed
+  by more text.
+
+The push rules see only a destination the command names. They miss a plain
+`git push` or `git push origin HEAD` while on `main`, `--all`, `--mirror`, and
+a quoted `"main"`; `git-guard.mjs` catches those in projects that enable it.
+Codex has no machine-wide counterpart.
 
 `git restore <file>` and `git checkout <file>` without `--` still run, because
 a rule broad enough to catch them would also block `git restore --staged` and
@@ -1535,7 +1548,8 @@ every repository.
 
 It blocks hook bypasses (`--no-verify`, `-n`), commits on `main`, and pushes
 that would land on `origin/main`, including the implicit `git push` from a
-`main` checkout. It also blocks commands that discard uncommitted work
+`main` checkout, a plain push from a branch that tracks it, and a push of every
+branch. It also blocks commands that discard uncommitted work
 (`reset --hard`, path `checkout`, working-tree `restore`, and `clean -f`
 without `-n`) and force-pushes other than `--force-with-lease`. It strips
 quotes from each token so it can inspect commands wrapped in `bash -c`,
@@ -1567,6 +1581,10 @@ on the machine. The client-neutral npm guard is the exception described in
   }
 }
 ```
+
+For Codex, put the same block in the project's `.codex/hooks.json` with the
+matcher `^Bash$`, trust the project, and trust the hook with `/hooks`. Codex
+skips the hooks of an untrusted project with only a startup warning.
 
 The guard is a backstop, not a security boundary: it can be evaded with exotic
 quoting and over-blocks shell text that merely mentions a guarded command, such
