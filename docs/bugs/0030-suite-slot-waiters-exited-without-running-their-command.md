@@ -15,7 +15,7 @@ Under `set -e`, reading the file that names the holder ended the script. A holde
 
 ## Fix
 
-The file is written aside and moved into place, reading it can no longer fail the script, a holder that cannot write it runs without the slot, and a waiter no longer leaves a process behind to report on it. Retrying the read was the obvious fix, but it leaves the script one unexpected file away from not running the suite. No Guard line, because the tests cover the cases found, not every way `set -e` can end a script.
+The file is written aside and moved into place, reading it can no longer fail the script, a holder that cannot write it runs without the slot, and a waiter no longer leaves a process behind to report on it. Retrying the read was the obvious fix, but it leaves the script one unexpected file away from not running the suite. Dropping `set -e` would have ended the cause by design, but would let a failed step go unnoticed elsewhere in the script, and no static check tells a command that informs from one that matters. No Guard line, because the tests cover the cases found, not every way `set -e` can end a script.
 
 ## How to avoid it
 

@@ -1277,8 +1277,8 @@ command's own.
   never prints another suite's command, which could hold secrets.
 - A suite started by the slot's holder runs at once, so a project's scripts can
   nest, such as `verify` calling `test`. It recognises its holder by
-  `SUITE_SLOT_TOKEN`; a task runner that strips the environment must pass it on,
-  or the inner suite waits for the outer one.
+  `SUITE_SLOT_TOKEN` and `SUITE_SLOT_FD`; a task runner that strips the
+  environment must pass them on, or the inner suite waits for the outer one.
 - It locks with `flock`, or with perl on macOS, which has no `flock` command.
   When it cannot use the lock or say who holds it, it says so and runs the
   command.

@@ -26,10 +26,20 @@ say() {
   printf 'suite-slot: %s\n' "$1" >&2 || true
 }
 
+# The descriptor for the lock. A call made by the holder's own process, such as a
+# script that runs itself through suite-slot, must not reopen the one it holds:
+# that would free the slot for a moment.
+fd=8
+[[ "${SUITE_SLOT_FD:-}" == 8 ]] && fd=7
+
+close_lock() {
+  eval "exec $fd>&-" 2>/dev/null || true
+}
+
 run_without_slot() {
   say "$1; running without the slot."
   shift
-  exec 8>&-
+  close_lock
   exec "$@"
 }
 
@@ -46,23 +56,23 @@ read_holder() {
 # leaves behind does not keep the slot.
 mkdir -m 700 "$slot_dir" 2>/dev/null || true
 if [[ ! -d "$slot_dir" || -L "$slot_dir" || ! -O "$slot_dir" ]] ||
-  ! { exec 8>> "$lock_file"; } 2>/dev/null; then
+  ! { eval "exec $fd>> \"\$lock_file\""; } 2>/dev/null; then
   run_without_slot "cannot use $slot_dir" "$@"
 fi
 
-# Locks the open file on descriptor 8, which this process shares with the
+# Locks the open file on that descriptor, which this process shares with the
 # helper, so the lock outlives the helper. macOS has no flock command. Trying again
 # five times a second gives up first come, first served, but leaves no waiting process
 # behind when a waiter is killed.
 if command -v flock >/dev/null 2>&1; then
-  try_lock() { flock -n 8; }
+  try_lock() { flock -n "$fd"; }
 elif command -v perl >/dev/null 2>&1; then
   # Only "held by another" exits 1; perl's locale warnings would bury the status.
   try_lock() {
     PERL_BADLANG=0 perl -MFcntl=:flock -MErrno=EWOULDBLOCK -e '
-      open(F, ">>&=", 8) or exit 2;
+      open(F, ">>&=", $ARGV[0]) or exit 2;
       flock(F, LOCK_EX | LOCK_NB) or exit($! == EWOULDBLOCK ? 1 : 2);
-    ' 2> /dev/null
+    ' "$fd" 2> /dev/null
   }
 else
   run_without_slot 'found neither flock nor perl' "$@"
@@ -87,7 +97,7 @@ if [[ "$status" == 1 ]]; then
   # holder does not skip the wait.
   read_holder
   if [[ -n "${SUITE_SLOT_TOKEN:-}" && "$holder_token" == "$SUITE_SLOT_TOKEN" ]]; then
-    exec 8>&-
+    close_lock
     exec "$@"
   fi
   # Without this, an interrupt that the sleep takes would not end the wait.
@@ -99,7 +109,7 @@ if [[ "$status" == 1 ]]; then
       report_wait "$SECONDS"
       next_report=$((SECONDS + 30))
     fi
-    sleep 0.2
+    sleep 0.2 || true
     status="$(lock_status)"
   done
   trap - INT
@@ -116,5 +126,5 @@ if [[ -d "$holder_file" ]] ||
   # A nested call could not recognise its holder and would wait for it forever.
   run_without_slot "cannot write $holder_file" "$@"
 fi
-export SUITE_SLOT_TOKEN="$token"
+export SUITE_SLOT_TOKEN="$token" SUITE_SLOT_FD="$fd"
 exec "$@"

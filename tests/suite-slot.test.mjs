@@ -180,6 +180,29 @@ describe('each way to lock', { concurrency: true }, () => {
         assert.equal(result.stderr, '');
       });
 
+      test('a holder whose own process runs suite-slot again never frees the slot', async () => {
+        const log = path.join(env.SUITE_SLOT_DIR, 'log');
+        const inner = `echo start >> ${log}; sleep 0.02; echo end >> ${log}`;
+        const job = `exec ${slot} sh -c '${inner}'`;
+        const jobs = Array.from({ length: 24 }, () => start(['bash', '-c', job]));
+        for (const { done } of jobs) assert.equal((await done).status, 0);
+        assert.equal(readFileSync(log, 'utf8'), 'start\nend\n'.repeat(24));
+      });
+
+      test('a holder keeps the lock while its own process runs suite-slot again', async () => {
+        // The inner call holds still, and the lock must stay held beneath it.
+        const held = path.join(env.SUITE_SLOT_DIR, 'lock');
+        const first = start(['bash', '-c', `exec ${slot} sh -c 'echo up; read -r _'`]);
+        await until(() => first.out === 'up\n');
+        const fds = spawnSync('sh', ['-c', `ls -l /proc/${first.child.pid}/fd 2>/dev/null`], { encoding: 'utf8' }).stdout;
+        if (fds) assert.equal(fds.split('\n').filter((line) => line.endsWith(held)).length, 1);
+        const second = start(['echo', 'ran']);
+        await until(() => second.err !== '');
+        assert.equal(second.out, '');
+        first.child.stdin.end('\n');
+        assert.equal((await second.done).status, 0);
+      });
+
       test('a process that outlives its holder waits like any other', async () => {
         // Node marks the lock's descriptor close-on-exec, so only the token lives on.
         const go = path.join(env.SUITE_SLOT_DIR, 'go');
