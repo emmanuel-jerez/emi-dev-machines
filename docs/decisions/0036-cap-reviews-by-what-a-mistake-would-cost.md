@@ -2,7 +2,7 @@
 
 - **Status:** Active
 - **Date:** 2026-11-30
-- **Decided by:** the owner (none for docs, one plus a recheck for normal work, two plus one redesign for critical work; stopping on severity; one wording pass); which work falls in each tier, dropping the automatic narrowing, and fixing the last review's issues without another review are the implementer's, not yet confirmed by the owner
+- **Decided by:** the owner (none for docs, one plus a recheck for normal work, two plus one redesign for critical work; stopping on severity; one wording pass); which work falls in each tier, dropping the automatic narrowing, the extra review after a security issue or a rebase that changed behavior, and fixing the last review's issues without another review are the implementer's, not yet confirmed by the owner
 - **Where:** PR #23; `skills/git-proceed/SKILL.md`, "Review Depth"; `.agents/skills/emi-dev-machines/workflows/mr-review-loop.md`
 - **Area:** `skills/git-proceed/SKILL.md`, `.agents/skills/emi-dev-machines/workflows/mr-review-loop.md`
 

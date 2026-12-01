@@ -217,8 +217,8 @@ files, caches, ports, databases, or Git state.
     - follow that workflow's reviews, issue fixes, redesigns, limits, and
       closing staleness cleanup in full
     - with no such workflow, run the reviews the change's tier allows under
-      Review Depth, with the `code-review` skill, fix only their issues,
-      verify, commit, push, and update the description when scope changed
+      Review Depth, with the `code-review` skill, fix only their issues
+      and what its last pass covers, verify, commit, push, and update the description when scope changed
     - record each issue fix's lesson as the shared
       `Lessons from audits and reviews` instructions describe, plus anything
       the repository's workflow adds
@@ -299,7 +299,8 @@ between two, take the higher.
   where one can, and record it in the PR description as fixed after the last
   review. An issue you cannot fix goes under `Before merge:`.
 - A security or data-loss issue moves a standard change to critical. The
-  reviews already run count, and the next one covers the whole change.
+  reviews already run count, one more is always allowed, and it covers the
+  whole change.
 - After the last review, fix the wording it and earlier reviews noted, and the
   stale documentation, once and together. That pass needs no new review.
 
@@ -326,8 +327,7 @@ review.
 - Do not stop for human input. When a finding requires a product,
   architecture, scope, or risk-acceptance decision, make it with the
   repository's conflict policy, preferring least privilege and recoverable
-  behavior, and record the decision and why in the PR description, under
-  `## Decisions needing your nod` when the owner can judge its outcome.
+  behavior, and record the decision and why where `mr-pr-description` puts it.
 - Fix the underlying bounded concern class, record its lesson in the same
   commit as the shared `Lessons from audits and reviews` instructions describe,
   verify it, commit, push, update the PR record when needed, and use a

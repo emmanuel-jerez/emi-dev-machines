@@ -115,14 +115,15 @@ there is none, keep the line and say `No additional action required.`
 
 Fill `## Decisions needing your nod` from what the branch decided for the owner:
 
-- Every decision record the branch adds or changes whose `Decided by` line says
-  any part is not yet confirmed, or whose Status is Proposed. Read the
-  `Decided by` line, because an Active record can hold an unconfirmed part.
+- Every unconfirmed part of a decision record the branch adds or changes, read
+  from its `Decided by` line. Status is not enough: an Active record can hold
+  an unconfirmed part.
 - Every product, scope, or risk choice made while building or reviewing that
   the request did not settle, whether or not it has a record.
 
-Ask about outcomes the owner can judge without the code; a purely technical
-choice with no visible effect belongs under `## Why this approach`. A merge
+List a technical choice only when it has a record, and ask about the outcome it
+has, not the code. One without a record belongs under
+`## Where a reviewer should look`. A merge
 does not confirm these. The owner's answer does, and the record's `Decided by`
 line changes with it.
 
@@ -180,8 +181,8 @@ Before passing the final description file to the CLI, check:
 - `## The short version`, `## How we know it works`, `Before merge:`, and
   `After merge:` are present, and the headings follow the template order,
   unless a repository template or explicit user format applies.
-- `## Decisions needing your nod` lists every unconfirmed decision on the
-  branch, or is absent because there is none.
+- `## Decisions needing your nod` lists every decision the rules above put
+  there, or is absent because there is none.
 - Verification items use `- [ ]` task-list checkboxes and say what each check
   proves, unless the user or project convention requests checked boxes.
 - The body describes behavior, with no file-by-file or symbol changelog

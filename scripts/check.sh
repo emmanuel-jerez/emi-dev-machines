@@ -350,9 +350,11 @@ grep -Fq 'fresh independent reviewer' "$review_iterator" ||
   fail "missing fresh-reviewer iterator contract"
 # The limit lives in git-proceed's Review Depth section (D0036); the iterator
 # points there rather than keeping a second copy.
-grep -Fxq '## Review Depth' "$repo_root/skills/git-proceed/SKILL.md" &&
-  grep -Fq 'Two, then one redesign with its own review' "$repo_root/skills/git-proceed/SKILL.md" ||
-  fail "git-proceed must bound the reviews of each tier"
+for review_tier in '^\| Light \|.*\| None \|$' '^\| Standard \|.*\| One, then one recheck ' \
+  '^\| Critical \|.*\| Two, then one redesign with its own review \|$' '^## Review Depth$'; do
+  grep -Eq "$review_tier" "$repo_root/skills/git-proceed/SKILL.md" ||
+    fail "git-proceed must bound the reviews of each tier: $review_tier"
+done
 tr '\n' ' ' < "$review_iterator" | tr -s ' ' |
   grep -Fq "the \`git-proceed\` skill's \"Review Depth\" section" ||
   fail "the review iterator must take its limit from git-proceed's Review Depth"

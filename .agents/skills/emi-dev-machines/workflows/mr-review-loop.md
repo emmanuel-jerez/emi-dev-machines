@@ -93,13 +93,13 @@ repository:
 
 ## Safety limits
 
-- Run no more reviews and redesigns than Review Depth allows.
+- Run no more reviews and redesigns than Review Depth allows, plus the review
+  `git-proceed`'s "Conflicts With the Default Branch" section calls for.
 - Never stop to ask the user. When a finding needs a product, scope, or risk
   decision, make it with the conflict policy in
   .agents/skills/emi-dev-machines/SKILL.md, preferring least privilege,
   recoverable behavior, and user-owned state. Record the decision and why
-  under `## Decisions needing your nod`, or under
-  `## Where a reviewer should look` when it is technical, and continue.
+  where the `mr-pr-description` skill puts it, and continue.
 - Preserve every reviewer result in the task record or pull-request update so
   the next implementation step is auditable.
 - A reviewer can identify a concern, but only the implementation agent changes
@@ -145,7 +145,8 @@ the user.
 
 An issue repeats an earlier one when it has the same nature (the same kind of
 bug, contradiction, or failed requirement), however it is worded and wherever
-it appears. Patching it again is not allowed: the design produces it.
+it appears. When Review Depth calls for a redesign, do not patch the issue
+again: the design produces it.
 
 A redesign:
 
