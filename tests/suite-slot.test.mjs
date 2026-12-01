@@ -1,0 +1,169 @@
+// Tests for bin/suite-slot, through its command line only. Covers D0037.
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { after, before, beforeEach, describe, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const slot = path.resolve(import.meta.dirname, '../bin/suite-slot');
+const hasPerl = spawnSync('perl', ['-e', '1']).status === 0;
+const hasFlock = spawnSync('sh', ['-c', 'command -v flock']).status === 0;
+
+/** A PATH with everything the script needs except flock, as on macOS. */
+function pathWithoutFlock(root) {
+  const bin = path.join(root, 'bin');
+  mkdirSync(bin, { recursive: true });
+  for (const name of ['bash', 'sh', 'id', 'mkdir', 'date', 'sleep', 'cat', 'echo', 'true', 'perl', 'env']) {
+    const found = process.env.PATH.split(':').map((dir) => path.join(dir, name)).find((file) => existsSync(file));
+    if (found && !existsSync(path.join(bin, name))) symlinkSync(found, path.join(bin, name));
+  }
+  return bin;
+}
+
+const variants = [
+  { name: 'flock', skip: !hasFlock, env: () => ({}) },
+  { name: 'perl, as on macOS', skip: !hasPerl, env: (root) => ({ PATH: pathWithoutFlock(root) }) }
+];
+
+for (const variant of variants) {
+  describe(`suite-slot with ${variant.name}`, { skip: variant.skip }, () => {
+    let root = '';
+    let env = {};
+    const children = [];
+    before(() => {
+      root = mkdtempSync(path.join(tmpdir(), 'suite-slot-'));
+    });
+    beforeEach(() => {
+      const dir = mkdtempSync(path.join(root, 'slot-'));
+      chmodSync(dir, 0o700);
+      env = { ...process.env, ...variant.env(root), SUITE_SLOT_DIR: dir };
+      delete env.SUITE_SLOT_HOLDER;
+    });
+    after(() => {
+      // A failed assertion leaves its holder running.
+      for (const child of children) child.kill('SIGKILL');
+      rmSync(root, { recursive: true, force: true });
+    });
+
+    const run = (args, options = {}) =>
+      spawnSync(slot, args, { env, encoding: 'utf8', timeout: 20_000, ...options });
+
+    function start(args, options = {}) {
+      const child = spawn(slot, args, { env, ...options });
+      children.push(child);
+      const result = { child, out: '', err: '' };
+      child.stdout.on('data', (chunk) => (result.out += chunk));
+      child.stderr.on('data', (chunk) => (result.err += chunk));
+      result.done = new Promise((resolve) => child.on('close', (status, signal) => resolve({ status, signal })));
+      return result;
+    }
+    async function until(check) {
+      for (let tries = 0; tries < 400; tries += 1) {
+        if (check()) return;
+        await sleep(25);
+      }
+      assert.fail('condition not reached');
+    }
+
+    test('passes arguments, input, output, and the exit status through', () => {
+      const result = run(['sh', '-c', 'cat; echo "$1"; echo oops >&2; exit 7', 'x', 'two words'], { input: 'in ' });
+      assert.equal(result.status, 7);
+      assert.equal(result.stdout, 'in two words\n');
+      assert.equal(result.stderr, 'oops\n');
+    });
+
+    test('never runs two commands at once', async () => {
+      const log = path.join(env.SUITE_SLOT_DIR, 'log');
+      const job = `echo start >> ${log}; sleep 0.1; echo end >> ${log}`;
+      const jobs = Array.from({ length: 6 }, () => start(['sh', '-c', job]));
+      for (const { done } of jobs) assert.equal((await done).status, 0);
+      assert.equal(readFileSync(log, 'utf8'), 'start\nend\n'.repeat(6));
+    });
+
+    test('says which directory it waits for, and not the command', async () => {
+      const first = start(['sh', '-c', 'echo up; read -r _', 'sh', '--token=hidden'], { cwd: root });
+      await until(() => first.out === 'up\n');
+      const second = start(['true']);
+      await until(() => second.err !== '');
+      assert.match(second.err, /waited 0s for the full suite running in .*suite-slot-/);
+      assert.ok(second.err.includes(`pid ${first.child.pid}`));
+      assert.doesNotMatch(second.err, /hidden/);
+      first.child.stdin.end('\n');
+      assert.equal((await second.done).status, 0);
+    });
+
+    for (const signal of ['SIGTERM', 'SIGKILL']) {
+      test(`frees the slot when its holder gets ${signal}`, async () => {
+        const first = start(['sh', '-c', 'echo up; exec sleep 60']);
+        await until(() => first.out === 'up\n');
+        const second = start(['echo', 'ran']);
+        await until(() => second.err !== '');
+        first.child.kill(signal);
+        assert.equal((await first.done).signal, signal);
+        assert.equal((await second.done).status, 0);
+        assert.equal(second.out, 'ran\n');
+      });
+    }
+
+    test('a waiter that is killed does not keep the slot', async () => {
+      const first = start(['sh', '-c', 'echo up; read -r _']);
+      await until(() => first.out === 'up\n');
+      const second = start(['echo', 'never']);
+      await until(() => second.err !== '');
+      second.child.kill('SIGKILL');
+      first.child.stdin.end('\n');
+      await first.done;
+      assert.equal(run(['echo', 'next']).stdout, 'next\n');
+      assert.equal(second.out, '');
+    });
+
+    test('a nested call runs at once', () => {
+      const result = run([slot, 'sh', '-c', `${slot} echo inner`]);
+      assert.equal(result.stdout, 'inner\n');
+      assert.equal(result.stderr, '');
+    });
+
+    test('an inherited marker from an earlier holder does not skip the wait', async () => {
+      const first = start(['sh', '-c', 'echo up; read -r _']);
+      await until(() => first.out === 'up\n');
+      const second = start(['true'], { env: { ...env, SUITE_SLOT_HOLDER: '1' } });
+      await until(() => second.err !== '');
+      first.child.stdin.end('\n');
+      assert.equal((await second.done).status, 0);
+    });
+
+    test('runs without the slot when its directory cannot be trusted or used', () => {
+      const target = mkdtempSync(path.join(root, 'target-'));
+      const link = path.join(root, `link-${path.basename(target)}`);
+      symlinkSync(target, link);
+      const file = path.join(target, 'file');
+      writeFileSync(file, '');
+      for (const dir of [link, file]) {
+        const result = run([slot, 'echo', 'ran'], { env: { ...env, SUITE_SLOT_DIR: dir } });
+        assert.equal(result.stdout, 'ran\n');
+        assert.match(result.stderr, /running without the slot/);
+      }
+    });
+
+    test('without a command it explains itself', () => {
+      assert.equal(run([]).status, 2);
+      assert.equal(run(['--help']).status, 0);
+      assert.match(run(['--help']).stderr, /Usage: suite-slot/);
+    });
+  });
+}
+
+test('without flock or perl it runs the command and says so', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'suite-slot-'));
+  const bin = pathWithoutFlock(root);
+  rmSync(path.join(bin, 'perl'), { force: true });
+  const result = spawnSync(slot, ['echo', 'ran'], {
+    env: { PATH: bin, SUITE_SLOT_DIR: path.join(root, 'slot') },
+    encoding: 'utf8'
+  });
+  rmSync(root, { recursive: true, force: true });
+  assert.equal(result.stdout, 'ran\n');
+  assert.match(result.stderr, /found neither flock nor perl/);
+});

@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Runs a command while holding the machine's one slot for full test suites, so
+# suites from several agents, worktrees, and projects take turns.
+#
+# The command replaces this process and keeps the lock's file descriptor, so it
+# gets signals and returns its exit status directly, and the kernel frees the
+# slot when it ends, however it ends. A command started by the slot's holder
+# runs at once instead of waiting for itself.
+set -euo pipefail
+
+if [[ "$#" -eq 0 || "$1" == -h || "$1" == --help ]]; then
+  printf 'Usage: suite-slot <command> [args...]\n' >&2
+  printf 'Waits for the slot for full test suites on this machine, then runs the command.\n' >&2
+  [[ "$#" -gt 0 ]] && exit 0
+  exit 2
+fi
+
+# A fixed path under /tmp, whatever TMPDIR says: every client must use the same
+# lock, and Codex's sandbox can write to /tmp but not to the home directory.
+slot_dir="${SUITE_SLOT_DIR:-/tmp/suite-slot-$(id -u)}"
+lock_file="$slot_dir/lock"
+holder_file="$slot_dir/holder"
+
+run_without_slot() {
+  printf 'suite-slot: %s; running without the slot.\n' "$1" >&2
+  shift
+  export SUITE_SLOT_HOLDER="$$"
+  exec "$@"
+}
+
+holder_pid() {
+  local pid=''
+  [[ -f "$holder_file" ]] && read -r pid _ < "$holder_file"
+  printf '%s' "$pid"
+}
+
+if [[ -n "${SUITE_SLOT_HOLDER:-}" && "$(holder_pid)" == "$SUITE_SLOT_HOLDER" ]]; then
+  exec "$@"
+fi
+
+mkdir -m 700 "$slot_dir" 2>/dev/null || true
+if [[ ! -d "$slot_dir" || -L "$slot_dir" || ! -O "$slot_dir" ]] ||
+  ! { exec 9>> "$lock_file"; } 2>/dev/null; then
+  run_without_slot "cannot use $slot_dir" "$@"
+fi
+
+# Locks the open file on descriptor 9, which this process shares with the
+# helper, so the lock outlives the helper. macOS has no flock command.
+if command -v flock >/dev/null 2>&1; then
+  try_lock() { flock -n 9; }
+  wait_for_lock() { flock 9; }
+elif command -v perl >/dev/null 2>&1; then
+  try_lock() { perl -MFcntl=:flock -e 'open(F, ">>&=", 9) or exit 1; flock(F, LOCK_EX | LOCK_NB) or exit 1'; }
+  wait_for_lock() { perl -MFcntl=:flock -e 'open(F, ">>&=", 9) or exit 1; flock(F, LOCK_EX) or exit 1'; }
+else
+  run_without_slot 'found neither flock nor perl' "$@"
+fi
+
+report_wait() {
+  local pid='' since='' directory=''
+  [[ -f "$holder_file" ]] && read -r pid since directory < "$holder_file"
+  printf 'suite-slot: waited %ss for the full suite running in %s (pid %s, since %s)\n' \
+    "$1" "${directory:-an unknown directory}" "${pid:-unknown}" "${since:-unknown}" >&2
+}
+
+if ! try_lock; then
+  report_wait 0
+  # Reports every 30 seconds, and ends with this process even if it is killed.
+  (
+    exec 9>&-
+    waited=0
+    while sleep 5 > /dev/null 2>&1 && kill -0 "$$" 2>/dev/null; do
+      waited=$((waited + 5))
+      [[ $((waited % 30)) -ne 0 ]] || report_wait "$waited"
+    done
+  ) &
+  reporter="$!"
+  locked=true
+  wait_for_lock < /dev/null > /dev/null 2>&1 || locked=false
+  kill "$reporter" 2>/dev/null || true
+  [[ "$locked" == true ]] || run_without_slot 'could not wait for the lock' "$@"
+fi
+
+# No command text: arguments can hold secrets.
+printf '%s %s %s\n' "$$" "$(date +%H:%M:%S)" "$PWD" > "$holder_file"
+export SUITE_SLOT_HOLDER="$$"
+exec "$@"

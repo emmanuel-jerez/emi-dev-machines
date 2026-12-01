@@ -89,6 +89,10 @@ Correct stale plan facts instead of bending the implementation to match them.
 
 ## Parallel Work
 
+Follow the shared instructions' "Full test suites" section: one full suite at a
+time on the machine. Give each reviewer the verification result for its source
+tip, so it runs only focused tests.
+
 Run independent work in parallel by default when it is safe, within the
 runner's concurrency limits. Two steps are independent when neither needs the
 other's output and neither writes anything the other reads or writes, such as

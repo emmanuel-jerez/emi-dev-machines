@@ -2036,10 +2036,12 @@ fi
 mkdir -p "$HOME/.local/bin"
 cp "$repo_root/tests/fixtures/legacy-npm-wrapper" "$HOME/.local/bin/npm"
 install_local_bin_commands
-for command_name in git-proceed agent-records codex-update pnpm-update machine-update; do
+for command_name in git-proceed agent-records suite-slot codex-update pnpm-update machine-update; do
   [[ -x "$HOME/.local/bin/$command_name" ]] || fail "missing $command_name in ~/.local/bin"
 done
 [[ ! -e "$HOME/.local/bin/npm" ]] || fail "the legacy npm wrapper was not removed"
+[[ "$(SUITE_SLOT_HOLDER='' SUITE_SLOT_DIR="$temp_root/slot" "$HOME/.local/bin/suite-slot" echo ran)" == ran ]] ||
+  fail "the installed suite-slot did not run its command"
 
 # agent-records runs the tool the records skill installed, and says how to
 # install it when no client has the skill.

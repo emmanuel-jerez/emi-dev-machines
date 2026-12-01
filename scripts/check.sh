@@ -5,6 +5,11 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# This is a full suite, so it takes its turn with the machine's others (D0037).
+if [[ -z "${SUITE_SLOT_HOLDER:-}" ]]; then
+  exec "$repo_root/bin/suite-slot" "$repo_root/scripts/check.sh" "$@"
+fi
+
 fail() {
   printf 'check failed: %s\n' "$1" >&2
   exit 1
@@ -26,6 +31,7 @@ shell_files=(
   bin/machine-update
   bin/git-proceed
   bin/agent-records
+  bin/suite-slot
   hooks/project/check-baseline.sh
   hooks/project/check-on-stop.sh
 )
@@ -59,6 +65,7 @@ portable_files=(
   bin/machine-update
   bin/git-proceed
   bin/agent-records
+  bin/suite-slot
   hooks/project/check-baseline.sh
   hooks/project/check-on-stop.sh
 )
@@ -101,6 +108,7 @@ required_paths=(
   "shell/zshrc.custom"
   "shell/profile.custom"
   "tests/test-install.sh"
+  "tests/suite-slot.test.mjs"
 )
 
 for required_path in "${required_paths[@]}" "${shell_files[@]}"; do
