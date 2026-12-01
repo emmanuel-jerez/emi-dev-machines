@@ -1161,8 +1161,8 @@ itself from a branch name or dirty files, the agent says what it would change, w
 it, then waits for the user's go-ahead. Until then it does only read-only work:
 no edits, branches, worktrees, dependency installs, prototypes, or new tests.
 It may bring the local default branch up to date, and create the temporary
-script that the secret runner needs to run a read-only tool, outside every
-project.
+script that the secret runner needs to run a read-only local service tool,
+outside every project, deleting it afterwards.
 This holds whether the task would run through `git-proceed` or through a
 discovery, diagnosis, testing, or prototype workflow. An approval covers the
 task to its end, including the fixes its review loop makes, and a subagent

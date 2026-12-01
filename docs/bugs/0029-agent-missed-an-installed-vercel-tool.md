@@ -3,7 +3,7 @@
 - **Found:** 2026-12-01, by the owner, while an agent worked on the Premier League app's PR #78
 - **Fixed in:** PR #24
 - **Area:** `agents/config/AGENTS.md`,
-  `.agents/skills/emi-dev-machines/rules/docs.md`
+  `.agents/skills/emi-dev-machines/rules/docs.md`, `scripts/check.sh`
 - **Rule:** `agents/config/AGENTS.md` "Local service tools";
   `.agents/skills/emi-dev-machines/rules/docs.md`
 

@@ -1,9 +1,9 @@
-# 0036. Let an unapproved agent write the script that reads a log
+# 0036. Let an unapproved agent write a read-only tool's script
 
-- **Status:** Active, amends [0026](0026-require-approval-before-unrequested-coding.md)
+- **Status:** Active
 - **Date:** 2026-12-01
 - **Decided by:** the owner
-- **Where:** PR #24; `agents/config/AGENTS.md` "Approval before coding" ("Before approval")
+- **Where:** PR #24; `agents/config/AGENTS.md` "Approval before coding" ("Before approval"); an exception to [0026](0026-require-approval-before-unrequested-coding.md), which otherwise stands
 - **Area:** `agents/config/AGENTS.md`
 
 ## Context
@@ -16,8 +16,8 @@ deployment failed could not read the log that answers the question.
 ## Decision
 
 Before approval, an agent may create one kind of file: the wrapper script the
-`bws-env` skill asks for, outside every project, to run a read-only command in
-the seed's "Local service tools" section. It deletes the script afterwards.
+`bws-env` skill asks for, outside every project, to run a read-only command found
+through the seed's "Local service tools" section. It deletes the script afterwards.
 
 ## Rejected alternatives
 
