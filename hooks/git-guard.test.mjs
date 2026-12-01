@@ -211,6 +211,13 @@ describe("git-guard shell wrappers", () => {
     "bash -c 'git commit --no-verify -m x'",
     'git commit -m "feat(x): y" --no-verify',
     "GIT_WORK_TREE=/x/git git reset --hard",
+    'git commit -m "docs & tests" --no-verify',
+    'git commit -m "Q&A" -n',
+    'GIT_COMMITTER_DATE="$(git log -1 --format=%cI)" git commit --no-verify -m x',
+    "V=`git describe` git reset --hard",
+    "# <https://x.y>\ngit clean -fd",
+    "git push origin +$(git branch --show-current)",
+    "git push origin +`git branch --show-current`",
   ]) {
     test(`blocks ${command}`, () => {
       assert.equal(runGuard(bashPayload(command)).status, 2);
@@ -323,6 +330,18 @@ describe("git-guard refuses every push that reaches main", () => {
     "git push origin `git branch --show-current`",
     'b=$(git branch --show-current); git push origin "$b"',
     "git push --al",
+    "git push --b",
+    "git push --m origin",
+    "git -c push.default=matching push",
+    "git config push.default matching; git push",
+    "B=$(git branch --show-current) git push origin main",
+    'B="$(git log -1 --format=%cI)" git push origin main',
+    "# fix <foo>\ngit push origin main",
+    "# a ->\ngit push origin main",
+    'x="Q&A" git push origin main',
+    "R=$(cd .. && pwd); git push origin HEAD",
+    "cd / && cd - >/dev/null && out=$(git push origin HEAD)",
+    "x=$(echo $(git push origin main))",
     "git push --mirr origin",
     "git push origin main>/dev/null",
     "git push origin main >log 2>&1",
@@ -401,6 +420,9 @@ describe("git-guard refuses every push that reaches main", () => {
     "git push origin chore/feature >/dev/null 2>&1",
     'git commit --allow-empty -m "feat(x): a > b & c"',
     "GIT_TRACE=/tmp/nothing/git git status",
+    "git push -u origin $(git branch --show-current)",
+    "git push --tags",
+    "git log --oneline $(git merge-base main HEAD)..HEAD > log.txt",
   ]) {
     test(`allows ${command}`, () => {
       const work = path.join(fixture, "work");

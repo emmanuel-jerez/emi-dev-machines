@@ -53,12 +53,6 @@ function stripQuotes(token) {
   return token.replace(/^["']|["']$/g, "");
 }
 
-// `(git`, `"$(git`, and `out=$(git` all start the command `git`.
-function commandWord(token) {
-  const bare = token.replace(/[)}`"']+$/, "").replace(/^.*(?:\$\(|`)/, "");
-  return stripQuotes(bare.replace(/^["'({]+/, ""));
-}
-
 function currentBranch(cwd) {
   try {
     return execSync("git branch --show-current", {
@@ -188,62 +182,117 @@ function pushPositionals(rest) {
   return positionals;
 }
 
-// Inspect each simple command in the shell line separately so a guard match
-// in one segment cannot be hidden behind chaining or pipes. Track `cd` and
-// `git checkout/switch main` across segments so a chained
-// `cd <main-checkout> && git commit` or `git checkout main && git commit`
-// is still caught.
-// A backslash-newline continues a command. Redirections are dropped, so that
-// `origin 2>&1` and `main>log` read as Git sees them and a lone `&` left over
-// ends a command.
-const segments = command
-  .replace(/\\\r?\n/g, " ")
-  .replace(/(?:(?<=\s)\d+|&)?(?:>{1,2}[|&]?|<)\s*[^\s;|&()<>]*/g, " ")
-  .split(/&&|\|\||;|\||\n|&/);
-let effectiveCwd = typeof input.cwd === "string" ? input.cwd : process.cwd();
-let switchedToMain = false;
+// Shell text has no one right token stream without a real shell parser, and a
+// normalisation that exposes one spelling can hide another. So read the command
+// several ways and block when any reading finds a violation: each reading can
+// only add blocks. `inspectCommand` tracks `cd` and `git checkout/switch main`
+// across segments, so a chained `cd <main-checkout> && git commit` or
+// `git checkout main && git commit` is still caught, and returns every
+// directory it saw.
+function inspectCommand(text, separators, startCwd) {
+  const state = { cwd: startCwd, switchedToMain: false };
+  const visited = new Set([startCwd]);
 
-for (const segment of segments) {
-  const tokens = segment
-    .trim()
-    .split(/\s+/)
-    .map(commandWord);
+  // Inspect each simple command separately so a match in one segment cannot be
+  // hidden behind chaining or pipes.
+  for (const segment of text.split(separators)) {
+    // Strip subshell/group punctuation so `(git push origin main)` still
+    // tokenizes as a git command.
+    const tokens = segment
+      .trim()
+      .split(/\s+/)
+      .map((token) => stripQuotes(token.replace(/^[({]+|[)}]+$/g, "")));
 
-  if (tokens[0] === "cd" && tokens[1]) {
-    const target = stripQuotes(tokens[1]);
-    if (!target.startsWith("-")) {
-      effectiveCwd = path.resolve(effectiveCwd, target);
+    if (tokens[0] === "cd" && tokens[1]) {
+      const target = stripQuotes(tokens[1]);
+      if (!target.startsWith("-")) {
+        state.cwd = path.resolve(state.cwd, target);
+        visited.add(state.cwd);
+      }
+      continue;
     }
-    continue;
-  }
 
-  // A path ending in /git can be the program or just an argument, as in
-  // `GIT_DIR=/srv/git git push`, so inspect each one up to the first plain git.
-  const plainGit = tokens.indexOf("git");
-  const programs = tokens
-    .map((token, index) => ({ token, index }))
-    .filter(
-      ({ token, index }) =>
-        index === plainGit ||
-        (token.endsWith("/git") && (plainGit === -1 || index < plainGit)),
-    );
-  for (const { index } of programs) {
-    inspectGit(tokens.slice(index + 1), segment);
+    // A path ending in /git can be the program or just an argument, as in
+    // `GIT_DIR=/srv/git git push`, so inspect each one up to the first plain git.
+    const plainGit = tokens.indexOf("git");
+    tokens.forEach((token, index) => {
+      const pathToGit =
+        token.endsWith("/git") && (plainGit === -1 || index < plainGit);
+      if (index === plainGit || pathToGit) {
+        inspectGit(tokens.slice(index + 1), segment, state);
+      }
+    });
   }
+  return visited;
 }
 
-function inspectGit(args, segment) {
+// Takes `$(...)` and backtick substitutions out of a command, leaving `$_` in
+// their place, and returns the commands inside them as well.
+function splitSubstitutions(text) {
+  const inner = [];
+  let outer = "";
+  let index = 0;
+  while (index < text.length) {
+    const open = text.startsWith("$(", index) ? 2 : text[index] === "`" ? 1 : 0;
+    if (open === 0) {
+      outer += text[index];
+      index += 1;
+      continue;
+    }
+    const start = index + open;
+    let end = start;
+    let depth = 1;
+    while (end < text.length) {
+      if (open === 1 && text[end] === "`") break;
+      if (open === 2 && text[end] === "(") depth += 1;
+      if (open === 2 && text[end] === ")" && (depth -= 1) === 0) break;
+      end += 1;
+    }
+    inner.push(text.slice(start, end));
+    outer += "$_";
+    index = end + 1;
+  }
+  return { outer, inner };
+}
+
+const plainSeparators = /&&|\|\||;|\||\n/;
+const startCwd = typeof input.cwd === "string" ? input.cwd : process.cwd();
+
+// The text as written.
+inspectCommand(command, plainSeparators, startCwd);
+
+// The text as the shell runs it: a backslash-newline joins lines, redirections
+// such as `2>&1` and `main>log` are not arguments, a lone `&` ends a command,
+// and substitutions are commands of their own.
+const redirection = /(?:(?<=\s)\d+|&)?(?:>{1,2}[|&]?|<)[ \t]*[^\s;|&()<>]*/g;
+function inspectAsRun(text, cwds) {
+  const { outer, inner } = splitSubstitutions(text);
+  const seen = new Set(cwds);
+  for (const cwd of cwds) {
+    const visited = inspectCommand(
+      outer.replace(redirection, " "),
+      /&&|\|\||;|\||\n|&/,
+      cwd,
+    );
+    visited.forEach((directory) => seen.add(directory));
+  }
+  inner.forEach((nested) => inspectAsRun(nested, seen));
+}
+inspectAsRun(command.replace(/\\\r?\n/g, " "), [startCwd]);
+process.exit(0);
+
+function inspectGit(args, segment, state) {
   const { subcommand, rest, cwdOverride } = parseGitInvocation(args);
   const gitCwd = cwdOverride
-    ? path.resolve(effectiveCwd, cwdOverride)
-    : effectiveCwd;
+    ? path.resolve(state.cwd, cwdOverride)
+    : state.cwd;
 
   if (subcommand === "checkout" || subcommand === "switch") {
     const branchTarget = rest.find((token) => !token.startsWith("-"));
-    switchedToMain =
+    state.switchedToMain =
       branchTarget !== undefined
         ? stripQuotes(branchTarget) === "main"
-        : switchedToMain;
+        : state.switchedToMain;
   }
 
   if (subcommand === "reset" && rest.includes("--hard")) {
@@ -291,7 +340,7 @@ function inspectGit(args, segment) {
         "Blocked by git-guard.mjs: git commit must not bypass hooks. Remove --no-verify/-n and let pre-commit hooks run.",
       );
     }
-    if (switchedToMain || currentBranch(gitCwd) === "main") {
+    if (state.switchedToMain || currentBranch(gitCwd) === "main") {
       block(
         "Blocked by git-guard.mjs: never commit directly on main. Create a feature/fix/docs/chore branch first.",
       );
@@ -312,7 +361,8 @@ function inspectGit(args, segment) {
     const refspecs = pushPositionals(rest).slice(1);
     // Git accepts any unambiguous start of a long option.
     const pushesEveryBranch =
-      rest.some((token) => /^--(?:all?|br[a-z]*|mi[a-z]*)$/.test(token)) ||
+      rest.some((token) => /^--(?:all?|b[a-z]*|m[a-z]*)$/.test(token)) ||
+      (refspecs.length === 0 && /push\.default[= ]matching/.test(command)) ||
       refspecs.some(coversMain);
     if (pushesEveryBranch) {
       block(
@@ -340,13 +390,17 @@ function inspectGit(args, segment) {
       refspecs.some((ref) => ref === "HEAD" || ref === "@");
     if (
       pushesCurrentBranch &&
-      (switchedToMain || currentBranch(gitCwd) === "main")
+      (state.switchedToMain || currentBranch(gitCwd) === "main")
     ) {
       block(
         "Blocked by git-guard.mjs: never push while on main; the current branch would be pushed to origin/main. Switch to a feature branch first.",
       );
     }
-    if (refspecs.length === 0 && plainPushReachesMain(gitCwd)) {
+    if (
+      refspecs.length === 0 &&
+      !rest.includes("--tags") &&
+      plainPushReachesMain(gitCwd)
+    ) {
       block(
         "Blocked by git-guard.mjs: never push to origin/main, which this branch tracks. Push the feature branch instead: git push -u origin HEAD.",
       );
@@ -354,4 +408,3 @@ function inspectGit(args, segment) {
   }
 }
 
-process.exit(0);
