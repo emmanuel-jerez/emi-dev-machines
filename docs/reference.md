@@ -167,8 +167,8 @@ that protect those areas, follow the repository's pull request review iterator.
 When the current agent runner can launch internal reviewers, it runs fresh,
 independent, read-only reviews, each running the imported `code-review` skill
 against the target branch with the originating request as the spec, until one
-reports no issues or the limit below ends the loop. An issue is a bug, a complete contradiction,
-or a failure of a requirement, including a request carried out only partly.
+reports no issues or the limit below ends the loop. An issue is a bug, a
+complete contradiction, or a failure of a requirement, including a request carried out only partly.
 Documentation that still describes behavior from before the pull request is
 stale and waits for the staleness cleanup. Everything else is a note, recorded
 in the description; only its wording is fixed, in the last pass. The loop never stops to ask the

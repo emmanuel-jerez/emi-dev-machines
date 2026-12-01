@@ -3,10 +3,10 @@
 Use this workflow after creating or updating a GitHub pull request that changes
 an installer, privilege boundary, BWS or secret handling, machine-wide
 configuration, agent guidance this repository installs, or the validation that protects those
-areas. These changes are in the `git-proceed` skill's critical tier. Its
-"Review Depth" section sets how many reviews they get, what each covers, what
-earns another, when to redesign, and what happens after the last; this workflow
-adds only how this repository runs them. Other pull requests here follow that
+areas. These changes are critical in the `git-proceed` skill's "Review Depth"
+section, which sets how many reviews they get, what each covers, what earns
+another, when to redesign, and what happens after the last. This workflow adds
+only how this repository runs them. Other pull requests here follow that
 section alone.
 
 ## Goal and roles
@@ -133,12 +133,12 @@ repository:
 5. Run the next review Review Depth allows, with new sub-agents.
 
 The iterator succeeds when the newest review reports no issues. When Review
-Depth ends it instead, report what was fixed after the last review. When a review's only
-issues are flip-flops, the iterator ends too, with those unclear requirements
+Depth ends it instead, report what was fixed after the last review. When a
+review's only issues are flip-flops, the iterator ends too, with those unclear requirements
 recorded; report that as finished with unclear requirements, not as clean.
 However the iterator ends, run the Staleness cleanup before handing back.
-Report the number of reviews, any redesign, the lessons recorded, any unclear requirements, what the
-cleanup changed, and the final verdict when handing the pull request back to
+Report the number of reviews, any redesign, the lessons recorded, any unclear
+requirements, what the cleanup changed, and the final verdict when handing the pull request back to
 the user.
 
 ## Redesign
