@@ -121,7 +121,7 @@ Fill `## Decisions needing your nod` from what the branch decided for the owner:
 - Every product, scope, or risk choice made while building or reviewing that
   the request did not settle, whether or not it has a record.
 
-List a technical choice only when it has a record, and ask about the outcome it
+List a technical choice only when it is an unconfirmed part of a record, and ask about the outcome it
 has, not the code. One without a record belongs under
 `## Where a reviewer should look`. A merge
 does not confirm these. The owner's answer does, and the record's `Decided by`

@@ -192,7 +192,9 @@ asks for more:
 | Critical | Sign-in, permissions, secrets, public routes, migrations, deleting data, deployment, CI, hooks, agent guards, installers, agent guidance installed for every repository, and the checks that protect them | Two, then one redesign with its own review |
 
 Only an issue that makes something behave wrongly, weakens security, risks
-data, or leaves a requirement unmet earns another review. Wording is fixed once,
+data, or leaves a requirement unmet earns another review. A security or
+data-loss issue in a standard change, and a rebase that changed behavior, each
+allow one more. Wording is fixed once,
 after the last one.
 
 The iterator's changes are critical. It handles what the reviews find

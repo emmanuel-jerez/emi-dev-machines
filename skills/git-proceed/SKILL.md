@@ -217,8 +217,9 @@ files, caches, ports, databases, or Git state.
     - follow that workflow's reviews, issue fixes, redesigns, limits, and
       closing staleness cleanup in full
     - with no such workflow, run the reviews the change's tier allows under
-      Review Depth, with the `code-review` skill, fix only their issues
-      and what its last pass covers, verify, commit, push, and update the description when scope changed
+      Review Depth, with the `code-review` skill, fix only
+      their issues and, in Review Depth's last pass, wording and stale
+      documentation, verify, commit, push, and update the description when scope changed
     - record each issue fix's lesson as the shared
       `Lessons from audits and reviews` instructions describe, plus anything
       the repository's workflow adds
@@ -294,7 +295,8 @@ between two, take the higher.
   rebase came between.
 - When a critical change's second review still reports an issue that earns
   another, redesign what produced it, once, if it repeats an issue of the first
-  review or several share a cause. Otherwise fix it, without a third review.
+  review or several share a cause. Otherwise fix it, without a third review unless the rule below
+  on security and data loss gives one.
 - Show each fix made after the last review with a check that fails without it,
   where one can, and record it in the PR description as fixed after the last
   review. An issue you cannot fix goes under `Before merge:`.
@@ -368,7 +370,7 @@ usually because another PR merged first, follow the shared instructions'
    `git worktree add <path> <branch-name>`, as in step 3.
 2. Rerun step 6's verification before the push.
 3. When resolving conflicts changed behavior, update the PR record and, unless
-   the tier is Light, run one review of that change, even if Review Depth's
+   the tier is Light, run one review against the base branch, even if Review Depth's
    limit was reached. Otherwise the checks are enough.
 
 ## Merge Handoff
