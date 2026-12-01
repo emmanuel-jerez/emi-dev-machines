@@ -385,6 +385,7 @@ main() {
   install_shell_integration
   install_bws_agent || return 1
 
+  check_git_guard_enabled
   printf 'Installed emi-dev-machines assets for %s\n' "${USER:-$(id -un)}"
 }
 

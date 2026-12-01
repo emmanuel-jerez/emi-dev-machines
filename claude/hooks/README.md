@@ -1,8 +1,7 @@
 # Claude Code guard hooks
 
 The installer copies both `PreToolUse` guards for the `Bash` tool to
-`~/.claude/hooks/`. The settings seed enables the npm guard, and each project
-can opt in to the Git guard.
+`~/.claude/hooks/`, and the settings seed enables both in every repository.
 
 Each guard reads the hook payload on stdin, exits `0` to allow the call, and
 exits `2` to block it and feed its stderr message back to Claude.
@@ -18,6 +17,8 @@ exits `2` to block it and feed its stderr message back to Claude.
   `--force-with-lease`. Tokens are stripped of surrounding quotes, so
   `bash -c 'git reset --hard'`, `sh -c`, and `eval` wrappers are inspected like
   the bare command; the seeded permission deny rules miss those forms.
+  The owner can exempt a clone from its rules on `main`; see "Exempting a
+  clone".
 
 `bws-guard.mjs`, which keeps Bitwarden Secrets Manager output out of the
 transcript, moved to the bws-agent project. That project's installer copies it
@@ -33,9 +34,29 @@ variables, or a script written to disk can evade it, and it may over-block
 heredoc lines or anything after a wrapper such as `sudo` or `xargs`.
 Over-blocking is the accepted failure direction.
 
+## Exempting a clone
+
+Where agents may work on `main`, the owner runs this in the clone, from their
+own terminal:
+
+```sh
+git config --local agents.allowMain true
+```
+
+It covers the clone's worktrees and both clients, is not committed, and is
+undone with `--unset`. The guard then allows a plain `git commit` on `main` and
+a plain `git push` of named branches to one of the clone's remotes, when it is
+sure the command runs in that clone: in the session's directory, after
+`cd /absolute/path &&`, or with `git -C /absolute/path`. Wrappers such as
+`bash -c`, subshells, substitutions, and a directory change it cannot follow
+are still refused, and so are hook bypasses, every kind of force-push to
+`main`, deleting `main`, and discarding uncommitted work. The guard refuses
+agent commands that set `agents.allowMain`, but it sees only shell commands, not
+the file tools.
+
 ## Enabling
 
-Add the guard to a project's `.claude/settings.json`:
+The seed adds this to `~/.claude/settings.json`:
 
 ```json
 {
@@ -55,10 +76,11 @@ Add the guard to a project's `.claude/settings.json`:
 }
 ```
 
-A project that keeps its own copies under `.claude/hooks/` should point at
-`$CLAUDE_PROJECT_DIR` instead, so the guards travel with the repository.
+A project that keeps its own copies under `.claude/hooks/` points at
+`$CLAUDE_PROJECT_DIR` in its own `.claude/settings.json` instead, so the guards
+travel with the repository; both copies then run.
 
-This repository points at its own `hooks/git-guard.mjs` the same way:
+This repository points at its own `hooks/git-guard.mjs` that way:
 its checked-in `.claude/settings.json` runs it through `$CLAUDE_PROJECT_DIR`,
 plus the `hooks/project/` check hooks that run `./scripts/check.sh` when a
 session starts and before Claude finishes. `docs/reference.md` describes them.

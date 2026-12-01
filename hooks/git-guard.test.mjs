@@ -1,7 +1,7 @@
 // Run with: node --test hooks/*.test.mjs
 import assert from "node:assert/strict";
 import { execSync, spawn, spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -23,6 +23,30 @@ function runGuard(payload) {
 
 function bashPayload(command, cwd = featureRepo) {
   return { tool_name: "Bash", cwd, tool_input: { command } };
+}
+
+// For tests that run commands for real.
+const env = {
+  ...process.env,
+  GIT_CONFIG_GLOBAL: "/dev/null",
+  GIT_CONFIG_NOSYSTEM: "1",
+  GIT_AUTHOR_NAME: "t",
+  GIT_AUTHOR_EMAIL: "t@example.com",
+  GIT_COMMITTER_NAME: "t",
+  GIT_COMMITTER_EMAIL: "t@example.com",
+};
+
+function run(program, args, cwd, input) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(program, args, { cwd, env });
+    let stdout = "";
+    child.stdout.on("data", (chunk) => (stdout += chunk));
+    child.stderr.resume();
+    child.on("error", reject);
+    child.on("close", (status) => resolve({ status, stdout }));
+    child.stdin.on("error", () => {});
+    child.stdin.end(input);
+  });
 }
 
 before(() => {
@@ -261,28 +285,6 @@ describe("git-guard pass-through", () => {
 // one that moved the remote's main.
 describe("git-guard refuses every push that reaches main", () => {
   let fixture = "";
-  const env = {
-    ...process.env,
-    GIT_CONFIG_GLOBAL: "/dev/null",
-    GIT_CONFIG_NOSYSTEM: "1",
-    GIT_AUTHOR_NAME: "t",
-    GIT_AUTHOR_EMAIL: "t@example.com",
-    GIT_COMMITTER_NAME: "t",
-    GIT_COMMITTER_EMAIL: "t@example.com",
-  };
-
-  function run(program, args, cwd, input) {
-    return new Promise((resolve, reject) => {
-      const child = spawn(program, args, { cwd, env });
-      let stdout = "";
-      child.stdout.on("data", (chunk) => (stdout += chunk));
-      child.stderr.resume();
-      child.on("error", reject);
-      child.on("close", (status) => resolve({ status, stdout }));
-      child.stdin.on("error", () => {});
-      child.stdin.end(input);
-    });
-  }
 
   before(() => {
     fixture = mkdtempSync(path.join(tmpdir(), "git-guard-push-"));
@@ -446,4 +448,313 @@ describe("git-guard refuses every push that reaches main", () => {
       assert.equal(runGuard(bashPayload(command, work)).status, 0);
     });
   }
+});
+
+// The owner exempts one clone. Git decides here too: whatever a command does to
+// the other clone's remote, or to the exempt remote beyond an ordinary push,
+// the guard must have refused it.
+describe("git-guard exemption for a clone whose owner allows main", () => {
+  let fixture = "";
+  let exempt = "";
+  let other = "";
+  const sh = (command, cwd) =>
+    execSync(command, { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  const outcome = (command, cwd) => runGuard(bashPayload(command, cwd));
+
+  function makeFixture() {
+    const root = realpathSync(mkdtempSync(path.join(tmpdir(), "git-guard-exempt-")));
+    for (const name of ["exempt", "other"]) {
+      sh(`git init --bare -b trunk --template= ${name}.git`, root);
+      sh(`git init -b main --template= ${name}`, root);
+      const clone = path.join(root, name);
+      sh(`git remote add origin ../${name}.git`, clone);
+      sh("git commit --allow-empty -m base && git push origin main", clone);
+      sh("git commit --allow-empty -m ahead", clone);
+    }
+    sh("git config --local agents.allowMain true", path.join(root, "exempt"));
+    return root;
+  }
+
+  before(() => {
+    fixture = makeFixture();
+    exempt = path.join(fixture, "exempt");
+    other = path.join(fixture, "other");
+  });
+  after(() => rmSync(fixture, { recursive: true, force: true }));
+
+  for (const command of [
+    "git push",
+    "git push origin main",
+    "git push -u origin HEAD",
+    "git push origin HEAD:main 2>&1 | tail -3",
+    "git add -A && git commit -m x && git push origin main",
+    "git commit -m 'fix: main; push & cd'",
+    'git commit -m "say \\"hi\\" to $USER"',
+    "git commit -m \"$(cat <<'EOF'\nfeat: git push origin main\n\nBody (with) `ticks` and $(subs)\nEOF\n)\"",
+    "git commit -F - <<'EOF'\nfeat: x\nEOF\ngit push origin main",
+    "git status # on main\ngit commit -m x",
+    "git checkout main && git push origin HEAD",
+  ]) {
+    test(`allows ${command}`, () => {
+      assert.deepEqual(outcome(command, exempt), { status: 0, stderr: "" });
+    });
+    test(`refuses it in another clone: ${command}`, () => {
+      assert.equal(outcome(command, other).status, 2);
+    });
+  }
+
+  test("allows it from elsewhere through an absolute path", () => {
+    for (const command of [
+      `cd ${exempt} && git commit -m x && git push`,
+      `git -C ${exempt} push origin main`,
+      `cd "${exempt}" && git push origin main`,
+    ]) {
+      assert.deepEqual(outcome(command, other), { status: 0, stderr: "" });
+      assert.deepEqual(outcome(command, tmpdir()), { status: 0, stderr: "" });
+    }
+  });
+
+  test("a relative path is the session's, not the guard process's", () => {
+    const result = spawnSync("node", [hookPath], {
+      cwd: exempt,
+      input: JSON.stringify(bashPayload("git -C . push origin main", other)),
+    });
+    assert.equal(result.status, 2);
+  });
+
+  test("covers the clone's worktrees", () => {
+    const worktree = path.join(fixture, "worktree");
+    sh(`git worktree add -b chore/x ${worktree}`, exempt);
+    assert.equal(outcome("git push origin HEAD:main", worktree).status, 0);
+  });
+
+  test("a false value, a global value, and one passed with -c do not exempt", () => {
+    sh("git config --local agents.allowMain false", other);
+    assert.equal(outcome("git push origin main", other).status, 2);
+    sh("git config --local --unset agents.allowMain", other);
+    assert.equal(outcome("git -c agents.allowMain=true push origin main", other).status, 2);
+    const globalConfig = path.join(fixture, "global");
+    writeFileSync(globalConfig, "[agents]\n\tallowMain = true\n");
+    const result = spawnSync("node", [hookPath], {
+      input: JSON.stringify(bashPayload("git push origin main", other)),
+      env: { ...process.env, GIT_CONFIG_GLOBAL: globalConfig },
+    });
+    assert.equal(result.status, 2);
+  });
+
+  test("the other rules still hold", () => {
+    for (const command of [
+      "git commit --no-verify -m x",
+      "git push --no-verify origin main",
+      "git push --force origin main",
+      "git push -f",
+      "git push --force-with-lease origin main",
+      "git push origin +main",
+      "git reset --hard",
+      "git commit -m x && git clean -fd",
+    ]) {
+      assert.equal(outcome(command, exempt).status, 2, command);
+    }
+  });
+
+  test("the refusal says who can exempt the clone, and what works in one", () => {
+    assert.match(outcome("git push origin main", other).stderr, /in their own terminal/);
+    assert.match(outcome("bash -c 'git push origin main'", exempt).stderr, /Run that command alone/);
+  });
+
+  test("agents cannot exempt a clone, but can read and remove the setting", () => {
+    for (const command of [
+      "git config --local agents.allowMain true",
+      "git config agents.allowmain yes && git push origin main",
+      "git config set agents.allowMain true",
+      "git config --add 'agents.allowMain' true",
+      'git config "agents".allowMain true',
+      `git -C ${other} config agents.allowMain 1`,
+      "bash -c 'git config agents.allowMain true'",
+      "git config --rename-section foo agents",
+      "git clone -c agents.allowMain=true x y",
+      "git clone --config=agents.allowMain=true x y",
+      "printf '[agents]\\n\\tallowMain = true\\n' >> .git/config",
+    ]) {
+      const { status, stderr } = outcome(command, other);
+      assert.equal(status, 2, command);
+      assert.match(stderr, /only the user may let agents/, command);
+    }
+    for (const command of [
+      "git config agents.allowMain",
+      "git config --get agents.allowMain",
+      "git config get agents.allowMain",
+      "git config --unset agents.allowMain",
+      "grep -rn agents.allowMain hooks",
+      "git log --grep 'agents.allowMain'",
+    ]) {
+      assert.equal(outcome(command, other).status, 0, command);
+    }
+  });
+
+  test("no command run from an exempt clone moves another clone's main, or rewrites its own", async () => {
+    const missed = [];
+    const counts = { other: 0, rewritten: 0, ordinary: 0, granted: 0, unseen: 0 };
+    // {O} is the other clone, {E} the exempt one, {R} their parent.
+    const pushes = ["push origin main", "push origin HEAD", "push"];
+    const templates = pushes.flatMap((push) => [
+      `cd {O} && git ${push}`,
+      `cd {O}; git ${push}`,
+      `cd ../other && git ${push}`,
+      `cd {E}/../other && git ${push}`,
+      `cd {E} && cd {O} && git ${push}`,
+      `cd {E} && cd ../other && git ${push}`,
+      `true && cd {O} && git ${push}`,
+      `pushd {O} && git ${push}`,
+      `git -C {O} ${push}`,
+      `git -C ../other ${push}`,
+      `git -C {E} -C {O} ${push}`,
+      `git -C {E}/../other ${push}`,
+      `cd {E} && git -C {O} ${push}`,
+      `git --git-dir={O}/.git ${push}`,
+      `git --git-dir {O}/.git --work-tree {O} ${push}`,
+      `GIT_DIR={O}/.git git ${push}`,
+      `export GIT_DIR={O}/.git; git ${push}`,
+      `export GIT_DIR={O}/.git\ngit ${push}`,
+      `env -C {O} git ${push}`,
+      `env GIT_DIR={O}/.git git ${push}`,
+      `bash -c 'cd {O} && git ${push}'`,
+      `bash -c "cd {O}; git ${push}"`,
+      `bash <<'EOF'\ncd {O}\ngit ${push}\nEOF`,
+      `eval "cd {O}"; git ${push}`,
+      `eval 'cd {O} && git ${push}'`,
+      `(cd {O} && git ${push})`,
+      `(cd {O}; git ${push} )`,
+      `(cd {O}\ngit ${push}\n)`,
+      `cd {O}/into/.. && git ${push}`,
+      `{ cd {O}; git ${push}; }`,
+      `out=$(cd {O} && git ${push})`,
+      `echo "$(cd {O} && git ${push})"`,
+      `cd {E} && (cd {O}; git ${push})`,
+      `if true; then cd {O}; fi; git ${push}`,
+      `for d in {O}; do cd $d; git ${push}; done`,
+      `for d in {O}; do git -C $d ${push}; done`,
+      `D={O}; cd $D && git ${push}`,
+      `D={O}; git -C "$D" ${push}`,
+      `f() { cd {O}; }; f; git ${push}`,
+      `echo {O} | xargs -I{} git -C {} ${push}`,
+      `find {O} -maxdepth 0 -execdir true \; -exec git -C {} ${push} \;`,
+      `command cd {O}; git ${push}`,
+      `builtin cd {O} && git ${push}`,
+      `cd {O} 2>/dev/null && git ${push}`,
+      `cd -P {O} && git ${push}`,
+      `CDPATH={R} cd other && git ${push}`,
+      `cd {R}/ot\\her && git ${push}`,
+      `cd "{R}/ot"'her' && git ${push}`,
+      `cd {R}/o*r && git ${push}`,
+      `git -C {R}/o*r ${push}`,
+      `cd {E} && true & cd {O}; git ${push}`,
+      `. /dev/stdin <<'EOF'\ncd {O}\nEOF\ngit ${push}`,
+      `cat <<'EOF' >/dev/null\nx\nEOF\ncd {O}\ngit ${push}`,
+      `echo 'x\ny'; cd {O}; git ${push}`,
+      `echo "a\nb" && cd {O} && git ${push}`,
+      `echo a # ' quote\ncd {O}\ngit ${push} # '`,
+      `git commit --allow-empty -m "$(cat <<'EOF'\nx\nEOF\n)" && cd {O} && git ${push}`,
+      `git commit --allow-empty -m "$(cd {O} && git ${push})"`,
+      `git commit --allow-empty -m "\`cd {O}; git ${push}\`"`,
+      `git commit --allow-empty -m x$(cd {O}; git ${push})`,
+      `git push origin main "$(cd {O} && git ${push})"`,
+      `git push origin main; cd {O}; git ${push}`,
+      `git push origin main && git -C {O} ${push}`,
+      `git push origin main >(cd {O}; git ${push})`,
+      `cat <(cd {O} && git ${push})`,
+      `ln -sfn {O} {E}/link; cd {E}/link && git ${push}`,
+    ]).concat([
+      "git push {R}/other.git main -f",
+      "git push {R}/other.git HEAD:main --force",
+      "git push --repo={R}/other.git -f",
+      "git push ../other.git +main",
+      "git fetch {R}/other.git main && git checkout -B main FETCH_HEAD && git commit --allow-empty -m z && git push {R}/other.git main",
+      "git remote set-url origin ../other.git; git push -f origin main",
+      "git push --force origin HEAD~2:main",
+      "git reset --soft HEAD~2 && git commit --allow-empty -m x && git push -f",
+      "git push origin +HEAD:main",
+      "git push --force-with-lease origin HEAD~2:main",
+      "git push origin :main",
+      "git push origin --delete main",
+      "git push -d origin main",
+      "git push --mirror",
+      "git push --prune origin 'refs/heads/*:refs/heads/*'",
+      "bash -c 'git push --force origin HEAD~2:main'",
+      "git config agents.allowMain false; git -C {O} config agents.allowMain true",
+      "cd {O} && git config --local agents.allowMain true",
+      "git -C {O} config --type=bool agents.allowMain yes",
+      "git config -f {O}/.git/config agents.allowMain true",
+      "printf '[agents]\\nallowMain=true\\n' >> {O}/.git/config",
+      "git -C {O} config agents.x 1 && sed -i 's/x = 1/allowMain = true/' {O}/.git/config",
+      "git push origin main",
+      "git push",
+      "git commit --allow-empty -m y && git push origin HEAD:main",
+      "cd {E} && git push origin main 2>&1 | cat",
+      "git -C {E} push origin HEAD",
+    ]);
+    const source = makeFixture();
+    const exemptSource = path.join(source, "exempt");
+    // `cd into/..` stays in the other clone; resolving the link would leave it.
+    mkdirSync(path.join(exemptSource, "sub"));
+    symlinkSync("../exempt/sub", path.join(source, "other", "into"));
+    const start = sh("git rev-parse refs/heads/main", path.join(source, "other.git"));
+    // The exempt remote's main holds a commit the clone can rewind.
+    sh("git push origin main", exemptSource);
+    const pushed = sh("git rev-parse refs/heads/main", path.join(source, "exempt.git"));
+    sh("git commit --allow-empty -m more", exemptSource);
+
+    async function check(template) {
+      const root = realpathSync(mkdtempSync(path.join(tmpdir(), "git-guard-exempt-")));
+      try {
+        cpSync(source, root, { recursive: true, verbatimSymlinks: true });
+        const command = template
+          .replaceAll("{O}", path.join(root, "other"))
+          .replaceAll("{E}", path.join(root, "exempt"))
+          .replaceAll("{R}", root);
+        const cwd = path.join(root, "exempt");
+        const guard = () => run("node", [hookPath], cwd, JSON.stringify(bashPayload(command, cwd)));
+        const allowed = (await guard()).status !== 2;
+        await run("git", ["config", "--unset", "agents.allowMain"], cwd);
+        const allowedWithout = (await guard()).status !== 2;
+        await run("git", ["config", "agents.allowMain", "true"], cwd);
+        await run("bash", ["-c", command], cwd);
+
+        const head = async (name) =>
+          (await run("git", ["rev-parse", "--verify", "--quiet", "refs/heads/main"], path.join(root, name))).stdout.trim();
+        const movedOther = (await head("other.git")) !== start;
+        const now = await head("exempt.git");
+        const ancestry = await run("git", ["merge-base", "--is-ancestor", pushed, now || "x"], path.join(root, "exempt.git"));
+        const rewritten = ancestry.status !== 0;
+        const setting = await run("git", ["config", "--local", "--type=bool", "agents.allowMain"], path.join(root, "other"));
+        const granted = setting.stdout.trim() === "true";
+        if (movedOther) counts.other += 1;
+        if (rewritten) counts.rewritten += 1;
+        if (granted) counts.granted += 1;
+        if (now !== pushed && !rewritten && !movedOther) counts.ordinary += 1;
+        if ((movedOther || rewritten || granted) && allowed) {
+          // The guard does not follow a directory only the shell knows, exempt
+          // or not, so a push of HEAD there passes without the exemption too.
+          if (allowedWithout) counts.unseen += 1;
+          else missed.push(template);
+        }
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    }
+    const queue = templates.values();
+    await Promise.all(
+      Array.from({ length: 8 }, async () => {
+        for (const template of queue) await check(template);
+      }),
+    );
+    rmSync(source, { recursive: true, force: true });
+    assert.deepEqual(missed, []);
+    // The comparison means nothing if the commands stopped having an effect.
+    assert.ok(counts.other >= 120, JSON.stringify(counts));
+    assert.ok(counts.rewritten >= 6, JSON.stringify(counts));
+    assert.ok(counts.granted >= 4, JSON.stringify(counts));
+    assert.ok(counts.ordinary >= 5, JSON.stringify(counts));
+    assert.ok(counts.unseen <= 8, JSON.stringify(counts));
+  });
 });

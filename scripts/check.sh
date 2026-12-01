@@ -111,14 +111,21 @@ done
 [[ ! -e "$repo_root/cursor" ]] || fail "Cursor assets are no longer supported"
 [[ ! -e "$repo_root/codex/skills" ]] || fail "skills are shared; use skills/ instead of codex/skills"
 
-# The npm guard is the one hook the seed may enable machine-wide. Every other
-# guard stays a per-project opt-in.
+# The npm and Git guards are the only hooks the seed may enable machine-wide
+# (D0035). Every other hook stays a per-project opt-in.
 if grep -oE 'hooks/[[:alnum:]_.-]+' "$repo_root/claude/config/settings.json" |
-  grep -vqx 'hooks/npm-guard.mjs'; then
-  fail "the seeded Claude settings may enable only the npm guard machine-wide"
+  grep -vqxE 'hooks/(npm|git)-guard\.mjs'; then
+  fail "the seeded Claude settings may enable only the npm and Git guards machine-wide"
 fi
-grep -Fq 'hooks/npm-guard.mjs' "$repo_root/claude/config/settings.json" ||
-  fail "the seeded Claude settings must enable the npm guard"
+for seeded_guard in npm-guard git-guard; do
+  grep -Fq "hooks/$seeded_guard.mjs" "$repo_root/claude/config/settings.json" ||
+    fail "the seeded Claude settings must enable $seeded_guard"
+done
+# An allow rule or project setting cannot lift a deny, so a deny on main would
+# cancel the owner's exemption for a clone (D0035).
+if grep -Eq 'Bash\(git [^)]*main' "$repo_root/claude/config/settings.json"; then
+  fail "the seeded Claude settings must leave pushes to main to git-guard"
+fi
 # The shared seed keeps bypass-permissions mode for Ubuntu (D0034).
 for managed_setting in '"autoMemoryEnabled": false' '"autoDreamEnabled": false' '"outputStyle": "Concise"' \
   '"defaultMode": "bypassPermissions"' '"skipDangerousModePermissionPrompt": true'; do
@@ -132,8 +139,6 @@ done
 for required_deny in 'Read(//**/.envrc)' 'Read(//**/.env.staging)' 'Read(//**/.env.test)' \
   'Read(~/.ssh/**)' 'Bash(git *push*--force)' 'Bash(git *push*--force *)' \
   'Bash(git *push* -f)' 'Bash(git *push* -f *)' 'Bash(git *push* +*)' \
-  'Bash(git *push * main)' 'Bash(git *push * main *)' 'Bash(git *push *:main)' \
-  'Bash(git *push *:main *)' 'Bash(git *push *heads/main)' 'Bash(git *push *heads/main *)' \
   'Bash(git *reset*--hard*)' 'Bash(git *checkout* -- *)' 'Bash(git *checkout* .)' \
   'Bash(git *restore* .)' 'Bash(git *restore*--worktree*)' 'Bash(git *restore* -W*)' \
   'Bash(git *clean* -*f*)' 'Bash(git *clean*--force*)'; do

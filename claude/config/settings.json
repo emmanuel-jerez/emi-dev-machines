@@ -32,12 +32,6 @@
       "Bash(git *push* -f)",
       "Bash(git *push* -f *)",
       "Bash(git *push* +*)",
-      "Bash(git *push * main)",
-      "Bash(git *push * main *)",
-      "Bash(git *push *:main)",
-      "Bash(git *push *:main *)",
-      "Bash(git *push *heads/main)",
-      "Bash(git *push *heads/main *)",
       "Bash(git *reset*--hard*)",
       "Bash(git *checkout* -- *)",
       "Bash(git *checkout* .)",
@@ -64,6 +58,15 @@
           {
             "type": "command",
             "command": "node \"$HOME/.claude/hooks/npm-guard.mjs\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.claude/hooks/git-guard.mjs\""
           }
         ]
       }

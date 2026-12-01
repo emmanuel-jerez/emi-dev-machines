@@ -172,9 +172,16 @@ claude
 codex
 ```
 
-In Codex, use `/hooks` to review and trust the npm guard. For sessions in this
-repository, trust the project and use `/hooks` for the Git guard and
-verification hooks too.
+In Codex, use `/hooks` to review and trust the npm and Git guards; until then
+Codex runs without them. For sessions in this repository, trust the project and
+use `/hooks` for its own Git guard and verification hooks too.
+
+The Git guard keeps agents off `main` in every repository. To let them commit
+and push there in one clone, such as a hobby project, run this in it yourself:
+
+```sh
+git config --local agents.allowMain true
+```
 
 ### 8. Add project secrets (optional)
 

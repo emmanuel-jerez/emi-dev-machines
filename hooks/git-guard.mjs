@@ -7,12 +7,18 @@
 //   - never discard uncommitted work (reset --hard, path checkout, working-tree
 //     restore, clean -f without -n)
 //   - never force-push except with --force-with-lease
+//   - never grant the exemption below
 // Exit code 2 blocks the tool call and feeds stderr back to the agent.
 //
 // Tokens are stripped of surrounding quotes, so `bash -c 'git reset --hard'`
 // is inspected like the bare command. The permission deny rules in the seeded
 // settings miss these shell-wrapped forms (`bash -c`, `sh -c`, `eval`); this
-// guard is what catches them in projects that enable it.
+// guard is what catches them.
+//
+// The owner can let agents commit on main and push to it in one clone, from
+// their own terminal: git config --local agents.allowMain true. Only a plain
+// commit or push that certainly runs in that clone is exempt; see
+// dropExemptCommands. Every other rule still holds there.
 //
 // This is a deterministic backstop, not a security boundary: token-level
 // matching can be evaded with exotic quoting, and it over-blocks shell text
@@ -20,6 +26,7 @@
 // `echo 'git reset --hard'`. Over-blocking is the accepted failure direction.
 import { execFileSync, execSync } from "node:child_process";
 import console from "node:console";
+import { homedir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 
@@ -47,6 +54,16 @@ if (typeof command !== "string") {
 function block(message) {
   console.error(message);
   process.exit(2);
+}
+
+// For the rules an exemption lifts: says what the owner, or the agent in an
+// exempt clone, can do next.
+function blockMain(message) {
+  block(
+    allowsMain(startState.cwd)
+      ? `${message} This clone allows agents on main, but only as a plain git commit or git push to one of its remotes that certainly runs in it. Run that command alone, or as \`cd /absolute/path && git ...\` or \`git -C /absolute/path ...\`, with literal arguments and no force or bulk options.`
+      : `${message} If the user wants agents on main in this clone, they can run \`git config --local agents.allowMain true\` in their own terminal. Do not run it for them.`,
+  );
 }
 
 function stripQuotes(token) {
@@ -288,13 +305,243 @@ function inspectAsRun(text, state) {
   inner.forEach((_, number) => inspectInner(number, state));
 }
 
+// Whether the owner exempted the clone at `dir`. Only the clone's own config
+// counts, so nothing checked in, inherited, or passed with `git -c` can grant it.
+function allowsMain(dir) {
+  return gitOutput(dir, ["config", "--local", "--no-includes", "--type=bool", "--get", "agents.allowMain"]) === "true";
+}
+
+function gitOutput(dir, args) {
+  try {
+    return execFileSync("git", args, {
+      cwd: dir,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return "";
+  }
+}
+
+// Reads a list of simple commands, or returns null for anything it does not
+// fully understand: substitutions, subshells, groups, unclosed quotes. Each
+// command has its range in the text, the separator after it, and its words; a
+// word whose value only the shell knows is null. Unlike the readings below,
+// this one grants something, so it must never guess.
+function parseSimpleCommands(text) {
+  const commands = [];
+  const heredocs = [];
+  let words = [];
+  let word;
+  let start = -1;
+  let dynamic = false;
+  let index = 0;
+
+  const endWord = () => {
+    if (word !== undefined) words.push(dynamic ? null : word);
+    word = undefined;
+    dynamic = false;
+  };
+  const endCommand = (separator) => {
+    endWord();
+    if (words.length > 0) commands.push({ start, end: index, words, separator });
+    words = [];
+    start = -1;
+  };
+  const match = (pattern) => {
+    pattern.lastIndex = index;
+    return pattern.exec(text);
+  };
+  const variable = /\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\}|[?!$#@*0-9-])/y;
+  // The usual way to pass a message of several lines. The quoted delimiter
+  // means the shell expands nothing in it.
+  const literalHeredoc = /\$\(cat <<-?'(\w+)'\n(?:[\s\S]*?\n)?\1\n[ \t]*\)/y;
+
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\n") {
+      endCommand("\n");
+      index += 1;
+      while (heredocs.length > 0) {
+        const delimiter = heredocs.shift();
+        const body = text.slice(index).split("\n");
+        const end = body.indexOf(delimiter);
+        if (end === -1) return null;
+        index += body.slice(0, end + 1).join("\n").length + 1;
+      }
+      continue;
+    }
+    if (char === " " || char === "\t") {
+      endWord();
+      index += 1;
+      continue;
+    }
+    if (text.startsWith("\\\n", index)) {
+      index += 2;
+      continue;
+    }
+    if (char === "#" && word === undefined) {
+      while (index < text.length && text[index] !== "\n") index += 1;
+      continue;
+    }
+    if (start === -1) start = index;
+    const heredoc = match(/<<-?'(\w+)'(?=[\s;&|])/y);
+    if (heredoc) {
+      endWord();
+      if (heredoc[0].startsWith("<<-")) return null;
+      heredocs.push(heredoc[1]);
+      index += heredoc[0].length;
+      continue;
+    }
+    const redirect = match(/&?>{1,2}&?[ \t]*[\w./~-]+|<[ \t]*[\w./~-]+/y);
+    if (redirect) {
+      if (/^\d+$/.test(word ?? "")) word = undefined;
+      endWord();
+      index += redirect[0].length;
+      continue;
+    }
+    const separator = match(/&&|\|\||\|&|[;|&]/y);
+    if (separator) {
+      endCommand(separator[0]);
+      index += separator[0].length;
+      continue;
+    }
+    word ??= "";
+    if (char === "'") {
+      const end = text.indexOf("'", index + 1);
+      if (end === -1) return null;
+      word += text.slice(index + 1, end);
+      index = end + 1;
+    } else if (char === '"') {
+      index += 1;
+      while (text[index] !== '"') {
+        if (index >= text.length || text[index] === "`") return null;
+        if (text[index] === "\\") {
+          const escaped = text[index + 1] ?? "";
+          if (escaped !== "\n") word += /[$`"\\]/.test(escaped) ? escaped : `\\${escaped}`;
+          index += 2;
+        } else if (text[index] === "$") {
+          const message = match(literalHeredoc);
+          const expansion = message ?? match(variable);
+          if (!expansion && /[({[]/.test(text[index + 1] ?? "")) return null;
+          if (expansion && !message) dynamic = true;
+          word += expansion?.[0] ?? "$";
+          index += expansion?.[0].length ?? 1;
+        } else {
+          word += text[index];
+          index += 1;
+        }
+      }
+      index += 1;
+    } else if (char === "\\") {
+      word += text[index + 1] ?? "";
+      index += 2;
+    } else if (char === "$") {
+      const expansion = match(variable);
+      if (!expansion) return null;
+      dynamic = true;
+      index += expansion[0].length;
+    } else if ("`()<>!\r".includes(char)) {
+      return null;
+    } else {
+      if (char === "~" && word === "" && /[/\s]|$/y.test(text[index + 1] ?? "")) word = homedir();
+      else word += char;
+      if ("*?[]{}".includes(char)) dynamic = true;
+      index += 1;
+    }
+  }
+  if (heredocs.length > 0) return null;
+  endCommand("");
+  return commands;
+}
+
+// Words that start a compound command, or a builtin that can change the
+// directory, the environment, or what a later word means.
+const changesShell = new Set(
+  (
+    "cd pushd popd chdir dirs eval source . builtin command exec export declare typeset local readonly " +
+    "read mapfile readarray printf alias unalias set unset shopt enable hash trap function if then elif " +
+    "else fi for while until do done case esac select time coproc"
+  ).split(" "),
+);
+
+// A path the shell and this guard resolve alike.
+function literalPath(word) {
+  return typeof word === "string" && path.isAbsolute(word) && !word.split("/").includes("..")
+    ? word
+    : null;
+}
+
+const plainPushOptions = new Set([
+  "-u", "--set-upstream", "-q", "--quiet", "-v", "--verbose", "--progress", "--porcelain",
+  "-n", "--dry-run", "--tags", "--follow-tags", "--atomic",
+]);
+
+// A commit, or a push of named refs to one of the clone's own remotes.
+function isExempt([program, ...args], dir) {
+  if (program !== "git") return false;
+  let target = dir;
+  if (args[0] === "-C") {
+    target = literalPath(args[1]);
+    args = args.slice(2);
+  }
+  const [subcommand, ...rest] = args;
+  if (!target || !["commit", "push"].includes(subcommand) || !allowsMain(target)) return false;
+  if (subcommand === "commit") return true;
+
+  if (rest.includes(null)) return false;
+  const positionals = rest.filter((word) => !word.startsWith("-"));
+  const [remote, ...refspecs] = positionals;
+  return (
+    rest.every((word) => !word.startsWith("-") || plainPushOptions.has(word)) &&
+    (remote === undefined || gitOutput(target, ["remote"]).split("\n").includes(remote)) &&
+    refspecs.every((ref) => /^[\w@][\w./@-]*(?::[\w][\w./-]*)?$/.test(ref))
+  );
+}
+
+// The command with every exempt commit and push replaced by `true`. What is
+// left is held to the main rules; the whole command is held to the others.
+function dropExemptCommands(text, cwd) {
+  const commands = parseSimpleCommands(text);
+  if (!commands) return text;
+  const [first, ...others] = commands;
+  let dir = cwd;
+  let candidates = commands;
+  if (first?.words.length === 2 && first.words[0] === "cd" && first.separator === "&&") {
+    dir = literalPath(first.words[1]);
+    candidates = others;
+  }
+  let result = "";
+  let copied = 0;
+  for (const { start, end, words } of candidates) {
+    // After this the directory or environment is no longer certain.
+    if (words[0] === null || changesShell.has(words[0]) || words[0].includes("=")) break;
+    if (dir && isExempt(words, dir)) {
+      result += `${text.slice(copied, start)}true `;
+      copied = end;
+    }
+  }
+  return result + text.slice(copied);
+}
+
 const startState = {
   cwd: typeof input.cwd === "string" ? input.cwd : process.cwd(),
   switchedToMain: false,
+  protectMain: true,
 };
+function inspectBothWays(text, state) {
+  inspectCommand(text, /&&|\|\||;|\||\n/, { ...state }, firstGit);
+  inspectAsRun(text.replace(/\\\r?\n/g, " "), { ...state });
+}
 try {
-  inspectCommand(command, /&&|\|\||;|\||\n/, { ...startState }, firstGit);
-  inspectAsRun(command.replace(/\\\r?\n/g, " "), { ...startState });
+  if (/allowmain/i.test(command) && /\.git\/\S*config/.test(command)) {
+    blockExemption();
+  }
+  const rest = dropExemptCommands(command, startState.cwd);
+  inspectBothWays(rest, startState);
+  if (rest !== command) {
+    inspectBothWays(command, { ...startState, protectMain: false });
+  }
 } catch (error) {
   block(
     `Blocked by git-guard.mjs: it could not read this command (${error.message}). Split it into simpler commands.`,
@@ -302,11 +549,34 @@ try {
 }
 process.exit(0);
 
+function blockExemption() {
+  block(
+    "Blocked by git-guard.mjs: only the user may let agents commit on main or push to it, by setting agents.allowMain in their own terminal. Ask them.",
+  );
+}
+
+// `git config` that can write the exemption; one that only reads it passes.
+function writesExemption(subcommand, rest) {
+  const words = rest.map((token) => token.replace(/["'\\]/g, ""));
+  if (subcommand === "clone") {
+    return words.some((word) => /agents\.allowmain/i.test(word));
+  }
+  if (subcommand !== "config" || !words.some((word) => /^agents(?:\.allowmain)?$/i.test(word))) {
+    return false;
+  }
+  const reads = ["get", "list"].includes(words[0]) || words.some((word) => /^(?:--get|--list$|-l$)/.test(word));
+  return !reads && words.filter((word) => !word.startsWith("-")).length > 1;
+}
+
 function inspectGit(args, segment, state) {
   const { subcommand, rest, cwdOverride } = parseGitInvocation(args);
   const gitCwd = cwdOverride
     ? path.resolve(state.cwd, cwdOverride)
     : state.cwd;
+
+  if (writesExemption(subcommand, rest)) {
+    blockExemption();
+  }
 
   if (subcommand === "checkout" || subcommand === "switch") {
     const branchTarget = rest.find((token) => !token.startsWith("-"));
@@ -361,8 +631,11 @@ function inspectGit(args, segment, state) {
         "Blocked by git-guard.mjs: git commit must not bypass hooks. Remove --no-verify/-n and let pre-commit hooks run.",
       );
     }
-    if (state.switchedToMain || currentBranch(gitCwd) === "main") {
-      block(
+    if (
+      state.protectMain &&
+      (state.switchedToMain || currentBranch(gitCwd) === "main")
+    ) {
+      blockMain(
         "Blocked by git-guard.mjs: never commit directly on main. Create a feature/fix/docs/chore branch first.",
       );
     }
@@ -374,8 +647,8 @@ function inspectGit(args, segment, state) {
         "Blocked by git-guard.mjs: git push must not bypass hooks. Remove --no-verify and let pre-push hooks run.",
       );
     }
-    if (rest.some(targetsMain)) {
-      block(
+    if (state.protectMain && rest.some(targetsMain)) {
+      blockMain(
         "Blocked by git-guard.mjs: never push to origin/main. Push the feature branch instead: git push -u origin HEAD.",
       );
     }
@@ -385,8 +658,8 @@ function inspectGit(args, segment, state) {
       rest.some((token) => /^--(?:all?|b[a-z]*|m[a-z]*)$/.test(token)) ||
       (refspecs.length === 0 && /push\.default[= ]matching/.test(command)) ||
       refspecs.some(coversMain);
-    if (pushesEveryBranch) {
-      block(
+    if (state.protectMain && pushesEveryBranch) {
+      blockMain(
         "Blocked by git-guard.mjs: never push to origin/main, which a push of every branch includes. Push the feature branch instead: git push -u origin HEAD.",
       );
     }
@@ -410,19 +683,21 @@ function inspectGit(args, segment, state) {
       /[$`]/.test(segment) ||
       refspecs.some((ref) => ref === "HEAD" || ref === "@");
     if (
+      state.protectMain &&
       pushesCurrentBranch &&
       (state.switchedToMain || currentBranch(gitCwd) === "main")
     ) {
-      block(
+      blockMain(
         "Blocked by git-guard.mjs: never push while on main; the current branch would be pushed to origin/main. Switch to a feature branch first.",
       );
     }
     if (
+      state.protectMain &&
       refspecs.length === 0 &&
       !rest.includes("--tags") &&
       plainPushReachesMain(gitCwd)
     ) {
-      block(
+      blockMain(
         "Blocked by git-guard.mjs: never push to origin/main, which this branch tracks. Push the feature branch instead: git push -u origin HEAD.",
       );
     }
