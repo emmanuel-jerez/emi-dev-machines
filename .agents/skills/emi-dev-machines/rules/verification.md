@@ -77,6 +77,11 @@
 - Keep `./scripts/check.sh` limited to non-privileged, reproducible
   validation. No BWS token, system mutation, or real installation belongs in
   it.
+- Under `set -e`, a command whose only job is to inform, such as reading or
+  printing status, must not be able to end the script: guard it with `|| true`
+  and test it with an empty, half-written, and unwritable file and with standard
+  error closed. Test a lock with a crowd of short holders and with a process that
+  outlives its holder, not only with a few that end in turn (D0037).
 - A hook that blocks must exit `2`; exit `1` is a non-blocking error, so the
   action goes ahead and Claude never sees the message. A `Stop` hook that runs a
   repository check must block only on failures the session caused, by comparing

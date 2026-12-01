@@ -1271,15 +1271,17 @@ command's own.
 - Every project, worktree, and client of one user shares the slot: a lock in
   `/tmp/suite-slot-<user id>`, where Codex's sandbox can write too.
 - The slot frees itself when the command ends, even if it is killed. A shell
-  script passes the lock on to what it starts, so a background process it leaves
-  behind keeps the slot until it ends; Node-based commands such as `pnpm` do
-  not.
+  script passes the lock on to what it starts, so a process it leaves behind
+  keeps the slot until it ends; Node-based commands such as `pnpm` do not.
 - While waiting it says which directory holds the slot, every 30 seconds. It
   never prints another suite's command, which could hold secrets.
 - A suite started by the slot's holder runs at once, so a project's scripts can
-  nest, such as `verify` calling `test`.
+  nest, such as `verify` calling `test`. It recognises its holder by
+  `SUITE_SLOT_TOKEN`; a task runner that strips the environment must pass it on,
+  or the inner suite waits for the outer one.
 - It locks with `flock`, or with perl on macOS, which has no `flock` command.
-  When it cannot use the lock, it says so and runs the command.
+  When it cannot use the lock or say who holds it, it says so and runs the
+  command.
 
 A project takes the slot by putting the command in its scripts, such as
 `"test": "suite-slot vitest run"`, with a fallback where the command is missing,
@@ -1655,7 +1657,8 @@ of `git-guard.mjs`, alongside the installed one, and the same check scripts for 
   output. On the third consecutive failure in the same stop sequence, the
   hook reports the failure and lets the turn end.
 
-The check adds about 10 seconds when a session starts and each time the agent
+The check adds about 10 seconds, and any wait for the machine's slot (see
+[Full Test Suites](#full-test-suites)), when a session starts and each time the agent
 finishes a turn with a passing baseline. The hooks keep their per-session
 state in `$TMPDIR`, or `/tmp` when it is unset. Resumed sessions keep their
 original baseline. A session start prunes state files untouched for a week.

@@ -15,7 +15,7 @@ const hasFlock = spawnSync('sh', ['-c', 'command -v flock']).status === 0;
 function pathWithoutFlock(root) {
   const bin = path.join(root, 'bin');
   mkdirSync(bin, { recursive: true });
-  for (const name of ['bash', 'sh', 'id', 'mkdir', 'date', 'sleep', 'cat', 'echo', 'true', 'perl', 'env']) {
+  for (const name of ['bash', 'sh', 'id', 'mkdir', 'date', 'sleep', 'cat', 'echo', 'mv', 'true', 'perl', 'env']) {
     const found = process.env.PATH.split(':').map((dir) => path.join(dir, name)).find((file) => existsSync(file));
     if (found && !existsSync(path.join(bin, name))) symlinkSync(found, path.join(bin, name));
   }
@@ -39,7 +39,7 @@ for (const variant of variants) {
       const dir = mkdtempSync(path.join(root, 'slot-'));
       chmodSync(dir, 0o700);
       env = { ...process.env, ...variant.env(root), SUITE_SLOT_DIR: dir };
-      delete env.SUITE_SLOT_HOLDER;
+      delete env.SUITE_SLOT_TOKEN;
     });
     after(() => {
       // A failed assertion leaves its holder running.
@@ -82,13 +82,51 @@ for (const variant of variants) {
       assert.equal(readFileSync(log, 'utf8'), 'start\nend\n'.repeat(6));
     });
 
+    test('loses no command in a crowd of short ones', async () => {
+      const jobs = Array.from({ length: 60 }, () => start(['true']));
+      for (const { done, err } of jobs) assert.equal((await done).status, 0, err);
+    });
+
+    test('runs its command whatever the holder file holds', async () => {
+      const first = start(['sh', '-c', 'echo up; read -r _']);
+      await until(() => first.out === 'up\n');
+      writeFileSync(path.join(env.SUITE_SLOT_DIR, 'holder'), '');
+      const second = start(['echo', 'ran']);
+      await until(() => second.err !== '');
+      first.child.stdin.end('\n');
+      assert.equal((await second.done).status, 0);
+      assert.equal(second.out, 'ran\n');
+    });
+
+    test('runs without the slot when it cannot say who holds it', () => {
+      mkdirSync(path.join(env.SUITE_SLOT_DIR, 'holder', 'in-the-way'), { recursive: true });
+      chmodSync(path.join(env.SUITE_SLOT_DIR, 'holder'), 0o500);
+      const result = run([slot, 'echo', 'ran']);
+      chmodSync(path.join(env.SUITE_SLOT_DIR, 'holder'), 0o700);
+      assert.equal(result.stdout, 'ran\n');
+      assert.match(result.stderr, /cannot write .*running without the slot/);
+    });
+
+    test('runs its command when standard error is closed', async () => {
+      const first = start(['sh', '-c', 'echo up; read -r _']);
+      await until(() => first.out === 'up\n');
+      const second = spawn('sh', ['-c', `exec ${slot} echo ran 2>&-`], { env });
+      children.push(second);
+      let out = '';
+      second.stdout.on('data', (chunk) => (out += chunk));
+      const done = new Promise((resolve) => second.on('close', resolve));
+      await sleep(200);
+      first.child.stdin.end('\n');
+      assert.equal(await done, 0);
+      assert.equal(out, 'ran\n');
+    });
+
     test('says which directory it waits for, and not the command', async () => {
       const first = start(['sh', '-c', 'echo up; read -r _', 'sh', '--token=hidden'], { cwd: root });
       await until(() => first.out === 'up\n');
       const second = start(['true']);
       await until(() => second.err !== '');
       assert.match(second.err, /waited 0s for the full suite running in .*suite-slot-/);
-      assert.ok(second.err.includes(`pid ${first.child.pid}`));
       assert.doesNotMatch(second.err, /hidden/);
       first.child.stdin.end('\n');
       assert.equal((await second.done).status, 0);
@@ -125,10 +163,25 @@ for (const variant of variants) {
       assert.equal(result.stderr, '');
     });
 
-    test('an inherited marker from an earlier holder does not skip the wait', async () => {
+    test('a process that outlives its holder waits like any other', async () => {
+      // Node marks the lock's descriptor close-on-exec, so only the token lives on.
+      const go = path.join(env.SUITE_SLOT_DIR, 'go');
+      const leftover = `while [ ! -e ${go} ]; do [ -d ${env.SUITE_SLOT_DIR} ] || exit; sleep 0.05; done; ${slot} echo late > ${go}.out 2> ${go}.err`;
+      const script = `require('child_process').spawn('sh', ['-c', ${JSON.stringify(leftover)}], { detached: true, stdio: 'ignore' }).unref()`;
+      assert.equal(run([process.execPath, '-e', script]).status, 0);
+      const second = start(['sh', '-c', 'echo up; read -r _']);
+      await until(() => second.out === 'up\n');
+      writeFileSync(go, '');
+      await until(() => existsSync(`${go}.err`) && readFileSync(`${go}.err`, 'utf8') !== '');
+      assert.equal(readFileSync(`${go}.out`, 'utf8'), '');
+      second.child.stdin.end('\n');
+      await until(() => readFileSync(`${go}.out`, 'utf8') === 'late\n');
+    });
+
+    test('an inherited token from an earlier holder does not skip the wait', async () => {
       const first = start(['sh', '-c', 'echo up; read -r _']);
       await until(() => first.out === 'up\n');
-      const second = start(['true'], { env: { ...env, SUITE_SLOT_HOLDER: '1' } });
+      const second = start(['true'], { env: { ...env, SUITE_SLOT_TOKEN: '1' } });
       await until(() => second.err !== '');
       first.child.stdin.end('\n');
       assert.equal((await second.done).status, 0);

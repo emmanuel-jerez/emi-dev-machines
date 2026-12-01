@@ -6,8 +6,8 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # This is a full suite, so it takes its turn with the machine's others (D0037).
-if [[ -z "${SUITE_SLOT_HOLDER:-}" ]]; then
-  exec "$repo_root/bin/suite-slot" "$repo_root/scripts/check.sh" "$@"
+if [[ "${1:-}" != --in-slot ]]; then
+  exec "$repo_root/bin/suite-slot" "$repo_root/scripts/check.sh" --in-slot
 fi
 
 fail() {

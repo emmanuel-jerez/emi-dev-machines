@@ -24,5 +24,5 @@ if [ "$attempt" -ge 3 ]; then
   exit 0
 fi
 printf 'scripts/check.sh failed (attempt %s of 3). Fix the cause before finishing:\n%s\n' \
-  "$attempt" "$(printf '%s\n' "$output" | grep -m5 -iE 'fail|error')" >&2
+  "$attempt" "$(printf '%s\n' "$output" | grep -v '^suite-slot: ' | grep -m5 -iE 'fail|error')" >&2
 exit 2
