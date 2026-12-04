@@ -13,15 +13,14 @@
 - Run pull-request work through `git-proceed`, as the shared seed's "Default
   for PR work" rule describes (D0024).
 - This repository is on GitHub. Open, update, and read pull requests with
-  gh-agent, as the `github-pr` skill describes. Its pull requests target the
-  active integration branch, as the shared seed's "Integration branches"
-  describes: agents merge them there, and a human squash-merges the
-  integration pull request into `main`, which gh-agent never merges (D0038,
-  D0040).
+  gh-agent, as the `github-pr` skill describes. Its pull requests follow the
+  shared seed's "Integration branches" (D0038, D0040).
 - A tool that retries a push re-reads the remote ref after a rejection: only a
   ref that changed means another writer won and a retry is right. Report any
   other refusal, such as a branch rule, with git's own error and stop, rather
-  than retrying it as a race.
+  than retrying it as a race. Before reporting a change as lost or raced,
+  check that it is really missing, such as whether its commit is reachable
+  from what merged, and report only that case.
 
 ## Pull-request descriptions
 

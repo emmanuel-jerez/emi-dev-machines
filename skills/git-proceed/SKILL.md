@@ -267,8 +267,6 @@ the same way; where it is not on `PATH`, run
 installed skill. A repository whose guidance names its own integration
 process uses that instead.
 
-- **Before approval:** run only `integration-branch find`, which is
-  read-only.
 - **Step 3:** run `integration-branch ensure`, which prints the active
   integration branch and its pull request, creating both when none is open,
   and cut the task branch from `origin/<integration branch>`. Exit code 4
@@ -292,8 +290,8 @@ process uses that instead.
     step 14's review again when resolving changed behavior, push as the shared
     instructions' "Pushing rewritten history" rule describes, and merge
     again.
-  - Exit code 5: the person merged the integration pull request first, so
-    this change is not in the default branch. Run `integration-branch ensure`
+  - Exit code 5: the person merged the integration pull request first, and
+    this change is not in it. Run `integration-branch ensure`
     and carry the commit the error names to the new integration branch in a
     new pull request through this workflow.
   - Exit code 6 after merging: the integration pull request conflicts with

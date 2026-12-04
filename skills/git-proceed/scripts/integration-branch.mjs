@@ -408,6 +408,12 @@ function cmdMerge(args) {
   const after = viewPull(active.number);
   if (after.state !== 'open') {
     fetch(repo);
+    // Lost only if the person's merge did not include this squash commit.
+    git(['fetch', '--quiet', 'origin', `refs/pull/${active.number}/head`], { allowFailure: true });
+    if (after.merged && hasCommit(after.head.sha) && hasCommit(result.sha) && isAncestor(result.sha, after.head.sha)) {
+      say(`#${number} landed on ${active.head.ref} just before the person merged #${active.number}, so it shipped with it`);
+      return 0;
+    }
     throw new Failure(
       `the integration pull request #${active.number} closed while #${number} was merging, so #${number}'s change ` +
         `(${result.sha}) is on ${active.head.ref} but not in ${repo.defaultBranch}. Run \`integration-branch ensure\`, ` +
@@ -504,7 +510,7 @@ function cmdSync() {
     try {
       pushed = pushIntegration(name, [`--force-with-lease=refs/heads/${name}:${old}`, `${rebased}:refs/heads/${name}`], old);
     } finally {
-      git(['worktree', 'remove', '--force', worktree]);
+      git(['worktree', 'remove', worktree]);
       rmSync(dir, { recursive: true, force: true });
     }
     if (pushed) {

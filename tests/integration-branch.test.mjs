@@ -98,13 +98,17 @@ if (command === 'merge') {
   const tree = bare('merge-tree', '--write-tree', 'refs/heads/' + pr.base, 'refs/heads/' + pr.head);
   if (tree.status !== 0) fail('Pull Request is not mergeable');
   pr.headSha = tip(pr.head);
+  // The person merges the integration pull request just before or just after this merge lands.
+  const integration = state.pulls.find((other) => other.title.startsWith('Integration: ') && other.state === 'open');
+  const ownerMerges = () => {
+    integration.headSha = tip(integration.head); integration.state = 'closed'; integration.merged = true;
+    bare('update-ref', 'refs/pull/' + integration.number + '/head', integration.headSha);
+  };
+  if (state.ownerMergesIntegration === 'before') ownerMerges();
   const sha = bare('commit-tree', tree.out.split('\n')[0], '-p', 'refs/heads/' + pr.base, '-m', pr.title + ' (#' + pr.number + ')').out;
   bare('update-ref', 'refs/heads/' + pr.base, sha);
   pr.state = 'closed'; pr.merged = true;
-  if (state.closeIntegrationOnMerge) {
-    const integration = state.pulls.find((other) => other.title.startsWith('Integration: ') && other.state === 'open');
-    integration.headSha = tip(integration.head); integration.state = 'closed'; integration.merged = true;
-  }
+  if (state.ownerMergesIntegration === 'after') ownerMerges();
   save(); out({ number: pr.number, base: pr.base, method: 'squash', sha, merged: true, url: '' });
 }
 fail('unknown command');
@@ -362,10 +366,21 @@ test('merge reports a task that landed after the person merged the integration p
   const agent = ctx.clone();
   ctx.run(agent, 'ensure');
   const task = ctx.task(agent, 'feat/a', `integration/${today()}-1`, append('late\n'));
-  ctx.setState((value) => (value.closeIntegrationOnMerge = true));
+  ctx.setState((value) => (value.ownerMergesIntegration = 'before'));
   const result = ctx.run(agent, 'merge', String(task));
   assert.equal(result.code, 5);
   assert.match(result.err, /closed while #\d+ was merging/);
+});
+
+test('merge does not report a race when the task landed just before the person merged', () => {
+  const ctx = setup();
+  const agent = ctx.clone();
+  ctx.run(agent, 'ensure');
+  const task = ctx.task(agent, 'feat/a', `integration/${today()}-1`, append('in time\n'));
+  ctx.setState((value) => (value.ownerMergesIntegration = 'after'));
+  const result = ctx.run(agent, 'merge', String(task));
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.err, /shipped with it/);
 });
 
 test('notes survive every rewrite of the description', () => {
