@@ -95,7 +95,8 @@ same token for `https://github.com` through gh-agent's credential helper, so
    title and body synchronized when later commits change scope, behavior, risk,
    verification, rollout, or user-facing details.
 9. If gh-agent exits with code 3, do not look for a workaround. Say what you
-   needed and ask the human.
+   needed and ask the human, or report it in the handoff where the
+   `git-proceed` skill's "Integration Branch" section says to.
 
 ## Safety Rules
 

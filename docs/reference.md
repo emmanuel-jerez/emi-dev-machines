@@ -1207,14 +1207,16 @@ with the default branch, for example after another pull request merged first,
 needs changes that landed there, or is rejected because its remote moved, the
 agent rebases it onto `origin/<default>`, resolves the conflicts, reruns the
 project's checks, and pushes with `git push --force-with-lease
---force-if-includes origin HEAD`. `--force-if-includes` matters because agents
+--force-if-includes origin HEAD`. A branch whose base is an integration
+branch is rebased onto that branch instead, as
+[Integration Branches](#integration-branches) describes.
+`--force-if-includes` matters because agents
 fetch before every task: a lease alone would compare against the just-fetched
 ref and could overwrite someone else's push. Plain `--force` and force-pushing
 the default branch stay off limits, and a lease push that is still rejected
 after one fetch, rebase, and retry is reported instead of forced. Humans still
 merge pull requests into the default branch and the other bases gh-agent
-protects. A branch whose base is an integration branch is rebased onto that
-branch instead, as [Integration Branches](#integration-branches) describes. Missing origin or an undetectable default
+protects. Missing origin or an undetectable default
 branch skips the step. Under the seeded workspace-write sandbox, which has no
 network access, Codex's fetch fails or asks for approval. A failed or declined
 fetch is handled like any other fetch failure. Every agent also deletes each

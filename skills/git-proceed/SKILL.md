@@ -6,7 +6,8 @@ description: "Use by default for all pull request work, opening a PR or updating
 # Git Proceed
 
 Run a complete, language-agnostic repository change flow from branch/worktree
-setup through PR creation, review, and a merge-ready handoff.
+setup through PR creation, review, and either a merge into the integration
+branch or a merge-ready handoff.
 
 ## Activation
 
@@ -236,7 +237,7 @@ files, caches, ports, databases, or Git state.
       the repository's workflow adds
     - stop when a review reports no issues, the workflow's limits end the loop,
       or the current runner cannot launch independent reviewers
-15. Leave the PR ready to merge:
+15. Merge the PR, or leave it ready to merge:
     - hand off only after step 14 has fully finished, including any closing
       cleanup that commits after the last review
     - first run every pre-merge check the repository's agent guidance requires
@@ -301,7 +302,8 @@ process uses that instead.
     `integration-branch note`.
 - **End state:** a task ends merged into the integration branch, or handed
   back with its reason on its own pull request and in an
-  `integration-branch note`. Never leave it open without one.
+  `integration-branch note`. Never leave it open without one. A task whose
+  review loop ended with an unresolved concern is handed back, not merged.
 - **The integration pull request:** `integration-branch` writes its title and
   description, and notes reach it only through `integration-branch note`;
   never edit them by hand. A person merges it, never an agent.
