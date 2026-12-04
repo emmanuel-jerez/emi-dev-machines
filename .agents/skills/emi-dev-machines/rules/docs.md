@@ -59,6 +59,10 @@
   what those files do where the command is not installed, and it defers to a
   repository that names its own command for the same job. Projects outlive
   the machine that set them up.
+- When guidance tells an agent to act on a condition, such as a pull request
+  that conflicts with its base, make the command the agent already runs at
+  that step report the condition, with a distinct exit code or message. A
+  trigger nothing surfaces never fires.
 - Keep one skill's sections consistent with each other. When a section says
   an item does not count, such as an artifact that is evidence but not a
   source, qualify that item in every other list in the skill that names it;

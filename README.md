@@ -28,7 +28,10 @@ machine brings it up to date without overwriting your own changes.
   one set of global instructions, installed for both Claude Code and Codex, so
   both agents follow the same workflows (git, pull requests, docs, testing,
   code review). Pull request work runs through the `git-proceed` workflow by
-  default unless you say otherwise. Agents wait for your go-ahead before
+  default unless you say otherwise. On GitHub, agents send pull requests to an
+  integration branch, merge them there, and fix their own conflicts, so you
+  squash-merge one integration pull request into `main` when you are ready.
+  Agents wait for your go-ahead before
   starting a coding task you did not directly ask for. Full test suites take
   turns on a machine, through the `suite-slot` command. Where a repository
   keeps records, they record its decisions and non-obvious bugs, and they

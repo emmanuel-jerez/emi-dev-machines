@@ -6,7 +6,8 @@
 - **Where:** PR #26; the shared seed's "Merging pull requests", pointed to by
   `skills/git-proceed/SKILL.md`, `skills/github-pr/SKILL.md`,
   `.agents/skills/emi-dev-machines/rules/git.md`, and the local skill's
-  Conflict Policy
+  Conflict Policy; integration branches, the main base agents merge into,
+  follow [0040](0040-make-integration-branches-the-default-for-pull-requests.md)
 - **Area:** `agents/config/AGENTS.md`, `skills/git-proceed/SKILL.md`,
   `skills/github-pr/SKILL.md`, `.agents/skills/emi-dev-machines/rules/git.md`,
   `.agents/skills/emi-dev-machines/SKILL.md`

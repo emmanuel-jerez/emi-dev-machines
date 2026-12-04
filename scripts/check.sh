@@ -31,6 +31,7 @@ shell_files=(
   bin/machine-update
   bin/git-proceed
   bin/agent-records
+  bin/integration-branch
   bin/suite-slot
   hooks/project/check-baseline.sh
   hooks/project/check-on-stop.sh
@@ -65,6 +66,7 @@ portable_files=(
   bin/machine-update
   bin/git-proceed
   bin/agent-records
+  bin/integration-branch
   bin/suite-slot
   hooks/project/check-baseline.sh
   hooks/project/check-on-stop.sh
@@ -109,6 +111,8 @@ required_paths=(
   "shell/profile.custom"
   "tests/test-install.sh"
   "tests/suite-slot.test.mjs"
+  "skills/git-proceed/scripts/integration-branch.mjs"
+  "tests/integration-branch.test.mjs"
 )
 
 for required_path in "${required_paths[@]}" "${shell_files[@]}"; do
@@ -482,7 +486,7 @@ if command -v node >/dev/null 2>&1; then
   node --test "$repo_root"/hooks/*.test.mjs "$repo_root"/tests/*.test.mjs \
     "$repo_root"/hooks/project/*.test.mjs
 else
-  printf 'skipping Node.js hook tests, agent-records tests, and the records check: node is not installed\n'
+  printf 'skipping Node.js hook tests, tool tests, and the records check: node is not installed\n'
 fi
 
 # Codex refuses to load a rules file whose match examples fail, so loading it

@@ -63,7 +63,9 @@ same token for `https://github.com` through gh-agent's credential helper, so
 1. Run `gh-agent status`. Run `gh-agent policy` when unsure whether an action
    is allowed.
 2. Never work on the default branch. Create a branch with
-   `git switch -c <type>/<name>`, commit, and push it with
+   `git switch -c <type>/<name> <base>`, where `<base>` is
+   `origin/<integration branch>` when the shared instructions' "Integration branches" rule applies
+   and `origin/<default>` otherwise, commit, and push it with
    `git push -u origin <branch>`. gh-agent does not push.
 3. Inspect the complete branch diff. Load and follow the `mr-pr-description`
    skill and repository-local templates before drafting or updating the title
@@ -85,12 +87,16 @@ same token for `https://github.com` through gh-agent's credential helper, so
    ```
 
    `--base` sets the target branch, `--draft` opens a draft, and
-   `--append-body` adds to a description without replacing it.
+   `--append-body` adds to a description without replacing it. Where the
+   shared instructions' "Integration branches" rule applies, the base is the
+   integration branch, as the `git-proceed` skill's "Integration Branch"
+   section describes.
 8. Verify the result with `gh-agent pr view` and `gh-agent pr checks`. Keep the
    title and body synchronized when later commits change scope, behavior, risk,
    verification, rollout, or user-facing details.
 9. If gh-agent exits with code 3, do not look for a workaround. Say what you
-   needed and ask the human.
+   needed and ask the human, or report it in the handoff where the
+   `git-proceed` skill's "Integration Branch" section says to.
 
 ## Safety Rules
 

@@ -89,6 +89,8 @@ prints a pointer instead of invoking the wrong package manager.
 - `bin/git-proceed`: discovery shim for the `git-proceed` skill.
 - `bin/agent-records`: runs the `records` skill's tool from the installed skill
   (see [Decision And Bug Records](#decision-and-bug-records)).
+- `bin/integration-branch`: runs the `git-proceed` skill's integration branch
+  tool from the installed skill (see [Integration Branches](#integration-branches)).
 - `bin/suite-slot`: runs a full test suite when no other is running on the
   machine (see [Full Test Suites](#full-test-suites)).
 - `bin/codex-update`, `bin/pnpm-update`, and `bin/machine-update`: explicit
@@ -143,7 +145,8 @@ every pull request into one of those waits for a human. Merging into another
 base, such as a stacked pull request's base, is the agent's call when its task
 needs it. Agents never let a merge make a merge commit: they never pass
 `--method merge`, and a pull request in a repository that allows only merge
-commits waits for a human.
+commits waits for a human. On GitHub, pull requests go to an integration
+branch by default, as [Integration Branches](#integration-branches) describes.
 Before handing a pull request over, the agent runs every pre-merge check the
 repository's agent guidance requires, such as verifying the merge result, and
 reports any check that fails or cannot run. Repository-local Git,
@@ -579,10 +582,13 @@ Both installers:
   required `mr-pr-description` skill and no attribution footer for pull request
   descriptions; fetching origin and fast-forwarding the default branch before
   starting work in a Git repository; rebasing instead of merging, including
-  rebasing a branch that conflicts with the default branch and pushing it with
+  rebasing a branch that conflicts with its base, the default branch or the
+  integration branch, and pushing it with
   `--force-with-lease --force-if-includes`; merging pull requests only with
   `gh-agent pr merge`, only into bases it allows and never by merge commit,
-  leaving pull requests into protected bases for a human; deleting the Python
+  leaving pull requests into protected bases for a human; sending pull
+  requests to an integration branch by default and keeping it current without
+  asking; deleting the Python
   environments an agent
   created once it no longer needs them or the work is complete, while keeping
   environments it did not create or the user asked to keep; when writing or
@@ -598,7 +604,7 @@ Both installers:
   repository's agent guidance; and the tools
   inventory (connected services, local service tools, Codex local tools, what
   is not available, and confirming before any write to an external service
-  except a merge the merging rule allows); back up a differing file next
+  except a merge the merging rule allows and integration branch upkeep); back up a differing file next
   to it as `AGENTS.md.backup-<timestamp>` before replacement, leaving identical
   files and symlinks alone;
 - make `~/.codex/AGENTS.md` a symlink to `~/.agents/AGENTS.md`, so Codex reads
@@ -623,6 +629,8 @@ Both installers:
 - install a `git-proceed` discovery shim into `~/.local/bin/git-proceed`;
 - install `agent-records` into `~/.local/bin/agent-records`, which runs the
   tool that ships with the installed `records` skill;
+- install `integration-branch` into `~/.local/bin/integration-branch`, which
+  runs the tool that ships with the installed `git-proceed` skill;
 - install `suite-slot` into `~/.local/bin/suite-slot`;
 - copy `shell/common.sh`, `shell/bashrc.custom`, `shell/zshrc.custom`, and
   `shell/profile.custom` into
@@ -1199,7 +1207,10 @@ with the default branch, for example after another pull request merged first,
 needs changes that landed there, or is rejected because its remote moved, the
 agent rebases it onto `origin/<default>`, resolves the conflicts, reruns the
 project's checks, and pushes with `git push --force-with-lease
---force-if-includes origin HEAD`. `--force-if-includes` matters because agents
+--force-if-includes origin HEAD`. A branch whose base is an integration
+branch is rebased onto that branch instead, as
+[Integration Branches](#integration-branches) describes.
+`--force-if-includes` matters because agents
 fetch before every task: a lease alone would compare against the just-fetched
 ref and could overwrite someone else's push. Plain `--force` and force-pushing
 the default branch stay off limits, and a lease push that is still rejected
@@ -1264,12 +1275,70 @@ the bug with the strongest guardrail that fits, as
 goes in the record, not the guidance. The file
 also carries the tools inventory: connected services, local service tools,
 Codex local tools, what is not available, and the rule to confirm before any
-write to an external service.
+write to an external service, except a merge the merging rule allows and
+integration branch upkeep.
 
 The installer also seeds `~/.codex/hooks.json` when it is missing, adds a
 missing Git guard to an existing one, and refreshes
 `~/.codex/rules/pnpm-only.rules` on every run; see [Git Guard](#git-guard) and
 [pnpm Only](#pnpm-only), including the one-time `/hooks` trust step.
+
+### Integration Branches
+
+By default, a pull request on GitHub goes to the repository's integration
+branch instead of its default branch. Agents merge their own pull requests
+there with `gh-agent pr merge`, rebase and resolve their own conflicts, and
+the owner squash-merges only the integration pull request into the default
+branch. Agents decide when to merge from what they can see, such as checks,
+review results, risk, and the repository's conventions.
+
+- **What it is:** an `integration/<YYYY-MM-DD>-<n>` branch with an open pull
+  request into the default branch titled `Integration: ...`. Names never
+  repeat. A new branch starts with one empty commit, because GitHub refuses a
+  pull request with no commits.
+- **The tool:** `integration-branch`, installed into `~/.local/bin`, runs the
+  tool that ships with the installed `git-proceed` skill
+  (`skills/git-proceed/scripts/integration-branch.mjs`). It uses `git` and
+  `gh-agent`, keeps its state in comments on the integration pull request, and
+  pushes only to `integration/` branches.
+  - `find` prints the active branch and pull request. It is read-only, and the
+    only command an agent runs before approval.
+  - `ensure` finds it or creates it, and exits 6 when the integration pull
+    request conflicts with the default branch, so the agent runs `sync`.
+    Every call also moves task pull requests left on an earlier branch,
+    including ones GitHub moved to the default branch when it deleted the
+    merged branch, found by their base or the `Integration branch: <name>`
+    line in their description. It exits 3 when gh-agent refuses to move one,
+    after moving the rest.
+  - `merge <number>` squash-merges a task, records it, rewrites the
+    integration pull request's description, and prints its checks. It
+    refuses a task aimed at another base, a draft, a conflict, and the
+    integration pull request itself, and exits 5 when the owner merged the
+    integration pull request while the task was merging, and 6 when the
+    integration pull request now conflicts with the default branch.
+  - `rebase` rebases the current task branch onto the integration branch,
+    starting after the newest commit it shares with any integration branch,
+    including merged ones, whose tips it fetches from GitHub's pull request
+    refs, so a task left behind after a squash moves only its own commits.
+  - `sync` rebases the integration branch onto the default branch when the
+    default branch moved outside it, such as for a hotfix, records the old
+    tip, and retries a rejected lease push once. A push GitHub refuses for
+    any other reason, such as a branch rule, is reported with git's error.
+  - `note <text>` and `describe` keep the integration pull request's
+    description current. It is generated, so hand edits are lost.
+- **When it is skipped:** the user asks for the default branch for a task, or
+  the repository's guidance opts out. The tool itself exits 4 when the owner
+  exempted the clone from the Git guard's `main` rules, gh-agent cannot write
+  to the repository, or the repository does not allow squash merges.
+- **Approval:** the upkeep, such as creating the branch, rebasing, moving pull
+  requests, and rewriting the integration pull request, is part of any
+  approved pull request task and needs no confirmation.
+- **Limits:** leave GitHub's "Automatically delete head branches" setting as
+  it is; agents handle either setting. If the default branch moves after every
+  agent has finished, the integration pull request shows a conflict until the
+  next agent task's `ensure` reports it and the agent runs `sync`. gh-agent checks a merge's base but cannot lock
+  it, so a task merged at the moment the owner merges can still reach the
+  default branch; gh-agent's README describes this limit.
 
 ### Full Test Suites
 
@@ -1921,6 +1990,8 @@ git-sync
   checked out in the main worktree.
 - Each deleted branch is labelled `merged`, `squash-merged` (its whole diff
   matches a commit on the default branch), or `unmerged`. Unmerged branches,
-  such as those from closed pull requests, are deleted too. Git prints each
+  such as those from closed pull requests, are deleted too. A task branch
+  squash-merged into an integration branch is usually labelled `unmerged`,
+  because the default branch gets one squash of the whole integration branch. Git prints each
   deleted branch's last commit, so `git branch <name> <sha>` restores one.
 - `git-sync --prune` is accepted and behaves the same as `git-sync`.

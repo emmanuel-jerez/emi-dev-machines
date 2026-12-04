@@ -2036,7 +2036,7 @@ fi
 mkdir -p "$HOME/.local/bin"
 cp "$repo_root/tests/fixtures/legacy-npm-wrapper" "$HOME/.local/bin/npm"
 install_local_bin_commands
-for command_name in git-proceed agent-records suite-slot codex-update pnpm-update machine-update; do
+for command_name in git-proceed agent-records integration-branch suite-slot codex-update pnpm-update machine-update; do
   [[ -x "$HOME/.local/bin/$command_name" ]] || fail "missing $command_name in ~/.local/bin"
 done
 [[ ! -e "$HOME/.local/bin/npm" ]] || fail "the legacy npm wrapper was not removed"
@@ -2054,8 +2054,14 @@ if command -v node >/dev/null 2>&1; then
   (HOME="$records_home" install_agent_skills)
   HOME="$records_home" "$HOME/.local/bin/agent-records" --help | grep -Fq 'agent-records check' ||
     fail "agent-records did not run the installed records skill's tool"
+  # integration-branch runs the tool the git-proceed skill installed.
+  HOME="$records_home" "$HOME/.local/bin/integration-branch" --help | grep -Fq 'Usage: integration-branch' ||
+    fail "integration-branch did not run the installed git-proceed skill's tool"
+  if HOME="$temp_root/no-skills-home" "$HOME/.local/bin/integration-branch" --help >/dev/null 2>&1; then
+    fail "integration-branch ran without the git-proceed skill installed"
+  fi
 else
-  printf 'skipping the agent-records shim test: node is not installed\n'
+  printf 'skipping the agent-records and integration-branch shim tests: node is not installed\n'
 fi
 
 printf '#!/bin/sh\n# user-owned npm\n' > "$HOME/.local/bin/npm"

@@ -1,6 +1,7 @@
 <!-- Copy this file to a draft outside the repository and edit the copy. In the
 copy, keep The short version, How we know it works, and the closing Before
-merge: and After merge: lines. Keep the sections in this order and delete any
+merge: and After merge: lines; a pull request into an integration branch also
+keeps an Integration branch: line just above Before merge:. Keep the sections in this order and delete any
 other section that has nothing substantive to say. The headings match the shared
 mr-pr-description template, and ./scripts/check.sh enforces it. -->
 
