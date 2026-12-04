@@ -82,4 +82,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0036](0036-let-an-unapproved-agent-write-a-read-only-tools-script.md) | Let an unapproved agent write a read-only tool's script | Active |
 | [0037](0037-take-turns-running-full-test-suites.md) | Take turns running full test suites on a machine | Proposed |
 | [0038](0038-let-agents-merge-pull-requests-into-bases-gh-agent-allows.md) | Let agents merge pull requests into bases gh-agent allows | Active |
-| [0039](0039-keep-agent-merges-free-of-merge-commits-and-confirmations.md) | Keep agent merges free of merge commits and confirmations | Proposed |
+| [0039](0039-keep-agent-merges-free-of-merge-commits-and-confirmations.md) | Keep agent merges free of merge commits and confirmations | Active |

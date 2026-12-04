@@ -28,7 +28,7 @@ usual `Before merge:` and `After merge:` handoff. Merging into an allowed base
 is the agent's call when its task needs it: gh-agent does not wait for CI, and
 the owner left that judgement to the agent. How the seed keeps merge
 commits out, skips per-merge confirmation, and names the protected bases is
-the implementer's proposal in
+recorded in
 [0039](0039-keep-agent-merges-free-of-merge-commits-and-confirmations.md).
 
 This narrows D0013's "Humans still merge pull requests" to protected bases.

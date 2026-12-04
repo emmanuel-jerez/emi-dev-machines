@@ -1,8 +1,8 @@
 # 0039. Keep agent merges free of merge commits and confirmations
 
-- **Status:** Proposed (not yet confirmed by the owner)
+- **Status:** Active
 - **Date:** 2026-12-03
-- **Decided by:** the implementer, not yet confirmed by the owner
+- **Decided by:** the implementer, accepted by the owner
 - **Where:** PR #26; the shared seed's "Merging pull requests" and its Safety
   section
 - **Area:** `agents/config/AGENTS.md`, `docs/reference.md`
@@ -12,7 +12,7 @@
 [0038](0038-let-agents-merge-pull-requests-into-bases-gh-agent-allows.md)
 lets agents merge into every base gh-agent allows, at their own discretion.
 Writing that into the seed meant three choices the owner did not make
-directly. gh-agent's default method falls back to a merge commit when a
+up front; the implementer made them and the owner accepted them in review. gh-agent's default method falls back to a merge commit when a
 repository allows nothing else, which the seed's "Rebase, never merge" rules
 out. The seed's Safety section asks before every external write, and a merge
 is one. The protected bases had to be named somewhere.
@@ -39,5 +39,5 @@ is one. The protected bases had to be named somewhere.
 
 ## Revisit when
 
-The owner confirms or overrules any of the three choices, or gh-agent gains a
-way to refuse merge commits itself.
+gh-agent gains a way to refuse merge commits itself, or a merge into an
+allowed base does harm that a confirmation would have caught.
