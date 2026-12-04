@@ -580,7 +580,10 @@ Both installers:
   descriptions; fetching origin and fast-forwarding the default branch before
   starting work in a Git repository; rebasing instead of merging, including
   rebasing a branch that conflicts with the default branch and pushing it with
-  `--force-with-lease --force-if-includes`; deleting the Python environments an agent
+  `--force-with-lease --force-if-includes`; merging pull requests only with
+  `gh-agent pr merge`, only into bases it allows and never by merge commit,
+  leaving pull requests into protected bases for a human; deleting the Python
+  environments an agent
   created once it no longer needs them or the work is complete, while keeping
   environments it did not create or the user asked to keep; when writing or
   setting up database tests, running them in parallel against a local,
@@ -594,7 +597,8 @@ Both installers:
   review fix teaches, and why the accepted fix won, in the
   repository's agent guidance; and the tools
   inventory (connected services, local service tools, Codex local tools, what
-  is not available, and confirming before any write to an external service); back up a differing file next
+  is not available, and confirming before any write to an external service
+  except a merge the merging rule allows); back up a differing file next
   to it as `AGENTS.md.backup-<timestamp>` before replacement, leaving identical
   files and symlinks alone;
 - make `~/.codex/AGENTS.md` a symlink to `~/.agents/AGENTS.md`, so Codex reads

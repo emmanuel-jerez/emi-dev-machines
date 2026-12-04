@@ -5,7 +5,7 @@
 - **Decided by:** the implementer, not yet confirmed by the owner
 - **Where:** PR #26; the shared seed's "Merging pull requests" and its Safety
   section
-- **Area:** `agents/config/AGENTS.md`
+- **Area:** `agents/config/AGENTS.md`, `docs/reference.md`
 
 ## Context
 
