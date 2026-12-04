@@ -71,8 +71,8 @@ pull requests, manual validation, BWS or configuration changes, and whether
 existing machines need to re-run an installer. Keep any material merge-time
 action in the description as well.
 
-Agents do not merge this repository's pull requests. After the pull-request review iterator and its staleness
-cleanup have both finished, and the checks this guidance requires have passed,
-leave the pull request ready for review and hand it back with its
-`Before merge:` and `After merge:` lines. A human merges it; the staleness
+Agents do not merge this repository's pull requests. After the pull-request
+review iterator and its staleness cleanup have both finished, and the checks
+this guidance requires have passed, leave the pull request ready for review
+and hand it back with its `Before merge:` and `After merge:` lines. A human merges it; the staleness
 cleanup's commits need no new review.

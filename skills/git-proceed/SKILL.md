@@ -234,9 +234,6 @@ files, caches, ports, databases, or Git state.
     - stop when a review reports no issues, the workflow's limits end the loop,
       or the current runner cannot launch independent reviewers
 15. Leave the PR ready to merge:
-    - a PR into a base `gh-agent pr merge` refuses waits for a human; merge
-      a PR into another base only as the shared instructions' "Merging pull
-      requests" rule allows
     - hand off only after step 14 has fully finished, including any closing
       cleanup that commits after the last review
     - first run every pre-merge check the repository's agent guidance requires
@@ -244,6 +241,8 @@ files, caches, ports, databases, or Git state.
       that fails or cannot run in `Before merge:`
     - if the PR is a draft and the work is complete, mark it ready with
       `gh-agent pr ready`
+    - merge only after those checks, and only as the shared instructions'
+      "Merging pull requests" rule allows
 16. Clean up the temporary worktree:
     - only after the PR exists, the review loop finished or stopped at one
       of its limits, and the step 15 handoff is ready
@@ -347,10 +346,12 @@ usually because another PR merged first, follow the shared instructions'
 ## Merge Handoff
 
 Whenever this workflow creates or updates a PR, the final response must tell
-the user what a person still needs to do. Always include both labels:
+the user what a person still needs to do, and say so first when the agent
+merged the PR itself. Always include both labels:
 
-- `Before merge:` Actions required in addition to normal review and merge, or
-  `No additional action required.`
+- `Before merge:` Actions required in addition to normal review and merge,
+  `No additional action required.`, or, when the agent merged the PR,
+  `None: merged by the agent.`
 - `After merge:` Actions required after merge, or
   `No additional action required.`
 
