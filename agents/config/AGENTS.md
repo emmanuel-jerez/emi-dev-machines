@@ -66,10 +66,11 @@ it to its own file in `~/.agents/` and link it from here.
   stacked pull request on its base, is the agent's call when its task needs
   it, and needs no confirmation beyond the task's approval. gh-agent does not
   wait for CI, so read `gh-agent pr checks` first when the result matters.
-  Leave the method to gh-agent or pass `--method rebase` or
-  `--method squash`, never `--method merge`, because "Rebase, never merge"
-  rules out merge commits. If gh-agent refuses with exit code 3, don't look
-  for a workaround.
+  Never let a merge make a merge commit, which "Rebase, never merge" rules
+  out: never pass `--method merge`, and leave a pull request in a repository
+  that allows only merge commits for a human, since gh-agent's default falls
+  back to one there. If gh-agent refuses with exit code 3, don't look for a
+  workaround.
 
 # PR titles and descriptions
 

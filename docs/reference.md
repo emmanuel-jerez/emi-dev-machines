@@ -141,8 +141,9 @@ only with `gh-agent pr merge`, which refuses each repository's default branch
 and the other bases `gh-agent policy` lists under "Never a merge base", so
 every pull request into one of those waits for a human. Merging into another
 base, such as a stacked pull request's base, is the agent's call when its task
-needs it. Agents never pass `--method merge`, since they never make merge
-commits.
+needs it. Agents never let a merge make a merge commit: they never pass
+`--method merge`, and a pull request in a repository that allows only merge
+commits waits for a human.
 Before handing a pull request over, the agent runs every pre-merge check the
 repository's agent guidance requires, such as verifying the merge result, and
 reports any check that fails or cannot run. Repository-local Git,

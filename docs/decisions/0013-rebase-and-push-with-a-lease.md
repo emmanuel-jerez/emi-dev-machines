@@ -1,7 +1,6 @@
 # 0013. Rebase instead of merging, and push rebased branches with a lease
 
-- **Status:** Active; its "Humans still merge pull requests" is narrowed to
-  protected bases by [0038](0038-let-agents-merge-pull-requests-into-bases-gh-agent-allows.md)
+- **Status:** Active
 - **Date:** 2026-11-11
 - **Decided by:** the implementer, accepted by the owner
 - **Where:** PR #6; the shared seed's "Rebase, never merge", "When to rebase",
@@ -26,7 +25,8 @@ rerun the checks, and push with
 `git push --force-with-lease --force-if-includes origin HEAD`. Plain `--force`,
 a `+refspec`, and force-pushing the default branch stay forbidden; a lease push
 still rejected after one fetch, rebase, and retry is reported, not forced.
-Humans still merge pull requests. The accepted security cost is that agents may
+Humans still merge pull requests (narrowed to protected bases by
+[0038](0038-let-agents-merge-pull-requests-into-bases-gh-agent-allows.md)). The accepted security cost is that agents may
 now force-push feature branches, in the lease form only.
 
 ## Rejected alternatives
