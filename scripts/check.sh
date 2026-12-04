@@ -31,6 +31,7 @@ shell_files=(
   bin/machine-update
   bin/git-proceed
   bin/agent-records
+  bin/integration-branch
   bin/suite-slot
   hooks/project/check-baseline.sh
   hooks/project/check-on-stop.sh
@@ -65,6 +66,7 @@ portable_files=(
   bin/machine-update
   bin/git-proceed
   bin/agent-records
+  bin/integration-branch
   bin/suite-slot
   hooks/project/check-baseline.sh
   hooks/project/check-on-stop.sh
@@ -109,6 +111,8 @@ required_paths=(
   "shell/profile.custom"
   "tests/test-install.sh"
   "tests/suite-slot.test.mjs"
+  "skills/git-proceed/scripts/integration-branch.mjs"
+  "tests/integration-branch.test.mjs"
 )
 
 for required_path in "${required_paths[@]}" "${shell_files[@]}"; do
