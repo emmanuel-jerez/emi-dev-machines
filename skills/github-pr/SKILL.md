@@ -85,7 +85,10 @@ same token for `https://github.com` through gh-agent's credential helper, so
    ```
 
    `--base` sets the target branch, `--draft` opens a draft, and
-   `--append-body` adds to a description without replacing it.
+   `--append-body` adds to a description without replacing it. Where the
+   shared instructions' "Integration branches" rule applies, the base is the
+   integration branch, as the `git-proceed` skill's "Integration Branch"
+   section describes.
 8. Verify the result with `gh-agent pr view` and `gh-agent pr checks`. Keep the
    title and body synchronized when later commits change scope, behavior, risk,
    verification, rollout, or user-facing details.

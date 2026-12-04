@@ -142,7 +142,8 @@ files, caches, ports, databases, or Git state.
    - run `git fetch`
    - choose a sibling path outside the primary checkout, for example
      `../<repo-name>-<branch-slug>`
-   - new branch: `git worktree add <path> -b <branch-name> <base-ref>`
+   - new branch: `git worktree add <path> -b <branch-name> <base-ref>`; the
+     base is the integration branch when Integration Branch applies
    - existing branch: `git worktree add <path> <branch-name>`
    - `cd` into the worktree before implementation
    - if the primary checkout has dirty files needed for the task, move them
@@ -214,6 +215,8 @@ files, caches, ports, databases, or Git state.
    - derive the title from the complete final description, so it covers the
      full reviewer-relevant scope rather than only the latest change
    - include summary and verification in the description
+   - into an integration branch, follow Integration Branch for the base and
+     the description's closing line
    - if commits change the scope of an existing PR, sync both the title and
      description
 13. Finish any unavoidable post-creation self-link or provenance update in one
@@ -242,7 +245,8 @@ files, caches, ports, databases, or Git state.
     - if the PR is a draft and the work is complete, mark it ready with
       `gh-agent pr ready`
     - merge only after those checks pass, and only as the shared
-      instructions' "Merging pull requests" rule allows
+      instructions' "Merging pull requests" rule allows; a pull request into
+      an integration branch merges as Integration Branch describes
 16. Clean up the temporary worktree:
     - only after the PR exists, the review loop finished or stopped at one
       of its limits, and the step 15 handoff is ready
@@ -253,6 +257,58 @@ files, caches, ports, databases, or Git state.
     - optionally run `git worktree prune` if anything was removed manually
 17. Hand the PR back with explicit `Before merge:` and `After merge:`
     instructions as described below.
+
+## Integration Branch
+
+The shared instructions' "Integration branches" rule decides when this
+applies. The `integration-branch` command does the steps every agent must do
+the same way; where it is not on `PATH`, run
+`node <skills folder>/git-proceed/scripts/integration-branch.mjs` from the
+installed skill. A repository whose guidance names its own integration
+process uses that instead.
+
+- **Before approval:** run only `integration-branch find`, which is
+  read-only.
+- **Step 3:** run `integration-branch ensure`, which prints the active
+  integration branch and its pull request, creating both when none is open,
+  and cut the task branch from `origin/<integration branch>`. Exit code 4
+  means the flow does not apply here; use the default branch. When the
+  integration pull request conflicts with the default branch, run
+  `integration-branch sync` first.
+- **Step 12:** open the pull request with `--base <integration branch>`, and
+  put the line `Integration branch: <integration branch>` just above
+  `Before merge:` in its description. If GitHub moves the pull request to the
+  default branch, `ensure` uses that line to move it back.
+- **Step 15:** decide when to merge from everything you can see, such as the
+  pull request's checks, the local checks, the review result, how risky the
+  change is, and the repository's conventions. When CI does not run for pull
+  requests into `integration/*`, run the full local checks and record that
+  with `integration-branch note`. Move pull requests stacked on this one onto
+  the integration branch with `gh-agent pr edit <number> --base <integration
+  branch>`, then run `integration-branch merge <number>`.
+  - Exit code 1 with a conflict, or a pull request left on an old base: run
+    `integration-branch rebase` on the task branch in its worktree, resolve
+    each conflict so both sides survive, rerun step 6's verification, run
+    step 14's review again when resolving changed behavior, push as the shared
+    instructions' "Pushing rewritten history" rule describes, and merge
+    again.
+  - Exit code 5: the person merged the integration pull request first, so
+    this change is not in the default branch. Run `integration-branch ensure`
+    and carry the commit the error names to the new integration branch in a
+    new pull request through this workflow.
+  - After merging, read the integration pull request's checks that `merge`
+    prints. If this merge turned them red, fix it forward in a new pull
+    request before ending, or record the failure with
+    `integration-branch note`.
+- **End state:** a task ends merged into the integration branch, or handed
+  back with its reason on its own pull request and in an
+  `integration-branch note`. Never leave it open without one.
+- **The integration pull request:** `integration-branch` writes its title and
+  description, and notes reach it only through `integration-branch note`;
+  never edit them by hand. A person merges it, never an agent.
+- **Handoff:** for a task merged into the integration branch, say so first,
+  write `Before merge: None: merged by the agent.`, and link the integration
+  pull request the person merges into the default branch.
 
 ## PR Record
 
@@ -332,9 +388,11 @@ After implementing, verifying, committing, and pushing follow-up changes:
 
 ### Conflicts With the Default Branch
 
-When the PR cannot merge because it conflicts with the default branch,
-usually because another PR merged first, follow the shared instructions'
-"When to rebase" and "Pushing rewritten history" rules. This workflow adds:
+When the PR cannot merge because it conflicts with its base, usually because
+another PR merged first, follow the shared instructions' "When to rebase" and
+"Pushing rewritten history" rules. On an integration branch, rebase with
+`integration-branch rebase`, as Integration Branch describes. This workflow
+adds:
 
 1. Rebase in a task worktree for the source branch. If step 16 already removed
    it, recreate it from the primary clone with

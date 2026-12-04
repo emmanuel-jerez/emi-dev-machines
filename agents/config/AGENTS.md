@@ -71,6 +71,21 @@ it to its own file in `~/.agents/` and link it from here.
   that allows only merge commits for a human, since gh-agent's default falls
   back to one there. If gh-agent refuses with exit code 3, don't look for a
   workaround.
+- **Integration branches:** On GitHub, a pull request goes to the
+  repository's active integration branch, not its default branch. Agents
+  merge their own pull requests there, rebase and resolve their own
+  conflicts, and a person squash-merges only the integration pull request
+  into the default branch. Agents decide when to merge from everything they
+  can see. The `git-proceed` skill's "Integration Branch" section says how.
+  Target the default branch instead when the user asks for that task, when
+  the repository's own agent guidance opts out, when the owner has exempted
+  the clone from the Git guard's `main` rules, or when the
+  `integration-branch` command reports that the flow does not apply.
+  Keeping the integration branch current is part of every approved pull
+  request task and needs no confirmation beyond the task's approval: creating
+  it, rebasing it and the task branches cut from it, moving pull requests onto
+  it, and commenting on or rewriting its pull request. Before approval, run
+  only the read-only `integration-branch find`.
 
 # PR titles and descriptions
 
@@ -87,10 +102,10 @@ it to its own file in `~/.agents/` and link it from here.
 - **Before starting work:** In a directory that belongs to a Git repository, run `git fetch origin` and fast-forward the default branch as follows. If there is no `origin` remote, tell the user and skip this step.
 - **Detect the default branch:** Run `git symbolic-ref --short refs/remotes/origin/HEAD` (for example, `origin/main`). If it fails, run `git remote set-head origin --auto` and retry. If the default branch still cannot be determined, tell the user and skip this step. Remove the `origin/` prefix to get `<default>`; do not assume `main`.
 - **On the default branch:** Run `git pull --ff-only origin <default>`. Git keeps uncommitted changes that incoming commits do not touch.
-- **On another branch, in a task worktree, or on a detached HEAD:** After fetching, fast-forward the local default branch with `git fetch origin <default>:<default>`. Base new branches and worktrees on `origin/<default>`, not the possibly stale local branch.
+- **On another branch, in a task worktree, or on a detached HEAD:** After fetching, fast-forward the local default branch with `git fetch origin <default>:<default>`. Base new branches and worktrees on `origin/<default>`, not the possibly stale local branch, or on the integration branch that "Integration branches" names.
 - **Failures:** If fetching fails (network, authentication, or a sandbox without network access), or a pull or update refuses (local changes, divergence, or the branch checked out in another worktree), leave the branch as it is, tell the user, and continue on the current state unless the user says otherwise. Never discard changes, reset, or force; the lease push below is the only forced push.
 - **Rebase, never merge:** Integrate changes by rebasing, never with merge commits. Do not run `git merge` to bring one branch into another, and pull with `git pull --rebase`, never `--no-rebase`.
-- **When to rebase:** Rebase a branch onto `origin/<default>` when it conflicts with the default branch (for example, after another pull request merged first), when it needs changes that landed there, when a push is rejected because the remote branch moved, or when the user asks. Resolve each conflict so both sides' changes survive, then rerun the project's checks before pushing.
+- **When to rebase:** Rebase a branch onto its base, `origin/<default>` or the integration branch, when it conflicts with that base (for example, after another pull request merged first), when it needs changes that landed there, when a push is rejected because the remote branch moved, or when the user asks. Resolve each conflict so both sides' changes survive, then rerun the project's checks before pushing.
 - **Pushing rewritten history:** After rebasing a branch that was already pushed, push with `git push --force-with-lease --force-if-includes origin HEAD`. Never use plain `--force` or `+refspec`, and never force-push the default branch. If the lease push is rejected, fetch, rebase again, and retry once; if it is still rejected, stop and report rather than merging or forcing.
 - **Stashing:** Only with the user's agreement, use `git stash push -u -m "<tag>"` with a descriptive tag and record the stash SHA. Restore with `git stash apply <sha>`, never `pop`, and keep the entry as a backup.
 
@@ -188,4 +203,4 @@ Follow "Local service tools" before treating a service as out of reach.
 
 Codex can run with no sandbox and no approval prompts, Claude Code sessions start in bypass-permissions mode with no permission prompts on Ubuntu and in auto mode on macOS, and every connector acts as the user. Before any write to an external service, confirm with the user first. This covers Slack messages, Shopify product, inventory, or discount changes, PostHog flag or experiment changes, GitHub pushes, Asana edits, Figma uploads, and Sites deploys. Default to read-only calls when exploring.
 
-Merge pull requests only as "Merging pull requests" describes; a merge that rule allows needs no confirmation beyond the task's approval.
+Merge pull requests only as "Merging pull requests" describes; a merge that rule allows needs no confirmation beyond the task's approval. The integration branch upkeep that "Integration branches" lists needs none either.
