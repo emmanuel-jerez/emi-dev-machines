@@ -56,6 +56,21 @@ it to its own file in `~/.agents/` and link it from here.
   has an open pull request updates that pull request, so it is PR work. A
   request that stops short of a pull request, such as "commit and push this"
   on a branch without one, is not PR work.
+- **Merging pull requests:** Merge a pull request only with
+  `gh-agent pr merge`, never through another tool such as Codex's GitHub
+  tools. gh-agent merges only into a base it allows: it refuses each
+  repository's default branch and the other bases `gh-agent policy` lists
+  under "Never a merge base". A pull request into one of those waits for a
+  human, so finish it ready for review with explicit `Before merge:` and
+  `After merge:` lines. Merging into an allowed base, such as landing a
+  stacked pull request on its base, is the agent's call when its task needs
+  it, and needs no confirmation beyond the task's approval. gh-agent does not
+  wait for CI, so read `gh-agent pr checks` first when the result matters.
+  Never let a merge make a merge commit, which "Rebase, never merge" rules
+  out: never pass `--method merge`, and leave a pull request in a repository
+  that allows only merge commits for a human, since gh-agent's default falls
+  back to one there. If gh-agent refuses with exit code 3, don't look for a
+  workaround.
 
 # PR titles and descriptions
 
@@ -74,7 +89,7 @@ it to its own file in `~/.agents/` and link it from here.
 - **On the default branch:** Run `git pull --ff-only origin <default>`. Git keeps uncommitted changes that incoming commits do not touch.
 - **On another branch, in a task worktree, or on a detached HEAD:** After fetching, fast-forward the local default branch with `git fetch origin <default>:<default>`. Base new branches and worktrees on `origin/<default>`, not the possibly stale local branch.
 - **Failures:** If fetching fails (network, authentication, or a sandbox without network access), or a pull or update refuses (local changes, divergence, or the branch checked out in another worktree), leave the branch as it is, tell the user, and continue on the current state unless the user says otherwise. Never discard changes, reset, or force; the lease push below is the only forced push.
-- **Rebase, never merge:** Integrate changes by rebasing, never with merge commits. Do not run `git merge` to bring one branch into another, and pull with `git pull --rebase`, never `--no-rebase`. Merging pull requests stays with humans.
+- **Rebase, never merge:** Integrate changes by rebasing, never with merge commits. Do not run `git merge` to bring one branch into another, and pull with `git pull --rebase`, never `--no-rebase`.
 - **When to rebase:** Rebase a branch onto `origin/<default>` when it conflicts with the default branch (for example, after another pull request merged first), when it needs changes that landed there, when a push is rejected because the remote branch moved, or when the user asks. Resolve each conflict so both sides' changes survive, then rerun the project's checks before pushing.
 - **Pushing rewritten history:** After rebasing a branch that was already pushed, push with `git push --force-with-lease --force-if-includes origin HEAD`. Never use plain `--force` or `+refspec`, and never force-push the default branch. If the lease push is rejected, fetch, rebase again, and retry once; if it is still rejected, stop and report rather than merging or forcing.
 - **Stashing:** Only with the user's agreement, use `git stash push -u -m "<tag>"` with a descriptive tag and record the stash SHA. Restore with `git stash apply <sha>`, never `pop`, and keep the entry as a backup.
@@ -173,4 +188,4 @@ Follow "Local service tools" before treating a service as out of reach.
 
 Codex can run with no sandbox and no approval prompts, Claude Code sessions start in bypass-permissions mode with no permission prompts on Ubuntu and in auto mode on macOS, and every connector acts as the user. Before any write to an external service, confirm with the user first. This covers Slack messages, Shopify product, inventory, or discount changes, PostHog flag or experiment changes, GitHub pushes, Asana edits, Figma uploads, and Sites deploys. Default to read-only calls when exploring.
 
-Agents never merge pull requests. gh-agent has no merge command: finish with the pull request ready for review and explicit `Before merge:` and `After merge:` lines, and a human merges it. Don't merge through Codex's GitHub tools either.
+Merge pull requests only as "Merging pull requests" describes; a merge that rule allows needs no confirmation beyond the task's approval.

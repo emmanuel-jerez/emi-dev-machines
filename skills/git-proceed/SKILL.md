@@ -6,7 +6,7 @@ description: "Use by default for all pull request work, opening a PR or updating
 # Git Proceed
 
 Run a complete, language-agnostic repository change flow from branch/worktree
-setup through PR creation, review, and a merge-ready handoff. A human merges.
+setup through PR creation, review, and a merge-ready handoff.
 
 ## Activation
 
@@ -20,8 +20,9 @@ Also run this workflow, without being asked by name, for all PR work, as the
 shared instructions' "Default for PR work" rule describes. For Git work that
 rule leaves out, apply the relevant preparation, verification, commit, and push
 rules but stop there. Do not infer permission to create a PR, launch review, or perform
-other external actions the user did not request. Agents never merge; step 15
-covers the handoff.
+other external actions the user did not request. Agents merge only as the
+shared instructions' "Merging pull requests" rule allows; step 15 covers the
+handoff.
 
 Before step 3 creates a branch or worktree, apply the shared instructions'
 "Approval before coding" rule. Steps 1 and 2 are read-only and need no
@@ -232,9 +233,7 @@ files, caches, ports, databases, or Git state.
       the repository's workflow adds
     - stop when a review reports no issues, the workflow's limits end the loop,
       or the current runner cannot launch independent reviewers
-15. Leave the PR ready for a human to merge:
-    - do not merge; gh-agent has no merge command, and a human reviews and
-      merges every PR
+15. Leave the PR ready to merge:
     - hand off only after step 14 has fully finished, including any closing
       cleanup that commits after the last review
     - first run every pre-merge check the repository's agent guidance requires
@@ -242,6 +241,8 @@ files, caches, ports, databases, or Git state.
       that fails or cannot run in `Before merge:`
     - if the PR is a draft and the work is complete, mark it ready with
       `gh-agent pr ready`
+    - merge only after those checks pass, and only as the shared
+      instructions' "Merging pull requests" rule allows
 16. Clean up the temporary worktree:
     - only after the PR exists, the review loop finished or stopped at one
       of its limits, and the step 15 handoff is ready
@@ -345,10 +346,12 @@ usually because another PR merged first, follow the shared instructions'
 ## Merge Handoff
 
 Whenever this workflow creates or updates a PR, the final response must tell
-the user what a person still needs to do. Always include both labels:
+the user what a person still needs to do, and say so first when the agent
+merged the PR itself. Always include both labels:
 
-- `Before merge:` Actions required in addition to normal review and merge, or
-  `No additional action required.`
+- `Before merge:` Actions required in addition to normal review and merge,
+  `No additional action required.`, or, when the agent merged the PR,
+  `None: merged by the agent.`
 - `After merge:` Actions required after merge, or
   `No additional action required.`
 

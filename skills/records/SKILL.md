@@ -41,7 +41,10 @@ Write it in the same change as the work:
   confirmed, or a real choice between alternatives is made while building or
   reviewing. A decision the implementer made that the owner has not confirmed
   gets the Status `Proposed` and says so in "Decided by", so no later agent
-  mistakes a guess for the owner's choice.
+  mistakes a guess for the owner's choice. When the owner decided part of a
+  change and the implementer filled in the rest, write the unconfirmed part
+  as its own `Proposed` record linked from the `Active` one; a single record
+  carries one Status, and `Active` would vouch for the guesses too.
 - **Bug record:** a bug whose cause was not obvious from its symptom. Say why
   the fix won over the obvious alternative. Skip typos and one-off slips that
   no rule would prevent. A fix gets a decision record too only when it also

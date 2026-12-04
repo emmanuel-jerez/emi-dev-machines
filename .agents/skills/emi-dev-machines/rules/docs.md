@@ -65,7 +65,10 @@
   an agent satisfies whichever list it reads first (B0019). The same holds across
   files: when a seed rule routes work to a skill, or excludes work from it,
   check each boundary case against every section of that skill, such as a
-  bounded push to a branch that already has an open pull request (B0022). When a seed
+  bounded push to a branch that already has an open pull request (B0022). When a
+  seed rule lets an agent leave a choice to a tool's default, check every
+  outcome that default can produce against the seed's other rules, such as a
+  merge method that falls back to a merge commit. When a seed
   rule limits what an agent may do, also check it against the seed's rules
   that require an action, such as the start-of-task update in "Before starting
   work", and allow that action by heading where the two meet; otherwise the

@@ -136,8 +136,14 @@ guardrail and bug record, as [Decision And Bug Records](#decision-and-bug-record
 describes), and finish with explicit
 `Before merge:` and `After merge:` instructions. It runs independent reads,
 checks, and reviews in parallel by default, and keeps edits, Git writes,
-external writes, and the publication chain in order. Agents never merge: gh-agent
-has no merge command, so every pull request waits for a human to merge it.
+external writes, and the publication chain in order. Agents merge a pull request
+only with `gh-agent pr merge`, which refuses each repository's default branch
+and the other bases `gh-agent policy` lists under "Never a merge base", so
+every pull request into one of those waits for a human. Merging into another
+base, such as a stacked pull request's base, is the agent's call when its task
+needs it. Agents never let a merge make a merge commit: they never pass
+`--method merge`, and a pull request in a repository that allows only merge
+commits waits for a human.
 Before handing a pull request over, the agent runs every pre-merge check the
 repository's agent guidance requires, such as verifying the merge result, and
 reports any check that fails or cannot run. Repository-local Git,
@@ -574,7 +580,10 @@ Both installers:
   descriptions; fetching origin and fast-forwarding the default branch before
   starting work in a Git repository; rebasing instead of merging, including
   rebasing a branch that conflicts with the default branch and pushing it with
-  `--force-with-lease --force-if-includes`; deleting the Python environments an agent
+  `--force-with-lease --force-if-includes`; merging pull requests only with
+  `gh-agent pr merge`, only into bases it allows and never by merge commit,
+  leaving pull requests into protected bases for a human; deleting the Python
+  environments an agent
   created once it no longer needs them or the work is complete, while keeping
   environments it did not create or the user asked to keep; when writing or
   setting up database tests, running them in parallel against a local,
@@ -588,7 +597,8 @@ Both installers:
   review fix teaches, and why the accepted fix won, in the
   repository's agent guidance; and the tools
   inventory (connected services, local service tools, Codex local tools, what
-  is not available, and confirming before any write to an external service); back up a differing file next
+  is not available, and confirming before any write to an external service
+  except a merge the merging rule allows); back up a differing file next
   to it as `AGENTS.md.backup-<timestamp>` before replacement, leaving identical
   files and symlinks alone;
 - make `~/.codex/AGENTS.md` a symlink to `~/.agents/AGENTS.md`, so Codex reads
@@ -1194,7 +1204,8 @@ fetch before every task: a lease alone would compare against the just-fetched
 ref and could overwrite someone else's push. Plain `--force` and force-pushing
 the default branch stay off limits, and a lease push that is still rejected
 after one fetch, rebase, and retry is reported instead of forced. Humans still
-merge pull requests. Missing origin or an undetectable default
+merge pull requests into the default branch and the other bases gh-agent
+protects. Missing origin or an undetectable default
 branch skips the step. Under the seeded workspace-write sandbox, which has no
 network access, Codex's fetch fails or asks for approval. A failed or declined
 fetch is handled like any other fetch failure. Every agent also deletes each
