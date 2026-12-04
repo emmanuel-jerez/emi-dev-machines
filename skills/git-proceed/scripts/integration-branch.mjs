@@ -19,6 +19,8 @@ const START_SUBJECT = 'Start integration branch';
 const COMMENT_PREFIX = 'integration-branch:';
 const TASK_MARKER = 'Integration branch:';
 const MAX_BUFFER = 64 * 1024 * 1024;
+// Older integration pull requests merged long ago and hold no stranded work.
+const RECENT_INTEGRATION_PULLS = 5;
 
 const EXIT_FAILED = 1;
 const EXIT_USAGE = 2;
@@ -31,7 +33,7 @@ const USAGE = `Usage: integration-branch <command> [args]
 Commands:
   find              Print the active integration branch and its pull request (read-only).
   ensure            Find the active integration branch, or create it and its pull request.
-                    A new one also moves task pull requests left on an old one.
+                    Every call also moves task pull requests left on an old one.
   merge <number>    Squash-merge a task pull request into the active integration branch.
   rebase            Rebase the current task branch onto the active integration branch.
   sync              Rebase the integration branch onto the default branch when that moved.
@@ -138,10 +140,11 @@ function isIntegrationPull(pull, repo) {
   );
 }
 
-/** Integration pull requests in a state, oldest first. */
-function integrationPulls(repo, state) {
+/** Integration pull requests in a state, oldest first; `newest` limits how many are looked up. */
+function integrationPulls(repo, state, newest = Infinity) {
   return listPulls(state)
     .filter((summary) => summary.title.startsWith(TITLE_PREFIX))
+    .slice(0, newest)
     .map((summary) => viewPull(summary.number))
     .filter((pull) => isIntegrationPull(pull, repo))
     .sort((a, b) => a.number - b.number);
@@ -285,7 +288,11 @@ function pushIntegration(name, args, expectedTip) {
 }
 
 function createBranch(repo) {
-  const pastNames = integrationPulls(repo, 'closed').map((pull) => pull.head.ref);
+  // Closed integration pull requests name their branch in the title.
+  const pastNames = listPulls('closed')
+    .filter((summary) => summary.title.startsWith(TITLE_PREFIX))
+    .map((summary) => summary.title.slice(TITLE_PREFIX.length).split(' ')[0])
+    .filter((name) => BRANCH_PATTERN.test(name));
   for (let attempt = 0; attempt < 3; attempt += 1) {
     fetch(repo);
     const branches = remoteIntegrationBranches();
@@ -306,9 +313,15 @@ function openIntegrationPull(repo, name) {
   return viewPull(created.pull_request.number);
 }
 
-/** Moves open task pull requests left on an earlier integration branch to the active one. */
+/**
+ * Moves open task pull requests left on an earlier integration branch to the
+ * active one. It runs on every `ensure`, skips pull requests already moved, and
+ * keeps going past one that fails, so a later call finishes the job. Returns
+ * the failures.
+ */
 function sweep(repo, active) {
-  const closed = integrationPulls(repo, 'closed');
+  const failures = [];
+  const closed = integrationPulls(repo, 'closed', RECENT_INTEGRATION_PULLS);
   const oldHeads = new Map(closed.map((pull) => [pull.head.ref, pull.head.sha]));
   const moved = [];
   for (const summary of listPulls('open')) {
@@ -320,21 +333,27 @@ function sweep(repo, active) {
     const movedToDefault = pull.base.ref === repo.defaultBranch && marker && marker !== active.head.ref;
     if (!onOldBranch && !movedToDefault) continue;
     const oldBranch = onOldBranch ? pull.base.ref : marker;
-    ghAgent(['pr', 'edit', String(pull.number), '--base', active.head.ref]);
-    const oldHead = oldHeads.get(oldBranch);
-    comment(
-      pull.number,
-      `moved from \`${oldBranch}\` to \`${active.head.ref}\`` +
-        (oldHead ? `; the old base ended at ${oldHead}` : '') +
-        '. Run `integration-branch rebase` on this branch before merging it.'
-    );
-    moved.push(pull.number);
+    try {
+      ghAgent(['pr', 'edit', String(pull.number), '--base', active.head.ref]);
+      const oldHead = oldHeads.get(oldBranch);
+      comment(
+        pull.number,
+        `moved from \`${oldBranch}\` to \`${active.head.ref}\`` +
+          (oldHead ? `; the old base ended at ${oldHead}` : '') +
+          '. Run `integration-branch rebase` on this branch before merging it.'
+      );
+      moved.push(pull.number);
+    } catch (error) {
+      if (!(error instanceof Failure)) throw error;
+      failures.push(`could not move #${pull.number} to ${active.head.ref}: ${error.message}`);
+    }
   }
   if (moved.length) say(`moved ${moved.map((n) => `#${n}`).join(', ')} to ${active.head.ref}`);
 
   // A merge that landed on an old branch after the person merged it reached
   // neither the default branch nor the new branch.
   const branches = new Map(remoteIntegrationBranches().map((branch) => [branch.name, branch.sha]));
+  const noted = new Set(toolComments(viewPull(active.number, true)));
   for (const pull of closed.filter((entry) => entry.merged)) {
     const now = branches.get(pull.head.ref);
     if (now && now !== pull.head.sha) {
@@ -342,9 +361,10 @@ function sweep(repo, active) {
         `\`${pull.head.ref}\` gained commits after #${pull.number} merged (${pull.head.sha}..${now}). ` +
         `They are not in \`${repo.defaultBranch}\`. Carry them to \`${active.head.ref}\` in a new pull request.`;
       say(message);
-      comment(active.number, `note: ${message}`);
+      if (!noted.has(`note: ${message}`)) comment(active.number, `note: ${message}`);
     }
   }
+  return failures;
 }
 
 function cmdEnsure() {
@@ -356,11 +376,13 @@ function cmdEnsure() {
     const name = createBranch(repo);
     active = openIntegrationPull(repo, name);
     say(`opened #${active.number} from ${name}`);
-    sweep(repo, active);
     describe(repo, active.number);
   }
+  const failures = sweep(repo, active);
   printActive(active);
-  return reportConflict(repo, active.number);
+  const conflict = reportConflict(repo, active.number);
+  for (const failure of failures) say(failure);
+  return failures.length ? EXIT_FAILED : conflict;
 }
 
 /** Exit status 6, with the next step, when the integration pull request conflicts with the default branch. */
@@ -434,7 +456,7 @@ function cmdMerge(args) {
 /** Commits where an integration branch's history used to end. */
 function knownOldHeads(repo, active) {
   const heads = [];
-  for (const pull of integrationPulls(repo, 'closed')) {
+  for (const pull of integrationPulls(repo, 'closed', RECENT_INTEGRATION_PULLS)) {
     // GitHub keeps every pull request's head after its branch is deleted.
     if (!hasCommit(pull.head.sha)) git(['fetch', '--quiet', 'origin', `refs/pull/${pull.number}/head`], { allowFailure: true });
     heads.push(pull.head.sha);

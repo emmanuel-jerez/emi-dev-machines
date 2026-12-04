@@ -1300,8 +1300,8 @@ review results, risk, and the repository's conventions.
   - `find` prints the active branch and pull request. It is read-only, and the
     only command an agent runs before approval.
   - `ensure` finds it or creates it, and exits 6 when the integration pull
-    request conflicts with the default branch, so the agent runs `sync`. A
-    new one also moves task pull requests
+    request conflicts with the default branch, so the agent runs `sync`.
+    Every call also moves task pull requests
     left on an earlier branch, including ones GitHub moved to the default
     branch when it deleted the merged branch, using the
     `Integration branch: <name>` line in their description.

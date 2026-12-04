@@ -20,7 +20,10 @@
   other refusal, such as a branch rule, with git's own error and stop, rather
   than retrying it as a race. Before reporting a change as lost or raced,
   check that it is really missing, such as whether its commit is reachable
-  from what merged, and report only that case.
+  from what merged, and report only that case. A step that repairs shared
+  state, such as moving stranded pull requests, runs on every call that can
+  see the damage, skips what is already repaired, and keeps going past one
+  failed item, so a later call finishes what an interrupted one started.
 
 ## Pull-request descriptions
 

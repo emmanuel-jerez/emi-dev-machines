@@ -80,6 +80,7 @@ if (command === 'create') {
 }
 if (command === 'edit') {
   const pr = find(target);
+  if ((state.failEdits || []).includes(pr.number)) fail('HTTP 502 from GitHub');
   if (flag('--base')) pr.base = flag('--base');
   if (flag('--title')) pr.title = flag('--title');
   if (flag('--body-file')) pr.body = readFileSync(flag('--body-file'), 'utf8');
@@ -453,4 +454,29 @@ test('a refused push is reported with git\'s own error, not as a race', () => {
   assert.match(result.err, /refused by a branch rule/);
   assert.doesNotMatch(result.err, /trying again|moved twice/);
   assert.equal(ctx.pull(1).comments.filter((entry) => entry.body.includes('previous head')).length, 1);
+});
+
+test('ensure keeps moving stranded pull requests past a failure, and a later call finishes the job', () => {
+  const ctx = setup();
+  const a = ctx.clone();
+  ctx.run(a, 'ensure');
+  const first = `integration/${today()}-1`;
+  const marker = `Body.\n\nIntegration branch: ${first}\n`;
+  const taskB = ctx.task(ctx.clone(), 'feat/b', first, replaceLine('two', 'two from b'), marker);
+  const taskC = ctx.task(ctx.clone(), 'feat/c', first, replaceLine('three', 'three from c'), marker);
+  ctx.ownerMerge(1);
+  ctx.setState((value) => (value.failEdits = [taskB]));
+
+  const failed = ctx.run(a, 'ensure');
+  assert.equal(failed.code, 1);
+  assert.match(failed.err, new RegExp(`could not move #${taskB}`));
+  const second = `integration/${today()}-2`;
+  assert.equal(ctx.pull(taskC).base, second, 'the failure did not stop the others');
+  assert.equal(ctx.pull(taskB).base, 'main');
+
+  ctx.setState((value) => (value.failEdits = []));
+  const retried = ctx.run(a, 'ensure');
+  assert.equal(retried.code, 0, retried.err);
+  assert.equal(ctx.pull(taskB).base, second);
+  assert.equal(ctx.pull(taskC).comments.length, 1, 'a moved pull request is not moved again');
 });

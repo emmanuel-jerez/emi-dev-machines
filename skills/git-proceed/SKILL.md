@@ -284,12 +284,8 @@ process uses that instead.
   with `integration-branch note`. Move pull requests stacked on this one onto
   the integration branch with `gh-agent pr edit <number> --base <integration
   branch>`, then run `integration-branch merge <number>`.
-  - Exit code 1 with a conflict, or a pull request left on an old base: run
-    `integration-branch rebase` on the task branch in its worktree, resolve
-    each conflict so both sides survive, rerun step 6's verification, run
-    step 14's review again when resolving changed behavior, push as the shared
-    instructions' "Pushing rewritten history" rule describes, and merge
-    again.
+  - Exit code 1 with a conflict, or a pull request left on an old base:
+    rebase as Conflicts With the Base Branch describes, then merge again.
   - Exit code 5: the person merged the integration pull request first, and
     this change is not in it. Run `integration-branch ensure`
     and carry the commit the error names to the new integration branch in a
@@ -386,16 +382,15 @@ After implementing, verifying, committing, and pushing follow-up changes:
 - Mention in the final response whether the existing PR description was
   updated or why no description update was needed.
 
-### Conflicts With the Default Branch
+### Conflicts With the Base Branch
 
 When the PR cannot merge because it conflicts with its base, usually because
 another PR merged first, follow the shared instructions' "When to rebase" and
-"Pushing rewritten history" rules. On an integration branch, rebase with
-`integration-branch rebase`, as Integration Branch describes. This workflow
-adds:
+"Pushing rewritten history" rules. This workflow adds:
 
-1. Rebase in a task worktree for the source branch. If step 16 already removed
-   it, recreate it from the primary clone with
+1. Rebase in a task worktree for the source branch, with
+   `integration-branch rebase` when the base is an integration branch. If
+   step 16 already removed it, recreate it from the primary clone with
    `git worktree add <path> <branch-name>`, as in step 3.
 2. Rerun step 6's verification before the push.
 3. The rebase produces a new source tip, so run step 14's review on it and
