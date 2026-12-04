@@ -66,7 +66,8 @@ diff.
   it recorded, and any persistent concern, and link any break-out
   pull requests under `## What was broken out`,
   or state that review is pending and why a reviewer runner was unavailable.
-- End the description with `Before merge:` and `After merge:` lines. Each lists
+- End the description with `Before merge:` and `After merge:` lines, after
+  the `Integration branch:` line that the `mr-pr-description` skill names. Each lists
   only work a person must do beyond normal review and merge, or says
   `No additional action required.`
 - If new commits change scope, behavior, risk, or verification, update the

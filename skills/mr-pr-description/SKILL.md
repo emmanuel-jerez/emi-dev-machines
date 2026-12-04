@@ -125,12 +125,13 @@ literal values in backticks.
 
    ```sh
    git status --short --branch
-   git diff --stat origin/main...HEAD
-   git diff --name-only origin/main...HEAD
-   git log --oneline origin/main..HEAD
+   git diff --stat origin/<base>...HEAD
+   git diff --name-only origin/<base>...HEAD
+   git log --oneline origin/<base>..HEAD
    ```
 
-   Adjust the base branch if the PR targets something other than `main`.
+   `<base>` is the branch the PR targets, such as `main` or an integration
+   branch.
 
 2. Read the repository's PR template and local Git guidance. Select its
    required headings before drafting content.

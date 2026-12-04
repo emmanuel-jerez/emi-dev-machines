@@ -63,7 +63,9 @@ same token for `https://github.com` through gh-agent's credential helper, so
 1. Run `gh-agent status`. Run `gh-agent policy` when unsure whether an action
    is allowed.
 2. Never work on the default branch. Create a branch with
-   `git switch -c <type>/<name>`, commit, and push it with
+   `git switch -c <type>/<name> <base>`, where `<base>` is the integration
+   branch when the shared instructions' "Integration branches" rule applies
+   and `origin/<default>` otherwise, commit, and push it with
    `git push -u origin <branch>`. gh-agent does not push.
 3. Inspect the complete branch diff. Load and follow the `mr-pr-description`
    skill and repository-local templates before drafting or updating the title

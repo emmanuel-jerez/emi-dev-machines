@@ -582,7 +582,8 @@ Both installers:
   required `mr-pr-description` skill and no attribution footer for pull request
   descriptions; fetching origin and fast-forwarding the default branch before
   starting work in a Git repository; rebasing instead of merging, including
-  rebasing a branch that conflicts with the default branch and pushing it with
+  rebasing a branch that conflicts with its base, the default branch or the
+  integration branch, and pushing it with
   `--force-with-lease --force-if-includes`; merging pull requests only with
   `gh-agent pr merge`, only into bases it allows and never by merge commit,
   leaving pull requests into protected bases for a human; sending pull
@@ -603,7 +604,7 @@ Both installers:
   repository's agent guidance; and the tools
   inventory (connected services, local service tools, Codex local tools, what
   is not available, and confirming before any write to an external service
-  except a merge the merging rule allows); back up a differing file next
+  except a merge the merging rule allows and integration branch upkeep); back up a differing file next
   to it as `AGENTS.md.backup-<timestamp>` before replacement, leaving identical
   files and symlinks alone;
 - make `~/.codex/AGENTS.md` a symlink to `~/.agents/AGENTS.md`, so Codex reads
@@ -1272,7 +1273,8 @@ the bug with the strongest guardrail that fits, as
 goes in the record, not the guidance. The file
 also carries the tools inventory: connected services, local service tools,
 Codex local tools, what is not available, and the rule to confirm before any
-write to an external service.
+write to an external service, except a merge the merging rule allows and
+integration branch upkeep.
 
 The installer also seeds `~/.codex/hooks.json` when it is missing, adds a
 missing Git guard to an existing one, and refreshes
@@ -1986,6 +1988,8 @@ git-sync
   checked out in the main worktree.
 - Each deleted branch is labelled `merged`, `squash-merged` (its whole diff
   matches a commit on the default branch), or `unmerged`. Unmerged branches,
-  such as those from closed pull requests, are deleted too. Git prints each
+  such as those from closed pull requests, are deleted too. A task branch
+  squash-merged into an integration branch is usually labelled `unmerged`,
+  because the default branch gets one squash of the whole integration branch. Git prints each
   deleted branch's last commit, so `git branch <name> <sha>` restores one.
 - `git-sync --prune` is accepted and behaves the same as `git-sync`.

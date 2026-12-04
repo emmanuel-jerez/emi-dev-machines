@@ -34,8 +34,10 @@
   macOS default shell.
 - Agent hook changes, including this repository's own `hooks/project/`, need
   `node --test hooks/*.test.mjs hooks/project/*.test.mjs`, and changes to the
-  `records` skill's tool need `node --test tests/agent-records.test.mjs`;
-  `./scripts/check.sh` runs both. The tests use only the Node.js test runner,
+  `records` skill's tool need `node --test tests/agent-records.test.mjs`, and
+  changes to the `integration-branch` tool need
+  `node --test tests/integration-branch.test.mjs`; `./scripts/check.sh` runs
+  them all. The tests use only the Node.js test runner,
   so they must not gain third-party dependencies.
 - Test a guard that decides what a command does against the program itself:
   run each spelling for real on throwaway data, and require a refusal of every

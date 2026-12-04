@@ -486,7 +486,7 @@ if command -v node >/dev/null 2>&1; then
   node --test "$repo_root"/hooks/*.test.mjs "$repo_root"/tests/*.test.mjs \
     "$repo_root"/hooks/project/*.test.mjs
 else
-  printf 'skipping Node.js hook tests, agent-records tests, and the records check: node is not installed\n'
+  printf 'skipping Node.js hook tests, tool tests, and the records check: node is not installed\n'
 fi
 
 # Codex refuses to load a rules file whose match examples fail, so loading it
