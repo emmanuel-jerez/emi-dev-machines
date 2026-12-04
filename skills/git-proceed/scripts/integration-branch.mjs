@@ -19,8 +19,9 @@ const START_SUBJECT = 'Start integration branch';
 const COMMENT_PREFIX = 'integration-branch:';
 const TASK_MARKER = 'Integration branch:';
 const MAX_BUFFER = 64 * 1024 * 1024;
-// The sweep looks only at recent integration pull requests: older ones merged
-// long ago, and the pull requests they stranded were moved then.
+// The sweep finds stranded pull requests by their base or marker line; it
+// looks up only recent integration pull requests for their old tips (the
+// rebase hint) and for commits that landed after a merge.
 const RECENT_INTEGRATION_PULLS = 5;
 
 const EXIT_FAILED = 1;
@@ -111,6 +112,9 @@ function repository() {
   const reasons = [];
   if (!view.writable_by_agent) reasons.push('gh-agent cannot write to this repository');
   if (!repo.allow_squash_merge) reasons.push('the repository does not allow squash merges');
+  // The owner's per-clone exemption from the Git guard's main rules, read the way the guard reads it.
+  const exempt = git(['config', '--local', '--no-includes', '--type=bool', '--get', 'agents.allowMain'], { allowFailure: true });
+  if (exempt.stdout.trim() === 'true') reasons.push("the owner exempted this clone from the Git guard's main rules");
   return { defaultBranch: repo.default_branch, fullName: repo.full_name, reasons };
 }
 
@@ -320,7 +324,8 @@ function openIntegrationPull(repo, name) {
  * active branch with a comment saying so, and each half is checked before it
  * is done: the comment goes first, so a pull request whose base is right
  * always has it. It runs on every `ensure` and keeps going past a failure, so
- * a later call finishes the job. A gh-agent refusal (exit 3) stops it.
+ * a later call finishes the job. A gh-agent refusal (exit 3) is reported, never
+ * worked around, and does not stop the others.
  * Returns the failures.
  */
 function sweep(repo, active) {
@@ -354,8 +359,9 @@ function sweep(repo, active) {
       ghAgent(['pr', 'edit', String(pull.number), '--base', target]);
       moved.push(pull.number);
     } catch (error) {
-      if (!(error instanceof Failure) || error.code === 3) throw error;
-      failures.push(`could not ${step} #${pull.number} (moving it to ${target}): ${error.message}`);
+      if (!(error instanceof Failure)) throw error;
+      // A refusal is reported, never retried another way; the other pull requests still move.
+      failures.push({ refused: error.code === 3, text: `could not ${step} #${pull.number} (moving it to ${target}): ${error.message}` });
     }
   }
   if (moved.length) say(`moved ${moved.map((n) => `#${n}`).join(', ')} to ${active.head.ref}`);
@@ -391,7 +397,8 @@ function cmdEnsure() {
   const failures = sweep(repo, active);
   printActive(active);
   const conflict = reportConflict(repo, active.number);
-  for (const failure of failures) say(failure);
+  for (const failure of failures) say(failure.text);
+  if (failures.some((failure) => failure.refused)) return 3;
   return failures.length ? EXIT_FAILED : conflict;
 }
 

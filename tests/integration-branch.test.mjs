@@ -81,6 +81,7 @@ if (command === 'create') {
 if (command === 'edit') {
   const pr = find(target);
   if ((state.failEdits || []).includes(pr.number)) fail('HTTP 502 from GitHub');
+  if ((state.refuseEdits || []).includes(pr.number)) fail('denied: pr_edit is not allowed here', 3);
   if (flag('--base')) pr.base = flag('--base');
   if (flag('--title')) pr.title = flag('--title');
   if (flag('--body-file')) pr.body = readFileSync(flag('--body-file'), 'utf8');
@@ -252,6 +253,16 @@ test('the flow does not apply where squash merges are off', () => {
   const result = ctx.run(ctx.clone(), 'ensure');
   assert.equal(result.code, 4);
   assert.match(result.err, /does not allow squash merges/);
+});
+
+test("the flow does not apply in a clone the owner exempted from the Git guard's main rules", () => {
+  const ctx = setup();
+  const clone = ctx.clone();
+  sh(clone, 'git', 'config', '--local', 'agents.allowMain', 'true');
+  const result = ctx.run(clone, 'ensure');
+  assert.equal(result.code, 4);
+  assert.match(result.err, /exempted this clone/);
+  assert.equal(ctx.state().pulls.length, 0);
 });
 
 test('merge squashes a task into the integration branch and lists it with its handoff', () => {
@@ -505,4 +516,37 @@ test('a pull request is moved only with its rebase comment, which a later ensure
   assert.match(comments[0].body, /old base ended at [0-9a-f]{40}/);
   assert.equal(ctx.run(a, 'ensure').code, 0);
   assert.equal(ctx.pull(task).comments.length, 1, 'never posted twice');
+});
+
+test('a refused move is reported with exit 3 without stopping the others or hiding the branch', () => {
+  const ctx = setup();
+  const a = ctx.clone();
+  ctx.run(a, 'ensure');
+  const first = `integration/${today()}-1`;
+  const marker = `Body.\n\nIntegration branch: ${first}\n`;
+  const taskB = ctx.task(ctx.clone(), 'feat/b', first, replaceLine('two', 'two from b'), marker);
+  const taskC = ctx.task(ctx.clone(), 'feat/c', first, replaceLine('three', 'three from c'), marker);
+  ctx.ownerMerge(1);
+  ctx.setState((value) => (value.refuseEdits = [taskB]));
+
+  const result = ctx.run(a, 'ensure');
+  assert.equal(result.code, 3);
+  assert.match(result.out, new RegExp(`^integration/${today()}-2 `), 'the branch is still printed');
+  assert.match(result.err, /denied/);
+  assert.equal(ctx.pull(taskC).base, `integration/${today()}-2`);
+});
+
+test('a moved pull request whose base change failed is moved on the next ensure without a second comment', () => {
+  const ctx = setup();
+  const a = ctx.clone();
+  ctx.run(a, 'ensure');
+  const first = `integration/${today()}-1`;
+  const task = ctx.task(ctx.clone(), 'feat/b', first, replaceLine('two', 'two from b'), `Body.\n\nIntegration branch: ${first}\n`);
+  ctx.ownerMerge(1);
+  ctx.setState((value) => (value.failEdits = [task]));
+  assert.equal(ctx.run(a, 'ensure').code, 1);
+  ctx.setState((value) => (value.failEdits = []));
+  assert.equal(ctx.run(a, 'ensure').code, 0);
+  assert.equal(ctx.pull(task).base, `integration/${today()}-2`);
+  assert.equal(ctx.pull(task).comments.length, 1);
 });

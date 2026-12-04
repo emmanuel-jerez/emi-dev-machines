@@ -1301,10 +1301,11 @@ review results, risk, and the repository's conventions.
     only command an agent runs before approval.
   - `ensure` finds it or creates it, and exits 6 when the integration pull
     request conflicts with the default branch, so the agent runs `sync`.
-    Every call also moves task pull requests
-    left on an earlier branch, including ones GitHub moved to the default
-    branch when it deleted the merged branch, using the
-    `Integration branch: <name>` line in their description.
+    Every call also moves task pull requests left on an earlier branch,
+    including ones GitHub moved to the default branch when it deleted the
+    merged branch, found by their base or the `Integration branch: <name>`
+    line in their description. It exits 3 when gh-agent refuses to move one,
+    after moving the rest.
   - `merge <number>` squash-merges a task, records it, rewrites the
     integration pull request's description, and prints its checks. It
     refuses a task aimed at another base, a draft, a conflict, and the
@@ -1321,10 +1322,10 @@ review results, risk, and the repository's conventions.
     any other reason, such as a branch rule, is reported with git's error.
   - `note <text>` and `describe` keep the integration pull request's
     description current. It is generated, so hand edits are lost.
-- **When it is skipped:** the user asks for the default branch for a task,
-  the repository's guidance opts out, the owner exempted the clone from the
-  Git guard's `main` rules, gh-agent cannot write to the repository, or the
-  repository does not allow squash merges (exit code 4).
+- **When it is skipped:** the user asks for the default branch for a task, or
+  the repository's guidance opts out. The tool itself exits 4 when the owner
+  exempted the clone from the Git guard's `main` rules, gh-agent cannot write
+  to the repository, or the repository does not allow squash merges.
 - **Approval:** the upkeep, such as creating the branch, rebasing, moving pull
   requests, and rewriting the integration pull request, is part of any
   approved pull request task and needs no confirmation.

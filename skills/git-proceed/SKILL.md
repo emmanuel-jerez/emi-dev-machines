@@ -270,7 +270,10 @@ process uses that instead.
 - **Step 3:** run `integration-branch ensure`, which prints the active
   integration branch and its pull request, creating both when none is open,
   and cut the task branch from `origin/<integration branch>`. Exit code 4
-  means the flow does not apply here; use the default branch. Exit code 6
+  means the flow does not apply here; use the default branch. Exit code 3
+  means gh-agent refused to move a stranded pull request: use the printed
+  branch, and report the refusal in the handoff rather than working around
+  it. Exit code 6
   means the integration pull request conflicts with the default branch: run
   `integration-branch sync` first, which rebases it.
 - **Step 12:** open the pull request with `--base <integration branch>`, and
