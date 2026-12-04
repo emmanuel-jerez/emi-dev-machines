@@ -24,6 +24,9 @@
   state, such as moving stranded pull requests, runs on every call that can
   see the damage, skips what is already repaired, and keeps going past one
   failed item, so a later call finishes what an interrupted one started.
+  Define the repaired state, check each part of it before doing that part,
+  and do the part that makes an item look repaired last, so a half-done
+  item still looks broken to the next call.
 
 ## Pull-request descriptions
 

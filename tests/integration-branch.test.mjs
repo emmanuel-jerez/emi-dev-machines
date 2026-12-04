@@ -88,6 +88,7 @@ if (command === 'edit') {
 }
 if (command === 'comment') {
   const pr = find(target);
+  if ((state.failComments || []).includes(pr.number)) fail('HTTP 502 from GitHub');
   pr.comments.push({ id: pr.comments.length + 1, user: { login: 'me' }, body: flag('--body'), created_at: '', html_url: '' });
   save(); out({});
 }
@@ -479,4 +480,29 @@ test('ensure keeps moving stranded pull requests past a failure, and a later cal
   assert.equal(retried.code, 0, retried.err);
   assert.equal(ctx.pull(taskB).base, second);
   assert.equal(ctx.pull(taskC).comments.length, 1, 'a moved pull request is not moved again');
+});
+
+test('a pull request is moved only with its rebase comment, which a later ensure posts after a failure', () => {
+  const ctx = setup();
+  const a = ctx.clone();
+  ctx.run(a, 'ensure');
+  const first = `integration/${today()}-1`;
+  const task = ctx.task(ctx.clone(), 'feat/b', first, replaceLine('two', 'two from b'), `Body.\n\nIntegration branch: ${first}\n`);
+  ctx.ownerMerge(1);
+  ctx.setState((value) => (value.failComments = [task]));
+
+  const failed = ctx.run(a, 'ensure');
+  assert.equal(failed.code, 1);
+  assert.match(failed.err, new RegExp(`could not tell #${task}`));
+  const second = `integration/${today()}-2`;
+  assert.equal(ctx.pull(task).base, 'main', 'its base moves only once the comment is posted');
+
+  ctx.setState((value) => (value.failComments = []));
+  assert.equal(ctx.run(a, 'ensure').code, 0);
+  assert.equal(ctx.pull(task).base, second);
+  const comments = ctx.pull(task).comments.filter((entry) => entry.body.includes(`to \`${second}\``));
+  assert.equal(comments.length, 1);
+  assert.match(comments[0].body, /old base ended at [0-9a-f]{40}/);
+  assert.equal(ctx.run(a, 'ensure').code, 0);
+  assert.equal(ctx.pull(task).comments.length, 1, 'never posted twice');
 });

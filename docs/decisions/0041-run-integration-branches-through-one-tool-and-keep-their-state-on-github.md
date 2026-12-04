@@ -41,11 +41,15 @@ the integration pull request takes a lookup per candidate.
   it.
 - **Leave GitHub's "Automatically delete head branches" alone:** when the
   owner merges, GitHub moves open task pull requests to `main`, where
-  gh-agent refuses to merge. The next `ensure` moves them back, recognising
-  them by an `Integration branch: <name>` line in their description.
+  gh-agent refuses to merge. Every `ensure` moves them back, recognising
+  them by an `Integration branch: <name>` line in their description, or by a
+  base on an old integration branch. It brings each to one end state, a
+  comment telling its agent to rebase and then the base change, checking each
+  part first, so an interrupted run is finished by the next one.
 - **Rebase from the newest shared point:** `rebase` starts after the newest
   commit the task shares with any integration branch, including the tips of
-  merged integration pull requests and tips recorded before `sync` rewrote the
+  merged integration pull requests, fetched from GitHub's pull request refs
+  when the clone never saw them, and tips recorded before `sync` rewrote the
   branch, so only the task's own commits move.
 - **Rebase only on conflict:** agents rebase when GitHub reports a conflict or
   a base moved, not before every merge; the integration pull request's checks
@@ -74,6 +78,10 @@ the integration pull request takes a lookup per candidate.
 - **Require every task to be up to date with the integration branch before
   merging:** gh-agent cannot pin the base, so the check cannot hold, and with
   several agents it sends each one back through rebase and checks.
+- **Move stranded pull requests only when a branch is created, or as a
+  sequence of actions:** review found that an interrupted run left pull
+  requests stranded, or moved without the comment, and no later run would
+  notice.
 - **Have `ensure` rebase other agents' branches:** another agent may still be
   working on them; `ensure` only moves their pull requests and comments.
 
