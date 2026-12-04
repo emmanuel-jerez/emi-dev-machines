@@ -24,6 +24,7 @@ const EXIT_FAILED = 1;
 const EXIT_USAGE = 2;
 const EXIT_NOT_APPLICABLE = 4;
 const EXIT_RACED = 5;
+const EXIT_CONFLICTS = 6;
 
 const USAGE = `Usage: integration-branch <command> [args]
 
@@ -38,7 +39,8 @@ Commands:
   describe          Rewrite the integration pull request's title and description.
 
 Exit status: 0 done, 1 failed, 2 usage, 3 gh-agent refused, 4 the flow does not
-apply to this repository, 5 the integration pull request merged during the command.`;
+apply to this repository, 5 the integration pull request merged during the command,
+6 the integration pull request conflicts with the default branch (run sync).`;
 
 class Failure extends Error {
   constructor(message, code = EXIT_FAILED) {
@@ -265,9 +267,21 @@ function startCommit(repo) {
   );
 }
 
-function pushIntegration(name, args) {
+function remoteTip(name) {
+  return git(['ls-remote', '--heads', 'origin', `refs/heads/${name}`]).split('\t')[0] || '';
+}
+
+/**
+ * Pushes to an integration branch. Returns true when it landed, false when the
+ * branch changed on GitHub meanwhile (another agent got there first), and
+ * throws git's own error for any other refusal, such as a branch rule.
+ */
+function pushIntegration(name, args, expectedTip) {
   if (!BRANCH_PATTERN.test(name)) throw new Failure(`refusing to push ${name}: not an integration branch`);
-  return git(['push', '--quiet', 'origin', ...args], { allowFailure: true });
+  const result = git(['push', '--quiet', 'origin', ...args], { allowFailure: true });
+  if (result.status === 0) return true;
+  if (remoteTip(name) !== expectedTip) return false;
+  throw new Failure(`GitHub refused the push to ${name}; stop and report:\n${result.stderr.trim()}`);
 }
 
 function createBranch(repo) {
@@ -279,7 +293,7 @@ function createBranch(repo) {
     if (adopt) return adopt.name;
     const name = nextName(branches, pastNames);
     const sha = startCommit(repo);
-    if (pushIntegration(name, [`${sha}:refs/heads/${name}`]).status === 0) return name;
+    if (pushIntegration(name, [`${sha}:refs/heads/${name}`], '')) return name;
     say(`could not create ${name}; another agent may have; looking again`);
   }
   throw new Failure('could not create an integration branch after three attempts');
@@ -346,7 +360,14 @@ function cmdEnsure() {
     describe(repo, active.number);
   }
   printActive(active);
-  return 0;
+  return reportConflict(repo, active.number);
+}
+
+/** Exit status 6, with the next step, when the integration pull request conflicts with the default branch. */
+function reportConflict(repo, number) {
+  if (waitForMergeable(number).mergeable !== false) return 0;
+  say(`the integration pull request #${number} conflicts with ${repo.defaultBranch}; run \`integration-branch sync\``);
+  return EXIT_CONFLICTS;
 }
 
 // --- merge ----------------------------------------------------------------------
@@ -399,14 +420,19 @@ function cmdMerge(args) {
   const checks = ghAgent(['pr', 'checks', String(active.number)]);
   say(`merged #${number} into ${active.head.ref}; the integration pull request's checks: ${checks.overall}`);
   printActive(after);
-  return 0;
+  return reportConflict(repo, active.number);
 }
 
 // --- rebase and sync --------------------------------------------------------------
 
 /** Commits where an integration branch's history used to end. */
 function knownOldHeads(repo, active) {
-  const heads = integrationPulls(repo, 'closed').map((pull) => pull.head.sha);
+  const heads = [];
+  for (const pull of integrationPulls(repo, 'closed')) {
+    // GitHub keeps every pull request's head after its branch is deleted.
+    if (!hasCommit(pull.head.sha)) git(['fetch', '--quiet', 'origin', `refs/pull/${pull.number}/head`], { allowFailure: true });
+    heads.push(pull.head.sha);
+  }
   for (const line of toolComments(viewPull(active.number, true))) {
     const sha = line.match(/^previous head ([0-9a-f]{40})$/)?.[1];
     if (sha) heads.push(sha);
@@ -426,8 +452,12 @@ function cmdRebase() {
   const target = `origin/${active.head.ref}`;
   // The task's own commits start after the newest point it shares with any
   // integration branch, including ones since squash-merged or rewritten.
-  const candidates = [git(['merge-base', 'HEAD', target]), ...knownOldHeads(repo, active)]
-    .filter((sha) => hasCommit(sha) && isAncestor(sha, 'HEAD'))
+  // A tip the task was cut from before later merges is not in its history, so
+  // compare through the merge base with each tip, not ancestry.
+  const candidates = [target, ...knownOldHeads(repo, active)]
+    .filter((tip) => hasCommit(tip))
+    .map((tip) => git(['merge-base', 'HEAD', tip], { allowFailure: true }).stdout.trim())
+    .filter(Boolean)
     .map((sha) => ({ sha, depth: Number(git(['rev-list', '--count', sha])) }))
     .sort((a, b) => b.depth - a.depth);
   const upstream = candidates[0].sha;
@@ -469,10 +499,15 @@ function cmdSync() {
           `and remove the worktree with \`git worktree remove ${worktree}\`.`
       );
     }
-    const pushed = pushIntegration(name, ['--force-with-lease=' + `refs/heads/${name}:${old}`, `${git(['-C', worktree, 'rev-parse', 'HEAD'])}:refs/heads/${name}`]);
-    git(['worktree', 'remove', '--force', worktree]);
-    rmSync(dir, { recursive: true, force: true });
-    if (pushed.status === 0) {
+    const rebased = git(['-C', worktree, 'rev-parse', 'HEAD']);
+    let pushed;
+    try {
+      pushed = pushIntegration(name, [`--force-with-lease=refs/heads/${name}:${old}`, `${rebased}:refs/heads/${name}`], old);
+    } finally {
+      git(['worktree', 'remove', '--force', worktree]);
+      rmSync(dir, { recursive: true, force: true });
+    }
+    if (pushed) {
       say(`rebased ${name} onto ${base}. Task branches cut from it: run \`integration-branch rebase\`.`);
       describe(repo, active.number);
       return 0;

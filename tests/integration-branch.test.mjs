@@ -174,6 +174,8 @@ function setup({ squash = true } = {}) {
         const pr = value.pulls.find((entry) => entry.number === number);
         const tree = sh(root, 'git', '-C', bare, 'merge-tree', '--write-tree', 'refs/heads/main', `refs/heads/${pr.head}`).split('\n')[0];
         pr.headSha = sh(root, 'git', '-C', bare, 'rev-parse', `refs/heads/${pr.head}`);
+        // GitHub keeps the head of every pull request under refs/pull.
+        sh(root, 'git', '-C', bare, 'update-ref', `refs/pull/${number}/head`, pr.headSha);
         const sha = sh(root, 'git', '-C', bare, 'commit-tree', tree, '-p', 'refs/heads/main', '-m', `${pr.title} (#${number})`);
         sh(root, 'git', '-C', bare, 'update-ref', 'refs/heads/main', sha);
         sh(root, 'git', '-C', bare, 'update-ref', '-d', `refs/heads/${pr.head}`);
@@ -374,4 +376,66 @@ test('notes survive every rewrite of the description', () => {
   const task = ctx.task(agent, 'feat/a', `integration/${today()}-1`, append('four\n'));
   ctx.run(agent, 'merge', String(task));
   assert.match(ctx.pull(1).body, /## What to watch\n\n- CI does not run for integration bases; checks ran locally/);
+});
+
+test('a task cut before other tasks merged moves only its own commits after the person merges', () => {
+  const ctx = setup();
+  const a = ctx.clone();
+  const b = ctx.clone();
+  ctx.run(a, 'ensure');
+  const first = `integration/${today()}-1`;
+  // B branches first; A merges after, so the old branch's last tip is not in B's history.
+  const taskB = ctx.task(b, 'feat/b', first, replaceLine('three', 'three from b'), `Body.\n\nIntegration branch: ${first}\n`);
+  const taskA = ctx.task(a, 'feat/a', first, replaceLine('one', 'one from a'));
+  assert.equal(ctx.run(a, 'merge', String(taskA)).code, 0);
+  ctx.ownerMerge(1);
+  assert.equal(ctx.run(a, 'ensure').code, 0);
+  const second = `integration/${today()}-2`;
+
+  sh(b, 'git', 'switch', '--quiet', 'feat/b');
+  const rebased = ctx.run(b, 'rebase');
+  assert.equal(rebased.code, 0, rebased.err);
+  assert.equal(sh(b, 'git', 'rev-list', '--count', `origin/${second}..HEAD`), '1', 'only the task commit moved');
+  sh(b, 'git', 'push', '--quiet', '--force-with-lease', 'origin', 'HEAD:refs/heads/feat/b');
+  assert.equal(ctx.run(b, 'merge', String(taskB)).code, 0);
+  assert.equal(fileOn(ctx, second), 'one from a\ntwo\nthree from b');
+});
+
+test('ensure reports an integration pull request that conflicts with main', () => {
+  const ctx = setup();
+  const a = ctx.clone();
+  ctx.run(a, 'ensure');
+  const name = `integration/${today()}-1`;
+  ctx.run(a, 'merge', String(ctx.task(a, 'feat/a', name, replaceLine('two', 'two from a'))));
+  const hotfix = ctx.clone();
+  replaceLine('two', 'two from a hotfix')(hotfix);
+  sh(hotfix, 'git', 'commit', '--quiet', '-am', 'Hotfix');
+  sh(hotfix, 'git', 'push', '--quiet', 'origin', 'HEAD:main');
+
+  const result = ctx.run(a, 'ensure');
+  assert.equal(result.code, 6);
+  assert.match(result.err, /conflicts with main; run `integration-branch sync`/);
+});
+
+test('a refused push is reported with git\'s own error, not as a race', () => {
+  const ctx = setup();
+  const a = ctx.clone();
+  ctx.run(a, 'ensure');
+  const name = `integration/${today()}-1`;
+  ctx.run(a, 'merge', String(ctx.task(a, 'feat/a', name, append('four\n'))));
+  const hotfix = ctx.clone();
+  writeFileSync(path.join(hotfix, 'hotfix.txt'), 'fixed\n');
+  sh(hotfix, 'git', 'add', 'hotfix.txt');
+  sh(hotfix, 'git', 'commit', '--quiet', '-m', 'Hotfix');
+  sh(hotfix, 'git', 'push', '--quiet', 'origin', 'HEAD:main');
+  // A server rule that refuses rewriting integration branches.
+  const hook = path.join(ctx.bare, 'hooks', 'pre-receive');
+  writeFileSync(hook, '#!/bin/sh\necho "refused by a branch rule" >&2\nexit 1\n');
+  chmodSync(hook, 0o755);
+
+  const result = ctx.run(a, 'sync');
+  assert.equal(result.code, 1);
+  assert.match(result.err, /refused by a branch rule/);
+  assert.doesNotMatch(result.err, /trying again|moved twice/);
+  assert.equal(ctx.pull(1).comments.filter((entry) => entry.body.includes('previous head')).length, 1);
 });

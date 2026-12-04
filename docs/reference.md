@@ -1299,7 +1299,9 @@ review results, risk, and the repository's conventions.
   pushes only to `integration/` branches.
   - `find` prints the active branch and pull request. It is read-only, and the
     only command an agent runs before approval.
-  - `ensure` finds it or creates it. A new one also moves task pull requests
+  - `ensure` finds it or creates it, and exits 6 when the integration pull
+    request conflicts with the default branch, so the agent runs `sync`. A
+    new one also moves task pull requests
     left on an earlier branch, including ones GitHub moved to the default
     branch when it deleted the merged branch, using the
     `Integration branch: <name>` line in their description.
@@ -1307,13 +1309,16 @@ review results, risk, and the repository's conventions.
     integration pull request's description, and prints its checks. It
     refuses a task aimed at another base, a draft, a conflict, and the
     integration pull request itself, and exits 5 when the owner merged the
-    integration pull request while the task was merging.
+    integration pull request while the task was merging, and 6 when the
+    integration pull request now conflicts with the default branch.
   - `rebase` rebases the current task branch onto the integration branch,
     starting after the newest commit it shares with any integration branch,
-    so a task left behind after a squash moves only its own commits.
+    including merged ones, whose tips it fetches from GitHub's pull request
+    refs, so a task left behind after a squash moves only its own commits.
   - `sync` rebases the integration branch onto the default branch when the
     default branch moved outside it, such as for a hotfix, records the old
-    tip, and retries a rejected lease push once.
+    tip, and retries a rejected lease push once. A push GitHub refuses for
+    any other reason, such as a branch rule, is reported with git's error.
   - `note <text>` and `describe` keep the integration pull request's
     description current. It is generated, so hand edits are lost.
 - **When it is skipped:** the user asks for the default branch for a task,
@@ -1326,7 +1331,7 @@ review results, risk, and the repository's conventions.
 - **Limits:** leave GitHub's "Automatically delete head branches" setting as
   it is; agents handle either setting. If the default branch moves after every
   agent has finished, the integration pull request shows a conflict until the
-  next agent task runs `sync`. gh-agent checks a merge's base but cannot lock
+  next agent task's `ensure` reports it and the agent runs `sync`. gh-agent checks a merge's base but cannot lock
   it, so a task merged at the moment the owner merges can still reach the
   default branch; gh-agent's README describes this limit.
 

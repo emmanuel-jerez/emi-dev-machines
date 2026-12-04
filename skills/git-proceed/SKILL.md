@@ -272,9 +272,9 @@ process uses that instead.
 - **Step 3:** run `integration-branch ensure`, which prints the active
   integration branch and its pull request, creating both when none is open,
   and cut the task branch from `origin/<integration branch>`. Exit code 4
-  means the flow does not apply here; use the default branch. When the
-  integration pull request conflicts with the default branch, run
-  `integration-branch sync` first.
+  means the flow does not apply here; use the default branch. Exit code 6
+  means the integration pull request conflicts with the default branch: run
+  `integration-branch sync` first, which rebases it.
 - **Step 12:** open the pull request with `--base <integration branch>`, and
   put the line `Integration branch: <integration branch>` just above
   `Before merge:` in its description. If GitHub moves the pull request to the
@@ -296,6 +296,8 @@ process uses that instead.
     this change is not in the default branch. Run `integration-branch ensure`
     and carry the commit the error names to the new integration branch in a
     new pull request through this workflow.
+  - Exit code 6 after merging: the integration pull request conflicts with
+    the default branch; run `integration-branch sync`.
   - After merging, read the integration pull request's checks that `merge`
     prints. If this merge turned them red, fix it forward in a new pull
     request before ending, or record the failure with

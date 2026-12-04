@@ -18,6 +18,10 @@
   describes: agents merge them there, and a human squash-merges the
   integration pull request into `main`, which gh-agent never merges (D0038,
   D0040).
+- A tool that retries a push re-reads the remote ref after a rejection: only a
+  ref that changed means another writer won and a retry is right. Report any
+  other refusal, such as a branch rule, with git's own error and stop, rather
+  than retrying it as a race.
 
 ## Pull-request descriptions
 
