@@ -1,6 +1,7 @@
 # 0013. Rebase instead of merging, and push rebased branches with a lease
 
-- **Status:** Active
+- **Status:** Active; its "Humans still merge pull requests" is narrowed to
+  protected bases by [0038](0038-let-agents-merge-pull-requests-into-bases-gh-agent-allows.md)
 - **Date:** 2026-11-11
 - **Decided by:** the implementer, accepted by the owner
 - **Where:** PR #6; the shared seed's "Rebase, never merge", "When to rebase",

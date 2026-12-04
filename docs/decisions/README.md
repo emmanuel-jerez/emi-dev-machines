@@ -56,7 +56,7 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0010](0010-allow-fnm-to-install-node-without-a-checksum.md) | Allow fnm to install Node on Ubuntu without a checksum | Superseded by [0033](0033-allow-fnm-to-install-node-without-a-checksum-on-both-platforms.md) |
 | [0011](0011-install-node-with-fnm-on-ubuntu.md) | Install Node with fnm on Ubuntu instead of NodeSource | Superseded by [0032](0032-manage-node-with-fnm-on-both-platforms-on-the-newest-node-26-and-remove.md) |
 | [0012](0012-reach-node-from-login-shells-through-profile.md) | Reach fnm's Node from login shells through a ~/.profile block | Active |
-| [0013](0013-rebase-and-push-with-a-lease.md) | Rebase instead of merging, and push rebased branches with a lease | Active |
+| [0013](0013-rebase-and-push-with-a-lease.md) | Rebase instead of merging, and push rebased branches with a lease | Active; |
 | [0014](0014-set-pull-rebase-only-when-unset.md) | Set pull.rebase only when the user has not chosen a value | Active |
 | [0015](0015-drop-the-second-opinion-workflow.md) | Drop the second-opinion workflow from the Claude Code seed | Active |
 | [0016](0016-install-codex-with-pnpm.md) | Install Codex with pnpm, the way codex-update does | Active |
@@ -81,3 +81,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0035](0035-guard-main-in-every-repository-with-an-owners-exemption.md) | Guard main in every repository, with an owner's exemption per clone | Active |
 | [0036](0036-let-an-unapproved-agent-write-a-read-only-tools-script.md) | Let an unapproved agent write a read-only tool's script | Active |
 | [0037](0037-take-turns-running-full-test-suites.md) | Take turns running full test suites on a machine | Proposed |
+| [0038](0038-let-agents-merge-pull-requests-into-bases-gh-agent-allows.md) | Let agents merge pull requests into bases gh-agent allows | Active |

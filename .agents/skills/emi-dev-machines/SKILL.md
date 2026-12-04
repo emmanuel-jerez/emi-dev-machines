@@ -81,8 +81,9 @@ Spec sub-agents are the independent reviewers.
   automation that silently makes broad changes. The maintainer explicitly
   authorized the pull-request review iterator's automatic fixes, redesigns,
   narrowings, and decisions, and the iterator records each one, so it is
-  neither unconfirmed nor silent. Agents never merge: gh-agent has no merge
-  command, so a human merges every pull request.
+  neither unconfirmed nor silent. Agents merge only as the shared seed's
+  "Merging pull requests" rule allows, and gh-agent refuses `main`, so a
+  human merges every pull request into this repository.
 - Bootstrap-specific policies beat analytics-app conventions that depend on
   application routes, data, or project-local allowlists.
 - The imported engineering skills (`code-review`, `codebase-design`,

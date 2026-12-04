@@ -6,7 +6,7 @@ description: "Use by default for all pull request work, opening a PR or updating
 # Git Proceed
 
 Run a complete, language-agnostic repository change flow from branch/worktree
-setup through PR creation, review, and a merge-ready handoff. A human merges.
+setup through PR creation, review, and a merge-ready handoff.
 
 ## Activation
 
@@ -20,8 +20,9 @@ Also run this workflow, without being asked by name, for all PR work, as the
 shared instructions' "Default for PR work" rule describes. For Git work that
 rule leaves out, apply the relevant preparation, verification, commit, and push
 rules but stop there. Do not infer permission to create a PR, launch review, or perform
-other external actions the user did not request. Agents never merge; step 15
-covers the handoff.
+other external actions the user did not request. Agents merge only as the
+shared instructions' "Merging pull requests" rule allows; step 15 covers the
+handoff.
 
 Before step 3 creates a branch or worktree, apply the shared instructions'
 "Approval before coding" rule. Steps 1 and 2 are read-only and need no
@@ -232,9 +233,10 @@ files, caches, ports, databases, or Git state.
       the repository's workflow adds
     - stop when a review reports no issues, the workflow's limits end the loop,
       or the current runner cannot launch independent reviewers
-15. Leave the PR ready for a human to merge:
-    - do not merge; gh-agent has no merge command, and a human reviews and
-      merges every PR
+15. Leave the PR ready to merge:
+    - a PR into a base `gh-agent pr merge` refuses waits for a human; merge
+      a PR into another base only as the shared instructions' "Merging pull
+      requests" rule allows
     - hand off only after step 14 has fully finished, including any closing
       cleanup that commits after the last review
     - first run every pre-merge check the repository's agent guidance requires

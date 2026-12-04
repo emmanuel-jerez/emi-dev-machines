@@ -13,7 +13,9 @@
 - Run pull-request work through `git-proceed`, as the shared seed's "Default
   for PR work" rule describes (D0024).
 - This repository is on GitHub. Open, update, and read pull requests with
-  gh-agent, as the `github-pr` skill describes. Agents never merge.
+  gh-agent, as the `github-pr` skill describes. Its pull requests target
+  `main`, which gh-agent never merges, so a human merges each one (the shared
+  seed's "Merging pull requests").
 
 ## Pull-request descriptions
 
@@ -69,7 +71,7 @@ pull requests, manual validation, BWS or configuration changes, and whether
 existing machines need to re-run an installer. Keep any material merge-time
 action in the description as well.
 
-Agents do not merge. After the pull-request review iterator and its staleness
+Agents do not merge this repository's pull requests. After the pull-request review iterator and its staleness
 cleanup have both finished, and the checks this guidance requires have passed,
 leave the pull request ready for review and hand it back with its
 `Before merge:` and `After merge:` lines. A human merges it; the staleness

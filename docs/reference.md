@@ -136,8 +136,13 @@ guardrail and bug record, as [Decision And Bug Records](#decision-and-bug-record
 describes), and finish with explicit
 `Before merge:` and `After merge:` instructions. It runs independent reads,
 checks, and reviews in parallel by default, and keeps edits, Git writes,
-external writes, and the publication chain in order. Agents never merge: gh-agent
-has no merge command, so every pull request waits for a human to merge it.
+external writes, and the publication chain in order. Agents merge a pull request
+only with `gh-agent pr merge`, which refuses each repository's default branch
+and the other bases `gh-agent policy` lists under "Never a merge base", so
+every pull request into one of those waits for a human. Merging into another
+base, such as a stacked pull request's base, is the agent's call when its task
+needs it. Agents never pass `--method merge`, since they never make merge
+commits.
 Before handing a pull request over, the agent runs every pre-merge check the
 repository's agent guidance requires, such as verifying the merge result, and
 reports any check that fails or cannot run. Repository-local Git,
@@ -1194,7 +1199,8 @@ fetch before every task: a lease alone would compare against the just-fetched
 ref and could overwrite someone else's push. Plain `--force` and force-pushing
 the default branch stay off limits, and a lease push that is still rejected
 after one fetch, rebase, and retry is reported instead of forced. Humans still
-merge pull requests. Missing origin or an undetectable default
+merge pull requests into the default branch and the other bases gh-agent
+protects. Missing origin or an undetectable default
 branch skips the step. Under the seeded workspace-write sandbox, which has no
 network access, Codex's fetch fails or asks for approval. A failed or declined
 fetch is handled like any other fetch failure. Every agent also deletes each

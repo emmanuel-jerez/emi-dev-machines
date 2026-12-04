@@ -31,6 +31,7 @@ the GitHub API:
 | `gh-agent pr checks` | CI results |
 | `gh-agent pr comment` | Comment on a pull request |
 | `gh-agent pr ready`, `gh-agent pr draft` | Change draft state |
+| `gh-agent pr merge` | Merge a pull request into a base gh-agent allows |
 | `gh-agent issue` | Read issues |
 
 Commands that take a pull request number default to the open pull request for
@@ -38,8 +39,8 @@ the current branch. `-R OWNER/NAME` picks the repository; the default is the
 `origin` remote. Every command takes `--json`. Some actions, such as labels,
 reviewers, and closing, are off unless the machine's policy turns them on.
 
-There is no merge command and nothing can be deleted. A human reviews and
-merges.
+Nothing can be deleted. Merge only as the shared instructions' "Merging pull
+requests" rule describes.
 
 Exit codes: `0` ok, `1` error, `2` usage error, `3` denied by policy.
 
