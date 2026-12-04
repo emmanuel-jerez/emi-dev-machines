@@ -3,7 +3,7 @@
 - **Status:** Active
 - **Date:** 2026-11-20
 - **Decided by:** the owner
-- **Where:** PR #14; `agents/config/AGENTS.md` "Approval before coding"; recorded as the exception in `AGENTS.md` "Safety Defaults", the local skill's "Conflict Policy", and `docs/reference.md` "Imported Engineering Skills"; [0036](0036-let-an-unapproved-agent-write-a-read-only-tools-script.md) adds an exception
+- **Where:** PR #14; `agents/config/AGENTS.md` "Approval before coding"; recorded as the exception in `AGENTS.md` "Safety Defaults", the local skill's "Conflict Policy", and `docs/reference.md` "Imported Engineering Skills"; [0036](0036-let-an-unapproved-agent-write-a-read-only-tools-script.md) adds an exception; [0041](0041-run-integration-branches-through-one-tool-and-keep-their-state-on-github.md) counts integration branch upkeep as part of an approved pull request task
 - **Area:** `agents/config/AGENTS.md`, `skills/git-proceed/SKILL.md`
 
 ## Context
