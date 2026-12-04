@@ -15,7 +15,7 @@
 - This repository is on GitHub. Open, update, and read pull requests with
   gh-agent, as the `github-pr` skill describes. Its pull requests target
   `main`, which gh-agent never merges, so a human merges each one (the shared
-  seed's "Merging pull requests").
+  seed's "Merging pull requests", D0038).
 
 ## Pull-request descriptions
 
@@ -74,5 +74,5 @@ action in the description as well.
 Agents do not merge this repository's pull requests. After the pull-request
 review iterator and its staleness cleanup have both finished, and the checks
 this guidance requires have passed, leave the pull request ready for review
-and hand it back with its `Before merge:` and `After merge:` lines. A human merges it; the staleness
-cleanup's commits need no new review.
+and hand it back with its `Before merge:` and `After merge:` lines. The
+staleness cleanup's commits need no new review.

@@ -26,8 +26,9 @@ rerun the checks, and push with
 a `+refspec`, and force-pushing the default branch stay forbidden; a lease push
 still rejected after one fetch, rebase, and retry is reported, not forced.
 Humans still merge pull requests (narrowed to protected bases by
-[0038](0038-let-agents-merge-pull-requests-into-bases-gh-agent-allows.md)). The accepted security cost is that agents may
-now force-push feature branches, in the lease form only.
+[0038](0038-let-agents-merge-pull-requests-into-bases-gh-agent-allows.md)).
+The accepted security cost is that agents may now force-push feature
+branches, in the lease form only.
 
 ## Rejected alternatives
 

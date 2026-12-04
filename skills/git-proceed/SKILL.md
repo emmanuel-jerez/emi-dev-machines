@@ -241,8 +241,8 @@ files, caches, ports, databases, or Git state.
       that fails or cannot run in `Before merge:`
     - if the PR is a draft and the work is complete, mark it ready with
       `gh-agent pr ready`
-    - merge only after those checks, and only as the shared instructions'
-      "Merging pull requests" rule allows
+    - merge only after those checks pass, and only as the shared
+      instructions' "Merging pull requests" rule allows
 16. Clean up the temporary worktree:
     - only after the PR exists, the review loop finished or stopped at one
       of its limits, and the step 15 handoff is ready

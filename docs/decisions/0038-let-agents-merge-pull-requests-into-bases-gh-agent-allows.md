@@ -7,7 +7,9 @@
   `skills/git-proceed/SKILL.md`, `skills/github-pr/SKILL.md`,
   `.agents/skills/emi-dev-machines/rules/git.md`, and the local skill's
   Conflict Policy
-- **Area:** `agents/config/AGENTS.md`, `skills/git-proceed/SKILL.md`, `skills/github-pr/SKILL.md`
+- **Area:** `agents/config/AGENTS.md`, `skills/git-proceed/SKILL.md`,
+  `skills/github-pr/SKILL.md`, `.agents/skills/emi-dev-machines/rules/git.md`,
+  `.agents/skills/emi-dev-machines/SKILL.md`
 
 ## Context
 
