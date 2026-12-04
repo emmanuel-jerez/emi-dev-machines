@@ -3,7 +3,7 @@
 - **Status:** Proposed (not yet confirmed by the owner)
 - **Date:** 2026-12-04
 - **Decided by:** the implementer, not yet confirmed by the owner
-- **Where:** this PR; `skills/git-proceed/SKILL.md`'s "Integration Branch",
+- **Where:** PR #28; `skills/git-proceed/SKILL.md`'s "Integration Branch",
   `skills/git-proceed/scripts/integration-branch.mjs`, and the shared seed's
   "Integration branches" and Safety section for the approval scope
 - **Area:** `skills/git-proceed/scripts/integration-branch.mjs`,

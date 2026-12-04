@@ -3,7 +3,7 @@
 - **Status:** Active
 - **Date:** 2026-12-04
 - **Decided by:** the owner
-- **Where:** this PR; the shared seed's "Integration branches", pointed to by
+- **Where:** PR #28; the shared seed's "Integration branches", pointed to by
   `skills/git-proceed/SKILL.md`'s "Integration Branch",
   `skills/github-pr/SKILL.md`, `skills/mr-pr-description/SKILL.md`, and
   `.agents/skills/emi-dev-machines/rules/git.md`
