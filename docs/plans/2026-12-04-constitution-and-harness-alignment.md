@@ -39,7 +39,7 @@ Decided or confirmed by the owner on 2026-12-04, or, where marked, the fantasy a
 - **Target:** the fantasy app's constitution, guidance and workflow are the finished model; this plan ports it.
 - **One source:** the global seed (`agents/config/AGENTS.md`, installed as `~/.agents/AGENTS.md`) holds the constitution. Projects keep only what is specific to them, such as who `watch`'s user is.
 - **Floor:** the constitution is a floor a repository adds to but never overrides. The fantasy app's "How to apply" block settles the rules under it: rules apply the principles and must be followed; when one seems to work against its principle, say so and propose a change, never break it. That holds for every rule, shared or a project's; the floor limits what a project's guidance may say, not how an agent treats a rule that conflicts.
-- **Specificity:** the constitution's principles bind every skill, imported ones included. Among the shared rules and skills (everything the global harness installs: the seed, its topic files, bootstrap and imported skills), the one written most specifically for a task decides how it is done, unless a shared rule says in its own text that it holds inside skills, as "Approval before coding" does with "Imported skills too". A project's own rules and skills only add: they cover the project's own tasks and name its commands; where one disagrees with the shared rules or skills, the shared text holds and the disagreement is proposed as a change. This replaces "imported skill wins".
+- **Specificity:** the constitution's principles bind every skill, imported ones included. Among the shared rules and skills (everything the global harness installs: the seed, its topic files, bootstrap and imported skills), the one written most specifically for a task decides how it is done, unless a rule in the seed or its topic files says in its own text that it holds inside skills, as "Approval before coding" does with "Imported skills too". A project's own rules and skills only add: they cover the project's own tasks and name its commands; where one disagrees with the shared rules or skills, the shared text holds and the disagreement is proposed as a change. This replaces "imported skill wins".
 - **Generic wording:** the constitution moves with generic wording: "this private league app" becomes the owner's projects; "a working result for the league" becomes a working result for the project's users; `watch`'s user becomes the user the project names, and for tooling the agent who runs it. The text, and the full list of its differences from the fantasy app's section, are in "Constitution text"; the slugs do not change.
 - **Records, as the fantasy app keeps them:** the global records skill and `agent-records` drop `Guard:` lines, `staged`, the required "How to avoid it" lesson and the per-bullet and topic budgets; they gain Rule-line resolution and printing, the principle-tag check, the code-to-doc reference check, each class's "Its guard:", the "amended by" status forms and the fantasy app's index fix.
 - **Records tool:** the global skill's rules match the fantasy app's, so the fantasy app's override (`AGENTS.md:79` there) can go. The owner confirmed that the fantasy app "keeps a slim records.ts for its own checks" while one shared tool waits until its build can get `agent-records`. This plan reads that as: the app keeps its `scripts/records.ts` whole until the shared tool arrives ("Later"), because slimming it earlier would drop checks the app still needs, and then slims it to the app's own checks (such as its tag lists and code references). The plan's PR asks the owner to confirm this reading.
@@ -66,7 +66,7 @@ Agents build and keep the owner's projects; this guidance is written for them (a
 **How to apply**
 
 - **Precedence:** the aim is a working result for the project's users. When principles pull apart, choose the best working result and say what you traded. `watch` and `true` are never traded: a result not seen working, or not reported truthfully, is not a working result.
-- **Floor:** these principles bind every project, skill and rule. A project's guidance may add rules and name its own users; it may not change or drop a principle.
+- **Floor:** these principles bind every project, skill and rule. A project's guidance may add rules and name its own users; it may not change or drop a principle. A project rule that does is treated as "Rules and principles" says.
 - **Rules and principles:** the rules in this file, in the topic files it routes to, in skills and in each project's guidance apply the principles here. Follow them; when one seems to work against its principle, say so and propose a change, never break it. This holds for every rule, shared or a project's.
 - **Specificity:** among this file, its topic files and the shared skills, the one written most specifically for a task decides how it is done, unless a rule in this file or its topic files says in its own text that it holds inside skills. A project's own rules and skills only add: they cover the project's own tasks and name its commands; where one disagrees with the shared text, the shared text holds; propose the change.
 - **Scope:** act on the principles within your task; propose wider changes instead of making them.
@@ -135,7 +135,7 @@ Verified at `30b2188` during planning unless marked otherwise. Facts about the m
 ### 1.0 Record the owner's confirmations
 
 - Set D0027, D0028, D0029 and D0030 to Active, recording the owner's confirmation of 2026-12-04 and pointing to the step that later supersedes or amends each.
-- **Done:** D0027, D0028, D0029 and D0030 read Active, each naming the later step that supersedes or amends it, and `agent-records check` passes.
+- **Done:** D0027, D0028, D0029 and D0030 read Active; D0028, D0029 and D0030 name the later step that amends or supersedes them (D0027 stays as it is); `agent-records check` passes.
 
 ### 1.1 Fix the drift
 
@@ -153,7 +153,7 @@ Verified at `30b2188` during planning unless marked otherwise. Facts about the m
 - Reduce every copy found in "Evidence" to a pointer naming the exact heading, in one sweep per rule (`rules/docs.md`'s pointer rule and the class "Restated rule in a dependent file").
 - Shrink `docs/reference.md`'s restatement of the seed to a summary that points to the seed.
 - Trim the Claude-only monitoring rules' repetition.
-- **Done:** each copy the PR lists (from "Evidence" and a sweep for repeated rules) is a pointer by exact heading; `docs/reference.md`'s seed section is a summary pointing to the seed; byte counts before and after in the PR.
+- **Done:** each copy the PR lists (from "Evidence" and a sweep for repeated rules) is a pointer by exact heading; `docs/reference.md`'s seed section is a summary pointing to the seed; the monitoring rules state each cadence and rule once; byte counts before and after in the PR.
 
 ### 1.4 Rules about classes, not incidents
 
@@ -183,7 +183,7 @@ Verified at `30b2188` during planning unless marked otherwise. Facts about the m
 - Port from the fantasy app: Rule-line resolution to a bold label, printing each bug's rule in place of its lesson, the principle-tag check against the slug constant, and the code-to-doc reference check, configured through `.agents/records.json` keys.
 - Teach `agent-records` the `~/.agents/` topic root (owner decision "Moved-out material").
 - This repository's records keep their lessons until step 4 gives its rules labels; then each Rule line is rewritten to resolve and the lesson goes (the fantasy app's D0105 and D0106).
-- **Done:** a bug record without "How to avoid it" passes; a lookup names a `~/.agents/` topic file for the files it covers; the tool's tests show each new check flagging a bad case and passing a near miss; `agent-records check` passes here with the new checks configured and turned on for no file yet (step 4.3 turns them on file by file).
+- **Done:** a bug record without "How to avoid it" passes; a lookup prints the rule a resolving Rule line names; a lookup names a `~/.agents/` topic file for the files it covers; the tool's tests show each new check flagging a bad case and passing a near miss; `agent-records check` passes here with the new checks configured and turned on for no file yet (step 4.3 turns them on file by file).
 
 ## Step 3. The constitution in the seed (one PR)
 
@@ -235,7 +235,7 @@ Verified at `30b2188` during planning unless marked otherwise. Facts about the m
 
 ## Step 6. Check cases (one PR)
 
-- Every pattern check in `scripts/check.sh` gets a case it must flag and a near miss it must pass, in a cases table run by a `node --test` file with a coverage test that fails when a check has no cases (the fantasy app's lint-case rule, carried into shell).
+- Every pattern check in `scripts/check.sh` gets a case it must flag and a near miss it must pass, with a coverage test (lead, not verified: a cases table run by a `node --test` file) that fails when a check has no cases (the fantasy app's lint-case rule, carried into shell).
 - **Done:** the coverage test passes, and removing any check's cases makes it fail.
 
 ## Step 7. Fantasy app alignment (three PRs in the fantasy app)
