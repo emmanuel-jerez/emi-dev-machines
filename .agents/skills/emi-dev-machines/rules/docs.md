@@ -84,9 +84,7 @@
   them, and an unrecorded exception loses to the skill's own trigger. When
   guidance says which of two sources wins, such as a project's rule against
   a shared skill, check it against every other precedence rule in the same
-  text and name the winner for the case where they disagree; a precedence
-  sentence that can be read both ways gets reworded at every review instead
-  of settled once.
+  text and name the winner for the case where they disagree.
 - Record what a platform deliberately does not do, and why, when the other
   platform automates it, including a guarantee added to only one platform,
   such as keeping a tool on `PATH` for login shells. The macOS Software Update
