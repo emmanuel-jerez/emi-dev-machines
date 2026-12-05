@@ -3,7 +3,7 @@
 - **Status:** owner decisions confirmed on 2026-12-04 ("git proceed with recommendations and all decisions are confirmed"). The plan text, including the constitution's generic wording the owner asked to sign off, is reviewed in its own pull request; no step has started. What has landed, its PRs and the next step are in "Progress".
 - **Written against:** emi-dev-machines `main` at `30b2188`; the fantasy app (`/home/emi/projects/emi-premier-league-fantasy-app`) `main` at `5a17adf`. Line numbers are from those commits; when one has moved, find the target by searching for the quoted text.
 - **Audience:** the coding agent that carries out the plan. Read the whole file before the first step.
-- **Origin:** a planning conversation between the owner and an agent on 2026-12-04: six read-only investigations (the global seeds, the skills and repository guidance, the records skill against the fantasy app's tool, watching installer runs, aligning the fantasy app, and an element-by-element gap analysis). The owner answered every open question; none remain.
+- **Origin:** a planning conversation between the owner and an agent on 2026-12-04: six read-only investigations (the global seeds, the skills and repository guidance, the records skill against the fantasy app's tool, watching installer runs, aligning the fantasy app, and an element-by-element gap analysis). The owner answered every open question; one reading of an answer, under "Records tool", is flagged in the plan's PR for the owner to correct if it is wrong.
 
 ## Start here
 
@@ -38,7 +38,7 @@ Decided or confirmed by the owner on 2026-12-04, or, where marked, the fantasy a
 
 - **Target:** the fantasy app's constitution, guidance and workflow are the finished model; this plan ports it.
 - **One source:** the global seed (`agents/config/AGENTS.md`, installed as `~/.agents/AGENTS.md`) holds the constitution. Projects keep only what is specific to them, such as who `watch`'s user is.
-- **Floor:** the constitution is a floor a repository adds to but never overrides. The fantasy app's "How to apply" block settles the rules under it: rules apply the principles and must be followed; when one seems to work against its principle, say so and propose a change, never break it. The one exception is a project rule that would override or trade a principle: it does not bind, the principle is followed, and the rule's fix is proposed.
+- **Floor:** the constitution is a floor a repository adds to but never overrides. The fantasy app's "How to apply" block settles the rules under it: rules apply the principles and must be followed; when one seems to work against its principle, say so and propose a change, never break it. That holds for every rule, shared or a project's; the floor limits what a project's guidance may say, not how an agent treats a rule that conflicts.
 - **Specificity:** the constitution's principles bind every skill, imported ones included. Among the shared rules and skills (everything the global harness installs: the seed, its topic files, bootstrap and imported skills), the one written most specifically for a task decides how it is done, unless a shared rule says in its own text that it holds inside skills, as "Approval before coding" does with "Imported skills too". A project's own rules and skills only add: they cover the project's own tasks and name its commands; where one disagrees with the shared rules or skills, the shared text holds and the disagreement is proposed as a change. This replaces "imported skill wins".
 - **Generic wording:** the constitution moves with generic wording: "this private league app" becomes the owner's projects; "a working result for the league" becomes a working result for the project's users; `watch`'s user becomes the user the project names, and for tooling the agent who runs it. The text, and the full list of its differences from the fantasy app's section, are in "Constitution text"; the slugs do not change.
 - **Records, as the fantasy app keeps them:** the global records skill and `agent-records` drop `Guard:` lines, `staged`, the required "How to avoid it" lesson and the per-bullet and topic budgets; they gain Rule-line resolution and printing, the principle-tag check, the code-to-doc reference check, each class's "Its guard:", the "amended by" status forms and the fantasy app's index fix.
@@ -66,8 +66,8 @@ Agents build and keep the owner's projects; this guidance is written for them (a
 **How to apply**
 
 - **Precedence:** the aim is a working result for the project's users. When principles pull apart, choose the best working result and say what you traded. `watch` and `true` are never traded: a result not seen working, or not reported truthfully, is not a working result.
-- **Floor:** these principles bind every project, skill and rule. A project's guidance may add rules and name its own users, never override or trade a principle; a project rule that would does not bind: follow the principle and propose fixing the rule.
-- **Rules and principles:** the rules in this file, in the topic files it routes to, in skills and in each project's guidance apply the principles here. Follow them; when one seems to work against its principle, say so and propose a change, never break it.
+- **Floor:** these principles bind every project, skill and rule. A project's guidance may add rules and name its own users; it may not change or drop a principle.
+- **Rules and principles:** the rules in this file, in the topic files it routes to, in skills and in each project's guidance apply the principles here. Follow them; when one seems to work against its principle, say so and propose a change, never break it. This holds for every rule, shared or a project's.
 - **Specificity:** among this file, its topic files and the shared skills, the one written most specifically for a task decides how it is done, unless a rule in this file or its topic files says in its own text that it holds inside skills. A project's own rules and skills only add: they cover the project's own tasks and name its commands; where one disagrees with the shared text, the shared text holds; propose the change.
 - **Scope:** act on the principles within your task; propose wider changes instead of making them.
 - **Tags:** a rule names its principle as `(Principle: <slug>)`.
@@ -135,7 +135,7 @@ Verified at `30b2188` during planning unless marked otherwise. Facts about the m
 ### 1.0 Record the owner's confirmations
 
 - Set D0027, D0028, D0029 and D0030 to Active, recording the owner's confirmation of 2026-12-04 and pointing to the step that later supersedes or amends each.
-- **Done:** D0027, D0028, D0029 and D0030 read Active, and `agent-records check` passes.
+- **Done:** D0027, D0028, D0029 and D0030 read Active, each naming the later step that supersedes or amends it, and `agent-records check` passes.
 
 ### 1.1 Fix the drift
 
@@ -215,7 +215,7 @@ Verified at `30b2188` during planning unless marked otherwise. Facts about the m
 
 - Rewrite the seeds and their `~/.agents/` topic files, then `AGENTS.md`, then each rule file, then each bootstrap skill: a bold label as the search key, one rule per bullet, one line per bullet, a principle tag. Turn on tag and Rule-line checks for each file as it converts, and rewrite the bug records' Rule lines that point into it.
 - Imported skills stay as upstream wrote them.
-- **Done:** every converted file passes `agent-records check` with tags and resolution on; no bug record keeps a lesson of its own.
+- **Done:** both seeds, their topic files, `AGENTS.md`, the four rule files and every bootstrap skill are converted and pass `agent-records check` with tags and resolution on; no bug record keeps a lesson of its own.
 
 ## Step 5. Watch it work (two PRs)
 
@@ -243,7 +243,7 @@ Verified at `30b2188` during planning unless marked otherwise. Facts about the m
 Needs steps 2 and 3 merged into emi-dev-machines `main` and installed, and step 4.1 for its third PR. Runs through the fantasy app's own integration branch and its records.
 
 1. **Pin the slugs:** `scripts/records.ts` reads the principle slugs from a constant, with a test that it matches the six slugs. No behaviour change. Record the owner's confirmation of D0106 in the same PR. **Done:** `pnpm verify` passes and the test fails when the constant changes.
-2. **One source:** delete the fantasy app's constitution and the rules that duplicate the global seed and skills; keep a short block of what is the app's own (`watch`'s user is a manager, the in-app check is how `watch` is met, the pinned slug list). Remove both overrides of the global harness: the records-skill line at its `AGENTS.md:79` and the "overriding the global instruction to record only the rule" clause at its `AGENTS.md:75`, which the global rules already allow. Records supersede or amend its D0102, D0104 and D0114. **Done:** `pnpm verify` passes; no line in the app overrides the global harness; its `AGENTS.md` keeps only the app's own facts.
+2. **One source:** delete the fantasy app's constitution and the rules that duplicate the global seed and skills; keep a short block of what is the app's own (`watch`'s user is a manager, the in-app check is how `watch` is met, the pinned slug list). Remove both overrides of the global harness: the records-skill line at its `AGENTS.md:79` and the "overriding the global instruction to record only the rule" clause at its `AGENTS.md:75`, which the global rules already allow. Records supersede or amend its D0102 and D0104 (the constitution and tags now live in the global seed) and D0114 (its integration-branch process is now the global seed's "Integration branches" rule). **Done:** `pnpm verify` passes; no line in the app overrides the global harness; its `AGENTS.md` keeps only the app's own facts.
 3. **Pointers:** replace `writing.md`'s generic rules with pointers to the global topic files from step 4.1. **Done:** each replaced rule is a pointer by exact name, and `pnpm verify` passes.
 
 ## Not verified during planning
