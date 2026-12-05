@@ -148,7 +148,8 @@ However the iterator ends, run the Staleness cleanup before handing back.
 Report the number of rounds, the redesigns and reviews in each, any break-out
 pull requests, the lessons recorded, any unclear requirements, what the
 cleanup changed, and the final verdict when handing the pull request back to
-the user.
+the user, or when merging it into an integration branch as the shared seed's
+"Integration branches" allows.
 
 ## Recurring issues
 

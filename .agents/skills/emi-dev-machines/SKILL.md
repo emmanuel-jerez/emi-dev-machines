@@ -83,7 +83,8 @@ Spec sub-agents are the independent reviewers.
   narrowings, and decisions, and the iterator records each one, so it is
   neither unconfirmed nor silent. Agents merge only as the shared seed's
   "Merging pull requests" rule allows, and gh-agent refuses `main`, so a
-  human merges every pull request into this repository (D0038).
+  human merges every pull request into `main`, including the integration
+  pull request that collects the rest (D0038, D0040).
 - Bootstrap-specific policies beat analytics-app conventions that depend on
   application routes, data, or project-local allowlists.
 - The imported engineering skills (`code-review`, `codebase-design`,

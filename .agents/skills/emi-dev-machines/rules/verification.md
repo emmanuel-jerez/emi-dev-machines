@@ -34,8 +34,10 @@
   macOS default shell.
 - Agent hook changes, including this repository's own `hooks/project/`, need
   `node --test hooks/*.test.mjs hooks/project/*.test.mjs`, and changes to the
-  `records` skill's tool need `node --test tests/agent-records.test.mjs`;
-  `./scripts/check.sh` runs both. The tests use only the Node.js test runner,
+  `records` skill's tool need `node --test tests/agent-records.test.mjs`, and
+  changes to the `integration-branch` tool need
+  `node --test tests/integration-branch.test.mjs`; `./scripts/check.sh` runs
+  them all. The tests use only the Node.js test runner,
   so they must not gain third-party dependencies.
 - Test a guard that decides what a command does against the program itself:
   run each spelling for real on throwaway data, and require a refusal of every
@@ -87,6 +89,12 @@
 - When adding a command that runs another, such as a wrapper in `bin/`, teach the
   hook guards to see through it, with a test: a guard that lists wrappers does not
   know a new one.
+- Test a tool that picks a starting point in Git history, such as where a
+  task's own commits begin, with branches cut at every point the workflow
+  allows, including before other work merged and after the branch it came
+  from was deleted, not only in the simplest order. Compare through merge
+  bases rather than ancestry, and fetch tips a clone never saw, such as
+  GitHub's `refs/pull/<n>/head`.
 - A hook that blocks must exit `2`; exit `1` is a non-blocking error, so the
   action goes ahead and Claude never sees the message. A `Stop` hook that runs a
   repository check must block only on failures the session caused, by comparing

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Runs the git-proceed skill's integration branch tool. The tool ships with the
+# skill, so the copy the installer puts in each client's skills folder is the
+# one source.
+set -euo pipefail
+
+for skills_root in "$HOME/.claude/skills" "$HOME/.codex/skills"; do
+  tool="$skills_root/git-proceed/scripts/integration-branch.mjs"
+  if [[ -f "$tool" ]]; then
+    exec node "$tool" "$@"
+  fi
+done
+
+printf 'integration-branch: the git-proceed skill is not installed in %s or %s.\n' \
+  "$HOME/.claude/skills" "$HOME/.codex/skills" >&2
+printf 'Run emi-dev-machines/scripts/install.sh on Ubuntu or scripts/install-macos.sh on macOS,\n' >&2
+printf 'or either one with --skills-only.\n' >&2
+exit 1

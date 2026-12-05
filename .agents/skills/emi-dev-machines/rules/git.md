@@ -1,6 +1,6 @@
 # Git and pull-request rules
 
-- **Applies to:** `.github/`, `bin/git-proceed`, `skills/git-proceed/`, `skills/github-pr/`, `skills/mr-pr-description/`, `hooks/git-guard.mjs`
+- **Applies to:** `.github/`, `bin/git-proceed`, `bin/integration-branch`, `skills/git-proceed/`, `skills/github-pr/`, `skills/mr-pr-description/`, `hooks/git-guard.mjs`
 
 - Use an isolated task worktree for implementation work.
 - Never commit directly on `main`, push to `origin/main`, or bypass hooks. The
@@ -13,9 +13,20 @@
 - Run pull-request work through `git-proceed`, as the shared seed's "Default
   for PR work" rule describes (D0024).
 - This repository is on GitHub. Open, update, and read pull requests with
-  gh-agent, as the `github-pr` skill describes. Its pull requests target
-  `main`, which gh-agent never merges, so a human merges each one (the shared
-  seed's "Merging pull requests", D0038).
+  gh-agent, as the `github-pr` skill describes. Its pull requests follow the
+  shared seed's "Integration branches" (D0038, D0040).
+- A tool that retries a push re-reads the remote ref after a rejection: only a
+  ref that changed means another writer won and a retry is right. Report any
+  other refusal, such as a branch rule, with git's own error and stop, rather
+  than retrying it as a race. Before reporting a change as lost or raced,
+  check that it is really missing, such as whether its commit is reachable
+  from what merged, and report only that case. A step that repairs shared
+  state, such as moving stranded pull requests, runs on every call that can
+  see the damage, skips what is already repaired, and keeps going past one
+  failed item, so a later call finishes what an interrupted one started.
+  Define the repaired state, check each part of it before doing that part,
+  and do the part that makes an item look repaired last, so a half-done
+  item still looks broken to the next call.
 
 ## Pull-request descriptions
 
@@ -55,7 +66,8 @@ diff.
   it recorded, and any persistent concern, and link any break-out
   pull requests under `## What was broken out`,
   or state that review is pending and why a reviewer runner was unavailable.
-- End the description with `Before merge:` and `After merge:` lines. Each lists
+- End the description with `Before merge:` and `After merge:` lines, after
+  the `Integration branch:` line that the `mr-pr-description` skill names. Each lists
   only work a person must do beyond normal review and merge, or says
   `No additional action required.`
 - If new commits change scope, behavior, risk, or verification, update the
@@ -71,8 +83,9 @@ pull requests, manual validation, BWS or configuration changes, and whether
 existing machines need to re-run an installer. Keep any material merge-time
 action in the description as well.
 
-Agents do not merge this repository's pull requests. After the pull-request
-review iterator and its staleness cleanup have both finished, and the checks
-this guidance requires have passed, leave the pull request ready for review
-and hand it back with its `Before merge:` and `After merge:` lines. The
-staleness cleanup's commits need no new review.
+Agents merge this repository's pull requests only into the integration
+branch, after the pull-request review iterator and its staleness cleanup have
+both finished and the checks this guidance requires have passed. A pull
+request into `main`, including the integration pull request, waits for a
+human with its `Before merge:` and `After merge:` lines. The staleness
+cleanup's commits need no new review.

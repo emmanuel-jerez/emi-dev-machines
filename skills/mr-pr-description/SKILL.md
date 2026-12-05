@@ -108,6 +108,13 @@ beyond normal review and merge, such as a dependent PR, a manual check, a
 configuration or secret change, a migration, or re-running an installer. When
 there is none, keep the line and say `No additional action required.`
 
+A pull request into an integration branch also carries the line
+`Integration branch: <branch>` just above `Before merge:`, as the
+`git-proceed` skill's "Integration Branch" section describes. The integration
+pull request itself is the one exception to this skill: the
+`integration-branch` command writes its title and description from the pull
+requests merged into it.
+
 Keep the body optimized for the rendered review page. GitHub renders it in the
 pull request's initial Conversation entry. Wrap commands, file names, config keys, package names, and
 literal values in backticks.
@@ -118,12 +125,13 @@ literal values in backticks.
 
    ```sh
    git status --short --branch
-   git diff --stat origin/main...HEAD
-   git diff --name-only origin/main...HEAD
-   git log --oneline origin/main..HEAD
+   git diff --stat origin/<base>...HEAD
+   git diff --name-only origin/<base>...HEAD
+   git log --oneline origin/<base>..HEAD
    ```
 
-   Adjust the base branch if the PR targets something other than `main`.
+   `<base>` is the branch the PR targets, such as `main` or an integration
+   branch.
 
 2. Read the repository's PR template and local Git guidance. Select its
    required headings before drafting content.
