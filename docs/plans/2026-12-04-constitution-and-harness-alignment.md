@@ -213,9 +213,9 @@ Verified at `30b2188` during planning unless marked otherwise. Facts about the m
 
 ### 4.3 One rule per bullet, tagged (several PRs)
 
-- Rewrite the seeds and their `~/.agents/` topic files, then `AGENTS.md`, then each rule file, then each bootstrap skill: a bold label as the search key, one rule per bullet, one line per bullet, a principle tag. Turn on tag and Rule-line checks for each file as it converts, and rewrite the bug records' Rule lines that point into it.
+- Rewrite the seeds and their `~/.agents/` topic files, then `AGENTS.md`, then each rule file, then each bootstrap skill: a bold label as the search key, one rule per bullet, one line per bullet, a principle tag. Turn on the tag, Rule-line and code-to-doc reference checks for each file as it converts, and rewrite the bug records' Rule lines that point into it.
 - Imported skills stay as upstream wrote them.
-- **Done:** both seeds, their topic files, `AGENTS.md`, the four rule files and every bootstrap skill are converted and pass `agent-records check` with tags and resolution on; no bug record keeps a lesson of its own.
+- **Done:** both seeds, their topic files, `AGENTS.md`, the four rule files and every bootstrap skill are converted and pass `agent-records check` with the tag, Rule-line and reference checks on; no bug record keeps a lesson of its own.
 
 ## Step 5. Watch it work (two PRs)
 
