@@ -81,7 +81,10 @@
   rule is stated: `AGENTS.md`, the local skill's Conflict Policy, and
   `docs/reference.md`'s Imported Engineering Skills. Do not edit the imported
   skill to make room for the rule, because those skills stay as upstream wrote
-  them, and an unrecorded exception loses to the skill's own trigger.
+  them, and an unrecorded exception loses to the skill's own trigger. When
+  guidance says which of two sources wins, such as a project's rule against
+  a shared skill, check it against every other precedence rule in the same
+  text and name the winner for the case where they disagree.
 - Record what a platform deliberately does not do, and why, when the other
   platform automates it, including a guarantee added to only one platform,
   such as keeping a tool on `PATH` for login shells. The macOS Software Update
