@@ -40,7 +40,7 @@ All decided or confirmed by the owner on 2026-12-04. Final; see "Start here".
 - **One source:** the global seed (`agents/config/AGENTS.md`, installed as `~/.agents/AGENTS.md`) holds the constitution. Projects keep only what is specific to them, such as who `watch`'s user is.
 - **Floor:** the constitution is a floor a repository adds to but never overrides. The fantasy app's "How to apply" block settles the rules under it: rules apply the principles and must be followed; when one seems to work against its principle, say so and propose a change, never break it.
 - **Specificity:** the constitution's principles bind every skill, imported ones included. On how to do a specific task, the guidance written most specifically for it wins, such as a skill written for the task over a general skill, or a project's rule over a global skill's step (the fantasy app's override of the records skill is this case). A project still adds to the shared rules and never overrides them. This replaces "imported skill wins".
-- **Generic wording:** the constitution moves with these changes only: "this private league app" becomes the owner's projects; "a working result for the league" becomes a working result for the project's users; `watch`'s user becomes the user the project names, and for tooling the agent who runs it. The text is in "Constitution text"; the slugs do not change.
+- **Generic wording:** the constitution moves with generic wording: "this private league app" becomes the owner's projects; "a working result for the league" becomes a working result for the project's users; `watch`'s user becomes the user the project names, and for tooling the agent who runs it. The text, and the full list of its differences from the fantasy app's section, are in "Constitution text"; the slugs do not change.
 - **Records, as the fantasy app keeps them:** the global records skill and `agent-records` drop `Guard:` lines, `staged`, the required "How to avoid it" lesson and the per-bullet and topic budgets; they gain Rule-line resolution and printing, the principle-tag check, the code-to-doc reference check, each class's "Its guard:", the "amended by" status forms and the fantasy app's index fix.
 - **Records tool:** the global skill's rules match the fantasy app's, so the fantasy app's override (`AGENTS.md:79` there) can go. One shared tool waits until projects have a way to get `agent-records` at build time ("Later"); until then the fantasy app keeps its `scripts/records.ts`, and it slims to the app's own checks (such as its tag lists and code references) when the shared tool arrives.
 - **Slug list:** `agent-records` holds the principle slugs as a constant, and `scripts/check.sh` checks that the seed lists the same slugs. The fantasy app pins its own copy of the list, because its checks cannot depend on a file only machines have.
@@ -49,7 +49,7 @@ All decided or confirmed by the owner on 2026-12-04. Final; see "Start here".
 - **One line per bullet:** adopted as the fantasy app has it; every wrapped bullet in this repository's guidance is rewritten once.
 - **Git hooks:** add a tracked pre-commit hook that runs `./scripts/check.sh`, as the fantasy app's tracked `.githooks` run its check; keep the Claude Code Stop hook.
 - **Unconfirmed decisions:** the fantasy app's D0106 and this repository's D0027, D0028, D0029 and D0030 are confirmed. Step 1.0 records the confirmations here, and step 7.1 records D0106's in the fantasy app. Where a later step supersedes or amends one, that step's record says so.
-- **Installer watch:** the throwaway Docker container on this machine is how installer changes are seen working. It is required for every PR that changes installer code; no agent may skip it, and only the owner may waive it for one change, with the PR saying so (the fantasy app's in-app check rule, carried over).
+- **Installer watch:** the throwaway Docker container on this machine is how installer changes are seen working. Once step 5.2 has landed it is required for every PR that changes installer code (before then, such a PR lists what it could not watch as unverified); no agent may skip it, and only the owner may waive it for one change, with the PR saying so (the fantasy app's in-app check rule, carried over).
 - **macOS:** stays reported as unverified; no macOS harness is part of this plan.
 - **Process:** run as the fantasy app ran its plan: investigations, then this plan in the fantasy app's plan format and lifecycle (deleted with the last step's PR), review rounds, and steps the owner starts by name, landing through integration branches.
 - **Check cases:** every check carries a case it must flag and a near miss it must pass, as the fantasy app's owner decision on lint rules requires; step 6 carries it to `scripts/check.sh`.
@@ -85,20 +85,20 @@ Agents build and keep the owner's projects; this guidance is written for them (a
 Every difference from the fantasy app's section:
 
 - **New bullets:** "Floor" and "Specificity" carry the owner's floor and specificity decisions, which the fantasy app did not need while it held its own copy.
-- **Generic wording:** the essay's first sentence, "Precedence" and `watch`, as "Owner decisions" lists.
+- **Generic wording:** the essay's first sentence ("this private league app" becomes the owner's projects) and second ("The app stays working" becomes "A project stays working"), "Precedence" and `watch`, as "Owner decisions" describes.
 - **Wider scope:** "Rules and principles" names the topic files, skills and each project's guidance, not only the one file and its topic files, because the global seed is the root for all of them.
 - **Heading level:** `# Constitution` instead of `## Constitution`, because the seed's sections are top-level headings.
 
 ## Evidence
 
-Verified at `30b2188` during planning unless marked otherwise.
+Verified at `30b2188` during planning unless marked otherwise. Facts about the machine (Docker, connectors, the installed seed) were observed on the planning machine on 2026-12-04.
 
 - **Seed size:** `agents/config/AGENTS.md` is 21,463 bytes and `claude/config/CLAUDE.md` 3,291 bytes; both load into every session. Moving reference material out, turning copies into pointers and trimming repetition frees about 12.4 KB (estimate from per-bullet byte counts).
 - **Contradictions with the owner's decisions:**
   - Seed line 3: "A repository's own `AGENTS.md` wins where it differs." `git-proceed`'s Ground Rules repeat it ("Follow the repo's `AGENTS.md` and local project instructions first").
   - `skills/records/SKILL.md:80-81`: "Match only the shape the bug had", against class over shape.
   - `skills/records/SKILL.md:90-96`: the `Guard` line paragraph.
-  - `skills/git-proceed/SKILL.md:173-177` (step 6): verification is "tests, type checks, lint, format checks, build, or a focused smoke test", which `watch`'s _Not_ rejects. `tdd` has no step that runs the real thing; `code-review` takes its standards from `CODING_STANDARDS.md` or `CONTRIBUTING.md` and never names `AGENTS.md`.
+  - `skills/git-proceed/SKILL.md:174-178` (step 6): verification is "tests, type checks, lint, format checks, build, or a focused smoke test", which `watch`'s _Not_ rejects. `tdd` has no step that runs the real thing; `code-review` takes its standards from `CODING_STANDARDS.md` or `CONTRIBUTING.md` and never names `AGENTS.md`.
   - "Imported skill wins" is stated in this repository's `AGENTS.md` "Safety Defaults", the local skill's Conflict Policy and `docs/reference.md`'s imported-skills section; `rules/docs.md` requires every exception at all three places.
 - **Copies:** rules repeated across the seed, `git-proceed`, `github-pr`, this repository's `AGENTS.md` and `rules/`, for example the merge rules (the "exit code 3, don't look for a workaround" rule is restated in `github-pr`), off-`main` and rebase (three prose copies plus `hooks/git-guard.mjs`), portability, "do not run installers", "preserve user config" and "run `check.sh`" (three copies). `docs/reference.md` restates the whole seed in about 7.5 KB of prose.
 - **Rule shape:** about 15 seed bullets and 10 rule-file bullets hold several rules; about 10 rules are written around one past incident (for example the corepack, `/tmp` symlink, `maxBuffer` and Vercel-only bullets). None of the seed's or the rule files' bullets carry a principle tag; the rule files' bullets have no bold labels.
@@ -128,7 +128,7 @@ Verified at `30b2188` during planning unless marked otherwise.
 - **Constitution before the rewrite:** step 3 puts the root in place; step 4 tags and splits every rule under it.
 - **Watch after the root:** step 5 depends on step 3's `watch` text.
 - **Check cases** (step 6) can run after step 2.
-- **The fantasy app last:** step 7 needs steps 2 and 3 merged into `main` and installed.
+- **The fantasy app last:** step 7 needs steps 2 and 3 merged into `main` and installed; its third PR also needs step 4.1.
 
 ## Step 1. Confirmations, cuts and drift (five PRs)
 
@@ -158,29 +158,31 @@ Verified at `30b2188` during planning unless marked otherwise.
 ### 1.4 Rules about classes, not incidents
 
 - Rewrite each incident-shaped rule as the general rule it stands for, with the incident in its bug record.
-- Add a byte budget for the seed, as the fantasy app caps its `AGENTS.md`.
-- **Done:** every such rule names its class or general cause; the seed is under its budget.
+- Add a byte budget for each seed, as the fantasy app caps its `AGENTS.md`.
+- **Done:** every such rule names its class or general cause; each seed is under its budget.
 
 ## Step 2. Records like the fantasy app's (three PRs)
 
 ### 2.1 Cut the Guard machinery
 
 - Remove from `skills/records/SKILL.md`, `agent-records.mjs` and its tests: `Guard:` lines and their check, `staged` and the pre-commit listing, the per-bullet and topic budgets, and "Match only the shape the bug had" (the class is the target). Keep the guardrail ladder with a case it must flag and a near miss for every check.
-- Unknown `.agents/records.json` keys are an error today: make `guards` and `guardRequirements` print a removal message instead of failing projects that still set them.
-- Migrate this repository's 9 guarded records and remove the keys from `.agents/records.json`.
+- Unknown `.agents/records.json` keys are an error today: make `guards`, `guardRequirements` and the topic and per-bullet budgets print a removal message instead of failing projects that still set them.
+- Migrate this repository's 9 guarded records and remove those keys from `.agents/records.json`.
 - **Records:** a decision that supersedes D0029 and amends D0030 and D0031.
+- **Done:** no record, skill line, tool path or test mentions a `Guard:` line or `staged`; a config that still sets a removed key passes with a message; `agent-records check` passes here.
 
 ### 2.2 Classes name their guard
 
 - Teach the skill and the tool each class's "Its guard:" line and the `Class: none;` form; backfill this repository's 4 classes.
 - Port the "amended by" status forms and the fantasy app's index fix.
+- **Done:** each of the 4 classes names its guard; the tool fails a class without one; the index shows "Active" for every active decision.
 
 ### 2.3 Rules instead of lessons, tags and references
 
 - Port from the fantasy app: Rule-line resolution to a bold label, printing each bug's rule in place of its lesson, the principle-tag check against the slug constant, and the code-to-doc reference check, configured through `.agents/records.json` keys.
 - Teach `agent-records` the `~/.agents/` topic root (owner decision "Moved-out material").
 - This repository's records keep their lessons until step 4 gives its rules labels; then each Rule line is rewritten to resolve and the lesson goes (the fantasy app's D0105 and D0106).
-- **Done:** `agent-records check` passes here with resolution and tags turned on for the files step 4 has converted.
+- **Done:** the tool's tests show each new check flagging a bad case and passing a near miss; `agent-records check` passes here with the new checks configured and turned on for no file yet (step 4.3 turns them on file by file).
 
 ## Step 3. The constitution in the seed (one PR)
 
@@ -199,11 +201,14 @@ Verified at `30b2188` during planning unless marked otherwise.
 - Port the generic rules of the fantasy app's `docs/agents/writing.md` ("Writing rules", "Changing a rule") and `checks.md` to `~/.agents/` topic files, without its record IDs or app-only rules (tag mechanics, help page, ESLint).
 - Add the plan format (the header, "Start here", "Owner decisions", "Evidence", steps with "Done", "Not verified", "Later", "Progress", delete when done) to the `docs-maintenance` skill's "Saved plans".
 - **Records:** a decision carrying the fantasy app's D0103 to D0106 into the harness (amends D0028's rewording clause).
+- **Done:** the installer installs the topic files and its tests cover them; the seed points to each by name; no ported rule cites a record ID; the records lookup names them for the files they cover.
 
 ### 4.2 This repository's structure
 
 - Add a fact map ("Where the rules live"), a topic routing table and a glossary to `AGENTS.md`, as the fantasy app has them.
+- Name this repository's `watch` user in `AGENTS.md`: the owner on a freshly installed or reinstalled machine, and for tooling the agent who runs it.
 - Add the tracked pre-commit hook that runs `./scripts/check.sh`, which already takes the machine's suite slot. This repository has no `package.json`, so the fantasy app's `prepare` script cannot turn the hook on; decide how it is enabled for every clone and document it (lead, not verified).
+- **Done:** `AGENTS.md` has the fact map, routing table, glossary and `watch` user and stays under its budget; a commit in a fresh clone runs the hook once it is enabled as documented.
 
 ### 4.3 One rule per bullet, tagged (several PRs)
 
@@ -217,6 +222,7 @@ Verified at `30b2188` during planning unless marked otherwise.
 
 - Change `git-proceed` step 6 so checks are necessary but not enough: the change is watched behaving as its user meets it, and anything unwatched is reported as unverified.
 - Imported skills stay as upstream wrote them: the constitution's floor already binds `tdd` and `code-review` to `watch` and `true`, and `git-proceed`'s "Review Boundaries" already passes the repository's agent guidance to `code-review` as a standards source.
+- **Done:** `git-proceed` step 6 and its PR Record ask for what was watched and what stays unverified; no bootstrap skill calls passing checks verification on their own.
 
 ### 5.2 Installer watch
 
@@ -229,14 +235,15 @@ Verified at `30b2188` during planning unless marked otherwise.
 ## Step 6. Check cases (one PR)
 
 - Every pattern check in `scripts/check.sh` gets a case it must flag and a near miss it must pass, in a cases table run by a `node --test` file with a coverage test that fails when a check has no cases (the fantasy app's lint-case rule, carried into shell).
+- **Done:** the coverage test passes, and removing any check's cases makes it fail.
 
 ## Step 7. Fantasy app alignment (three PRs in the fantasy app)
 
-Needs steps 2 and 3 merged into emi-dev-machines `main` and installed. Runs through the fantasy app's own integration branch and its records.
+Needs steps 2 and 3 merged into emi-dev-machines `main` and installed, and step 4.1 for its third PR. Runs through the fantasy app's own integration branch and its records.
 
-1. **Pin the slugs:** `scripts/records.ts` reads the principle slugs from a constant, with a test that it matches the six slugs. No behaviour change. Record the owner's confirmation of D0106 in the same PR.
-2. **One source:** delete the fantasy app's constitution and the rules that duplicate the global seed and skills; keep a short block of what is the app's own (`watch`'s user is a manager, the in-app check is how `watch` is met, the pinned slug list). Remove the records-skill override at its `AGENTS.md:79`. Records supersede or amend its D0102, D0104 and D0114.
-3. **Pointers:** replace `writing.md`'s generic rules with pointers to the global topic files from step 4.1.
+1. **Pin the slugs:** `scripts/records.ts` reads the principle slugs from a constant, with a test that it matches the six slugs. No behaviour change. Record the owner's confirmation of D0106 in the same PR. **Done:** `pnpm verify` passes and the test fails when the constant changes.
+2. **One source:** delete the fantasy app's constitution and the rules that duplicate the global seed and skills; keep a short block of what is the app's own (`watch`'s user is a manager, the in-app check is how `watch` is met, the pinned slug list). Remove both overrides of the global harness: the records-skill line at its `AGENTS.md:79` and the "overriding the global instruction to record only the rule" clause at its `AGENTS.md:75`, which the global rules already allow. Records supersede or amend its D0102, D0104 and D0114. **Done:** `pnpm verify` passes; no line in the app overrides the global harness; its `AGENTS.md` keeps only the app's own facts.
+3. **Pointers:** replace `writing.md`'s generic rules with pointers to the global topic files from step 4.1. **Done:** each replaced rule is a pointer by exact name, and `pnpm verify` passes.
 
 ## Not verified during planning
 
