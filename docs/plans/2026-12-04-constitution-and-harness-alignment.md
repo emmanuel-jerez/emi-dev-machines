@@ -1,6 +1,6 @@
 # Plan: bring the global harness and this repository to the fantasy app's constitution and guidance model
 
-- **Status:** owner decisions confirmed on 2026-12-04 ("git proceed with recommendations and all decisions are confirmed"). The plan text is reviewed in its own pull request; no step has started. What has landed, its PRs and the next step are in "Progress".
+- **Status:** owner decisions confirmed on 2026-12-04 ("git proceed with recommendations and all decisions are confirmed"). The plan text, including the constitution's generic wording the owner asked to sign off, is reviewed in its own pull request; no step has started. What has landed, its PRs and the next step are in "Progress".
 - **Written against:** emi-dev-machines `main` at `30b2188`; the fantasy app (`/home/emi/projects/emi-premier-league-fantasy-app`) `main` at `5a17adf`. Line numbers are from those commits; when one has moved, find the target by searching for the quoted text.
 - **Audience:** the coding agent that carries out the plan. Read the whole file before the first step.
 - **Origin:** a planning conversation between the owner and an agent on 2026-12-04: six read-only investigations (the global seeds, the skills and repository guidance, the records skill against the fantasy app's tool, watching installer runs, aligning the fantasy app, and an element-by-element gap analysis). The owner answered every open question; none remain.
@@ -9,13 +9,13 @@
 
 - **Target state:** the fantasy app's constitution, guidance structure and agent workflow are the owner's final, approved model. This plan moves the global harness (what `scripts/install.sh` and `scripts/install-macos.sh` install on every machine) and this repository's own guidance to that model. Do not redesign it: where this plan and the fantasy app disagree on something the owner decided there, the fantasy app wins; stop and ask the owner only when porting it faithfully is impossible, saying what blocks it.
 - **Go-ahead:** start a step only when the owner says go and names it. That approval covers the step's PRs and the fixes their review loops make. Work outside the step needs a new approval (the shared seed's "Approval before coding").
-- **Pull requests:** each sub-step is one small PR through the `git-proceed` skill, landing as the shared seed's "Integration branches" rule says.
+- **Pull requests:** each sub-step lands as one small PR (step 4.3 as several) through the `git-proceed` skill, landing as the shared seed's "Integration branches" rule says.
 - **Before the first edit of each PR:** run `agent-records <files>` and read every rule file, decision and bug record it names (AGENTS.md "Decision And Bug Records").
 - **Each PR:** keeps `./scripts/check.sh` green; updates `README.md`, `docs/reference.md` and every skill, seed and rule its change affects in the same PR (AGENTS.md "Verification"); writes the decision or bug records the step names; and runs the installer watch when owner decision "Installer watch" requires it.
 - **Machine state:** every step that changes a seed, a skill or an installed command needs a full installer run on each of the owner's machines after its integration pull request merges. Say so in that PR's `After merge:` line. A machine that has not been reinstalled keeps the old harness; nothing detects that today (see "Evidence").
 - **Compatibility:** projects that rely on the global harness must keep working at every merge. The fantasy app has its own copy of the constitution until step 7, and its `scripts/records.ts` does not call `agent-records`, so steps 1 to 6 cannot break its checks. From step 3.1 until step 7.2, its `AGENTS.md:75` still says it overrides a global instruction; the global rules already allow what it does, and step 7.2 removes the wording. Step 7's order keeps both repositories with the constitution at every point.
 - **Settled decisions:** the section "Owner decisions" is final. Do not reopen one or propose an alternative to it.
-- **Progress:** each PR updates the table in "Progress" for its sub-step: its State cell names what landed and the next sub-step, and the PR description holds the validation that passed and the remaining risk (`workflows/durable-execution.md` checkpoints). When every step has landed, delete this file in the last PR; the decision records hold the history (owner decision "Process").
+- **Progress:** each PR updates the table in "Progress" for its sub-step: its State cell names what landed and the next sub-step, and the PR description holds the rest of the checkpoint `workflows/durable-execution.md` step 3 asks for (the validation that passed, the remaining risk and the exact next safe command). Resume as that workflow's step 4 says. When every step has landed, delete this file in the last PR; the decision records hold the history (owner decision "Process").
 
 ## Why this plan exists
 
@@ -39,7 +39,7 @@ All decided or confirmed by the owner on 2026-12-04. Final; see "Start here".
 - **Target:** the fantasy app's constitution, guidance and workflow are the finished model; this plan ports it.
 - **One source:** the global seed (`agents/config/AGENTS.md`, installed as `~/.agents/AGENTS.md`) holds the constitution. Projects keep only what is specific to them, such as who `watch`'s user is.
 - **Floor:** the constitution is a floor a repository adds to but never overrides. The fantasy app's "How to apply" block settles the rules under it: rules apply the principles and must be followed; when one seems to work against its principle, say so and propose a change, never break it.
-- **Specificity:** the constitution's principles bind every skill, imported ones included. On how to do a specific task, the skill written most specifically for it wins over a more general one. A project adds to the shared rules and skills, such as naming its own commands for a step, and never overrides them. This replaces "imported skill wins".
+- **Specificity:** the constitution's principles bind every skill, imported ones included. When two skills cover the same task, the one written more specifically for it decides how the task is done. A project's own rules and skills add to the shared ones: they cover the project's own tasks and name its commands. Where one disagrees with a shared rule or skill, the shared one holds, and the disagreement is proposed as a change. This replaces "imported skill wins".
 - **Generic wording:** the constitution moves with generic wording: "this private league app" becomes the owner's projects; "a working result for the league" becomes a working result for the project's users; `watch`'s user becomes the user the project names, and for tooling the agent who runs it. The text, and the full list of its differences from the fantasy app's section, are in "Constitution text"; the slugs do not change.
 - **Records, as the fantasy app keeps them:** the global records skill and `agent-records` drop `Guard:` lines, `staged`, the required "How to avoid it" lesson and the per-bullet and topic budgets; they gain Rule-line resolution and printing, the principle-tag check, the code-to-doc reference check, each class's "Its guard:", the "amended by" status forms and the fantasy app's index fix.
 - **Records tool:** the global skill's rules match the fantasy app's, so the fantasy app's override (`AGENTS.md:79` there) can go. One shared tool waits until projects have a way to get `agent-records` at build time ("Later"); until then the fantasy app keeps its `scripts/records.ts`, and it slims to the app's own checks (such as its tag lists and code references) when the shared tool arrives.
@@ -52,7 +52,7 @@ All decided or confirmed by the owner on 2026-12-04. Final; see "Start here".
 - **Installer watch:** the throwaway Docker container on this machine is how installer changes are seen working. It is required for every PR that changes installer code, so step 5.2 lands before any other step changes installer code ("Order"); no agent may skip it, and only the owner may waive it for one change, with the PR saying so (the fantasy app's in-app check rule, carried over).
 - **macOS:** stays reported as unverified; no macOS harness is part of this plan.
 - **Process:** run as the fantasy app ran its plan: investigations, then this plan in the fantasy app's plan format and lifecycle (deleted with the last step's PR), review rounds, and steps the owner starts by name, landing through integration branches.
-- **Check cases:** every check carries a case it must flag and a near miss it must pass, as the fantasy app's owner decision on lint rules requires; step 6 carries it to `scripts/check.sh`.
+- **Check cases:** every check carries a case it must flag and a near miss it must pass. This is the fantasy app's owner decision on lint rules, carried over under "Target"; step 6 brings the existing `scripts/check.sh` checks in line, and every check a step adds comes with its cases.
 
 ## Constitution text
 
@@ -68,7 +68,7 @@ Agents build and keep the owner's projects; this guidance is written for them (a
 - **Precedence:** the aim is a working result for the project's users. When principles pull apart, choose the best working result and say what you traded. `watch` and `true` are never traded: a result not seen working, or not reported truthfully, is not a working result.
 - **Floor:** these principles bind every project, skill and rule. A project's guidance may add rules and name its own users, never override or trade a principle.
 - **Rules and principles:** the rules in this file, in the topic files it routes to, in skills and in each project's guidance apply the principles here. Follow them; when one seems to work against its principle, say so and propose a change, never break it.
-- **Specificity:** on how to do a specific task, the skill written most specifically for it wins over a more general one. A project adds to this file's rules and to the skills, such as naming its own commands for a step, and never overrides them.
+- **Specificity:** when two skills cover the same task, the one written more specifically for it decides how the task is done. A project's own rules and skills add to this file's and the shared skills: they cover the project's own tasks and name its commands. Where one disagrees with a shared rule or skill, the shared one holds; propose the change.
 - **Scope:** act on the principles within your task; propose wider changes instead of making them.
 - **Tags:** a rule names its principle as `(Principle: <slug>)`.
 
@@ -100,8 +100,8 @@ Verified at `30b2188` during planning unless marked otherwise. Facts about the m
   - `skills/records/SKILL.md:90-96`: the `Guard` line paragraph.
   - `skills/git-proceed/SKILL.md:174-178` (step 6): verification is "tests, type checks, lint, format checks, build, or a focused smoke test", which `watch`'s _Not_ rejects. `tdd` has no step that runs the real thing, and `code-review` has no `watch` or `true` axis.
   - "Imported skill wins" is stated in this repository's `AGENTS.md` "Safety Defaults", the local skill's Conflict Policy and `docs/reference.md`'s imported-skills section; `rules/docs.md` requires every exception at all three places.
-- **Copies:** rules repeated across the seed, `git-proceed`, `github-pr`, this repository's `AGENTS.md` and `rules/`, for example the merge rules (the "exit code 3, don't look for a workaround" rule is restated in `github-pr`), off-`main` and rebase (three prose copies plus `hooks/git-guard.mjs`), portability, "do not run installers", "preserve user config" and "run `check.sh`" (three copies). `docs/reference.md` restates the whole seed in about 7.5 KB of prose.
-- **Rule shape:** about 15 seed bullets and 10 rule-file bullets hold several rules; about 10 rules are written around one past incident (for example the corepack, `/tmp` symlink, `maxBuffer` and Vercel-only bullets). None of the seed's or the rule files' bullets carry a principle tag; the rule files' bullets have no bold labels.
+- **Copies:** rules repeated across the seed, `git-proceed`, `github-pr`, this repository's `AGENTS.md` and `rules/`, for example the merge rules (the "exit code 3, don't look for a workaround" rule is restated in `github-pr`), off-`main` and rebase (three prose copies plus `hooks/git-guard.mjs`), portability, "do not run installers", "preserve user config" and "run `check.sh`" (three copies). `docs/reference.md` restates the whole seed in about 7.5 KB of prose (estimate).
+- **Rule shape (counts are estimates from the investigations):** about 15 seed bullets and 10 rule-file bullets hold several rules; about 10 rules are written around one past incident (for example the corepack, `/tmp` symlink, `maxBuffer` and Vercel-only bullets). None of the seed's or the rule files' bullets carry a principle tag; the rule files' bullets have no bold labels apart from each file's `Applies to` line.
 - **Drift:**
   - The installed `~/.agents/AGENTS.md` on the planning machine lacked the "Integration branches" bullet until the owner's reinstall on 2026-12-04; nothing compares an installed seed with the repository's.
   - `scripts/check.sh:2` and `tests/test-install.sh:3` say the tests run "on Alpine in CI"; `rules/verification.md:9` says "The repository has no CI", and `.github/` holds only the pull request template.
@@ -126,7 +126,7 @@ Verified at `30b2188` during planning unless marked otherwise. Facts about the m
 - **Cuts before additions:** step 1 shrinks the seeds and removes copies, so the constitution fits.
 - **Records before tags:** step 2 teaches `agent-records` the slugs, tags and Rule-line resolution that steps 3 and 4 rely on.
 - **Constitution before the rewrite:** step 3 puts the root in place; step 4 tags and splits every rule under it.
-- **Installer watch first:** step 5.2 lands right after step 1.1 and before any step that changes installer code (1.2, 4.1, 4.2), because the owner requires the watch for every such PR. Step 5.1 follows step 3, whose `watch` text it relies on.
+- **Installer watch first:** step 5.2 lands right after step 1.1 and before any step that changes installer code (1.2, 4.1), because the owner requires the watch for every such PR. Step 5.1 follows step 3, whose `watch` text it relies on.
 - **Check cases** (step 6) can run after step 2.
 - **The fantasy app last:** step 7 needs steps 2 and 3 merged into `main` and installed; its third PR also needs step 4.1.
 
@@ -159,7 +159,7 @@ Verified at `30b2188` during planning unless marked otherwise. Facts about the m
 
 - Rewrite each incident-shaped rule as the general rule it stands for, with the incident in its bug record.
 - Add a byte budget for each seed, as the fantasy app caps its `AGENTS.md`, enforced by `scripts/check.sh` and set from the sizes step 1 reaches.
-- **Done:** every such rule names its class or general cause; across steps 1.2 to 1.4 the seeds shrink by about the 12 KB "Evidence" estimates, with the measured sizes in the PR; each seed is under its budget.
+- **Done:** every incident-shaped rule the PR lists (found by a sweep of the seeds and rule files) names its class or general cause; across steps 1.2 to 1.4 the seeds shrink by about the 12 KB "Evidence" estimates, with the measured sizes in the PR; each seed is under its budget, and the budget check has a case it must flag and a near miss.
 
 ## Step 2. Records like the fantasy app's (three PRs)
 
@@ -193,7 +193,7 @@ Verified at `30b2188` during planning unless marked otherwise. Facts about the m
 - Replace "imported skill wins" with the specificity rule at its three places and in `rules/docs.md`; update `git-proceed`'s Ground Rules line.
 - Make `check.sh` fail when the seed's slugs differ from `agent-records`'s constant.
 - **Records:** a decision for the constitution and the floor (amends D0009 and D0026).
-- **Done:** the installed seed carries the constitution; the seeds stay under their budget.
+- **Done:** the seed carries the constitution and no "repo wins" line; "imported skill wins" appears nowhere and the specificity rule stands at its three places; the slug check fails on a changed slug and passes the matching list; the seeds stay under their budget.
 
 ## Step 4. Writing and structure (one PR per file group)
 
@@ -258,14 +258,13 @@ Check these before relying on them; report what you find.
 ## Later (not part of this plan's approval)
 
 - **macOS watch:** a Tart-based harness on a Mac host.
-- **One records tool:** the fantasy app dropping `scripts/records.ts` for `agent-records`, once projects have a way to get the tool at build time.
+- **One records tool:** once projects have a way to get `agent-records` at build time, the fantasy app calls it and slims `scripts/records.ts` to its own checks (owner decision "Records tool").
 - **Installed-seed drift:** a way to see that a machine's installed seeds and skills are older than the repository's.
 
 ## Terms used in this plan
 
 - **Global harness:** what this repository installs on every machine: the seeds, skills, hooks and commands.
 - **Seed:** `agents/config/AGENTS.md` (installed as `~/.agents/AGENTS.md`) or `claude/config/CLAUDE.md` (installed as `~/.claude/CLAUDE.md`).
-- **Floor:** the constitution binds every project and skill; their guidance may add to it, never override it.
 - **Guard line:** the `Guard:` header on a bug record naming the check that fails when its cause returns. Removed in step 2.1.
 - **Must-flag case / near miss:** a sample a check must report, and a similar sample it must not.
 - **Installer watch:** running the real installer in a throwaway container and looking at the result (step 5.2).
@@ -277,10 +276,10 @@ Check these before relying on them; report what you find.
 | Plan | in review | #30 |
 | 1.0 Record the owner's confirmations | not started | |
 | 1.1 Fix the drift | not started | |
+| 5.2 Installer watch (lands here, before 1.2) | not started | |
 | 1.2 Move reference material out | not started | |
 | 1.3 Copies become pointers | not started | |
 | 1.4 Rules about classes | not started | |
-| 5.2 Installer watch (lands after 1.1) | not started | |
 | 2.1 Cut the Guard machinery | not started | |
 | 2.2 Classes name their guard | not started | |
 | 2.3 Rules instead of lessons | not started | |
