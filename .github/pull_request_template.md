@@ -3,7 +3,9 @@ copy, keep The short version, How we know it works, and the closing Before
 merge: and After merge: lines; a pull request into an integration branch also
 keeps an Integration branch: line just above Before merge:. Keep the sections in this order and delete any
 other section that has nothing substantive to say. The headings match the shared
-mr-pr-description template, and ./scripts/check.sh enforces it. -->
+mr-pr-description template, and ./scripts/check.sh enforces it. Write every
+section above Technical details for the owner, who manages agents and is not a
+developer: plain words, no commit hashes or code names they need not act on. -->
 
 ## The short version
 
@@ -35,8 +37,9 @@ The real alternative that was considered and why it lost.
 
 ## How we know it works
 
-- [ ] `./scripts/check.sh` — and what passing it demonstrates
-- [ ] Fresh independent review — outcome, or why a reviewer runner was
+- [ ] What passing the repository's checks proves for this change
+  (`./scripts/check.sh`)
+- [ ] What a fresh independent review found, or why a reviewer was
   unavailable
 
 ## What to watch
@@ -49,10 +52,24 @@ this ships.
 Only when the review iterator narrowed this pull request: each break-out pull
 request, what moved to it, why, and the order they merge in.
 
-## Where a reviewer should look
+## What needs your decision
 
-The one or two judgment calls that need a second opinion.
+The choices the owner makes, each with a recommendation and what happens with
+either answer, including judgment calls an agent made for the owner to confirm.
+
+## Technical details
+
+<details>
+<summary>For developers and agents</summary>
+
+Facts a later agent needs and the owner does not, such as the commit that was
+tested.
+
+</details>
 
 Before merge: No additional action required.
 
 After merge: No additional action required.
+
+<!-- Write Before merge: and After merge: steps the owner can follow: a command
+to copy and paste with what it does, or "ask an agent to ...". -->

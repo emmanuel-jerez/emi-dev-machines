@@ -38,9 +38,10 @@ diff.
 
 - Inspect the branch diff and commits before drafting, and use a concise title
   that covers the full reviewer-relevant scope.
-- Write for a reader who never opens the diff. Describe what a machine or user
-  now experiences in plain language; do not narrate the diff file-by-file, list
-  changed functions, or restate code.
+- Write for the owner, who manages agents, is not a developer, and never opens
+  the diff, as the `mr-pr-description` skill's "Who reads it" describes.
+  Describe what a machine or user now experiences in plain language; do not
+  narrate the diff file-by-file, list changed functions, or restate code.
 - Use the headings, order, and closing lines of the shared
   `mr-pr-description` template unless the user explicitly requests another
   format. `.github/pull_request_template.md` is this repository's copy of that
@@ -57,8 +58,9 @@ diff.
   security-relevant trade-off in privilege, BWS or credential handling, remote
   artifact provenance, or destructive-command scope. Say plainly when the
   change affects no machine state.
-- Keep code-level names to the minimum a reviewer needs, most often a script or
-  command under `## Who this affects` or `## How we know it works`.
+- Keep code-level names to the minimum the owner needs, most often a command
+  under `## How we know it works` or in a `Before merge:` or `After merge:`
+  step. Facts only a later agent needs go under `## Technical details`.
 - Use `## How we know it works` task-list checkboxes only for commands that
   actually ran and meaningful manual checks, and name any skipped check. Record
   the fresh independent review outcome from `workflows/mr-review-loop.md`,

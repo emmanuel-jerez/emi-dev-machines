@@ -226,7 +226,8 @@ test('ensure creates one integration branch and pull request, and later calls fi
   const pr = ctx.pull(1);
   assert.equal(pr.base, 'main');
   assert.equal(pr.head, name);
-  assert.match(pr.title, /^Integration: integration\//);
+  assert.equal(pr.title, 'Integration: waiting for the first change');
+  assert.match(pr.body, new RegExp(`Integration branch: \`${name}\``));
   assert.equal(sh(agent, 'git', '-C', ctx.bare, 'log', '-1', '--format=%s', `refs/heads/${name}`), 'Start integration branch');
 
   assert.match(ctx.run(ctx.clone(), 'ensure').out, new RegExp(`^${name} #1 `));
@@ -277,8 +278,8 @@ test('merge squashes a task into the integration branch and lists it with its ha
   assert.equal(result.code, 0, result.err);
   assert.match(fileOn(ctx, name), /four/);
   const integration = ctx.pull(1);
-  assert.match(integration.title, /\(1 change\)$/);
-  assert.match(integration.body, new RegExp(`- #${task} Task feat/a`));
+  assert.equal(integration.title, 'Integration: Task feat/a', 'with no summary, one change names the bundle');
+  assert.match(integration.body, new RegExp(`- \\*\\*Task feat/a\\*\\* \\(#${task}\\)`));
   assert.match(integration.body, new RegExp(`Before merge: \\(#${task}\\) Rotate the key\\.`));
   assert.match(integration.body, /After merge: No additional action required\./);
   assert.ok(integration.comments.some((entry) => entry.body.startsWith(`integration-branch: merged #${task}`)));
@@ -394,6 +395,46 @@ test('merge does not report a race when the task landed just before the person m
   const result = ctx.run(agent, 'merge', String(task));
   assert.equal(result.code, 0, result.err);
   assert.match(result.err, /shipped with it/);
+});
+
+test('the summary names the bundle, the newest one wins, and each change adds its short version and decisions', () => {
+  const ctx = setup();
+  const agent = ctx.clone();
+  ctx.run(agent, 'ensure');
+  const name = `integration/${today()}-1`;
+  const body = [
+    '## The short version',
+    '',
+    'Agents now write pull requests for the person who merges them.',
+    'Second line of the same paragraph.',
+    '',
+    'A later paragraph that stays on the task.',
+    '',
+    '## What needs your decision',
+    '',
+    '- Keep the old heading? I recommend renaming it.',
+    '',
+    'Before merge: No additional action required.',
+    ''
+  ].join('\n');
+  const a = ctx.task(agent, 'feat/a', name, append('four\n'), body);
+  ctx.run(agent, 'merge', String(a));
+  const b = ctx.task(agent, 'feat/b', name, replaceLine('one', 'one from b'));
+  ctx.run(agent, 'merge', String(b));
+  assert.equal(ctx.pull(1).title, 'Integration: Task feat/a, and 1 more change', 'with no summary, the first title and a count');
+
+  assert.equal(ctx.run(agent, 'summary', 'An old summary', 'Replaced below.').code, 0);
+  const result = ctx.run(agent, 'summary', 'Pull requests now speak to the person managing agents', 'Every pull request', 'explains itself in plain words.');
+  assert.equal(result.code, 0, result.err);
+  const integration = ctx.pull(1);
+  assert.equal(integration.title, 'Integration: Pull requests now speak to the person managing agents');
+  assert.match(integration.body, /^## The short version\n\nEvery pull request explains itself in plain words\.\n\nThis pull request bundles 2 changes/);
+  assert.doesNotMatch(integration.body, /old summary|Replaced below|later paragraph/);
+  assert.match(integration.body, new RegExp(`\\(#${a}\\): Agents now write pull requests for the person who merges them\\. Second line of the same paragraph\\.`));
+  assert.match(integration.body, new RegExp(`## What needs your decision\n\nFrom #${a}:\n\n- Keep the old heading\\? I recommend renaming it\\.`));
+  assert.match(integration.body, /Automatic checks on this bundle: none are set up/);
+  assert.match(integration.body, /<!-- `integration-branch describe`[^]*-->/);
+  assert.equal(ctx.run(agent, 'summary', 'A title alone').code, 2, 'a summary needs a title and text');
 });
 
 test('notes survive every rewrite of the description', () => {

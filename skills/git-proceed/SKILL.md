@@ -287,7 +287,11 @@ process uses that instead.
   requests into `integration/*`, run the full local checks and record that
   with `integration-branch note`. Move pull requests stacked on this one onto
   the integration branch with `gh-agent pr edit <number> --base <integration
-  branch>`, then run `integration-branch merge <number>`.
+  branch>`, then run `integration-branch merge <number>`. Then run
+  `integration-branch summary "<title>" "<short version>"`: a title and two
+  or three sentences that cover every change merged into the integration
+  branch so far, written as the `mr-pr-description` skill's "Who reads it"
+  describes.
   - Exit code 1 with a conflict, or a pull request left on an old base:
     rebase as Conflicts With the Base Branch describes, then merge again.
   - Exit code 5: the person merged the integration pull request first, and
@@ -305,7 +309,8 @@ process uses that instead.
   `integration-branch note`. Never leave it open without one. A task whose
   review loop ended with an unresolved concern is handed back, not merged.
 - **The integration pull request:** `integration-branch` writes its title and
-  description, and notes reach it only through `integration-branch note`;
+  description, and summaries and notes reach it only through
+  `integration-branch summary` and `integration-branch note`;
   never edit them by hand. A person merges it, never an agent.
 - **Handoff:** for a task merged into the integration branch, say so first,
   write `Before merge: None: merged by the agent.`, and link the integration

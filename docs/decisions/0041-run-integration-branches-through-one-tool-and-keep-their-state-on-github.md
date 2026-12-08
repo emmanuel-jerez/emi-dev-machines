@@ -25,7 +25,8 @@ the integration pull request takes a lookup per candidate.
 
 - **One tool:** `integration-branch` (shipped with the `git-proceed` skill,
   with a `~/.local/bin` shim) does every step agents must do the same way:
-  `find`, `ensure`, `merge`, `rebase`, `sync`, `note`, and `describe`. The
+  `find`, `ensure`, `merge`, `rebase`, `sync`, `note`, `summary`, and
+  `describe`. The
   guidance says when to run it; the tool owns how.
 - **State on GitHub, not on a machine:** the active branch is the
   `integration/<YYYY-MM-DD>-<n>` branch whose open pull request into the
@@ -33,8 +34,11 @@ the integration pull request takes a lookup per candidate.
   pull request record merged pull requests, notes, and old branch tips. Its
   description is rebuilt from those every time, so concurrent agents
   converge instead of overwriting each other.
-- **Names never repeat:** a new name skips every branch on GitHub and every
-  closed integration pull request's branch. A new branch starts with one
+- **Names never repeat:** a new name skips every branch on GitHub and the
+  branch of every integration pull request closed the same day. Since
+  [0042](0042-write-pull-requests-for-the-person-managing-agents.md) titles
+  describe the work, so the tool reads each branch name from its pull request,
+  newest first, and stops at an earlier day. A new branch starts with one
   empty commit dated from the default branch's tip, because GitHub refuses a
   pull request with no commits, and so two agents starting at once make the
   same commit. An agent that finds such a branch without a pull request adopts
@@ -64,7 +68,9 @@ the integration pull request takes a lookup per candidate.
   approval, only the read-only `find` runs.
 - **The integration pull request's text is generated:** an exception to the
   `mr-pr-description` skill for that one pull request, because hand edits
-  would be lost at the next rebuild.
+  would be lost at the next rebuild. Its title and short version come from
+  the newest `summary` comment, as
+  [0042](0042-write-pull-requests-for-the-person-managing-agents.md) records.
 
 ## Rejected alternatives
 

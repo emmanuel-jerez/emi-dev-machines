@@ -106,7 +106,7 @@ tried is never erased.
   decision, make it with the conflict policy in
   .agents/skills/emi-dev-machines/SKILL.md, preferring least privilege,
   recoverable behavior, and user-owned state. Record the decision and why under
-  `## Where a reviewer should look`, and continue.
+  `## What needs your decision`, and continue.
 - Preserve every reviewer result in the task record or pull-request update so
   the next implementation step is auditable.
 - A reviewer can identify a concern, but only the implementation agent changes

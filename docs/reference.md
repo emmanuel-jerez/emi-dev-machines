@@ -154,7 +154,12 @@ description, and review workflows supply forge-specific formats and safety
 limits.
 
 The companion `mr-pr-description` and `github-pr` skills turn the
-stable branch into a reviewer-facing record: repository templates win, and a
+stable branch into a record for the person who manages agents and merges
+their work, who is assumed not to be a developer: plain language above an
+optional, collapsed `## Technical details` section, a
+`## What needs your decision` section for the choices that person makes, and
+`Before merge:` and `After merge:` steps they can follow. A repository's own
+pull request rules or template win over that audience and format, and a
 repository without one gets this bootstrap's own pull request template, so
 every machine produces the same headings and closing `Before merge:` and
 `After merge:` lines. `./scripts/check.sh` fails if
@@ -1294,7 +1299,8 @@ review results, risk, and the repository's conventions.
 
 - **What it is:** an `integration/<YYYY-MM-DD>-<n>` branch with an open pull
   request into the default branch titled `Integration: ...`. Names never
-  repeat. A new branch starts with one empty commit, because GitHub refuses a
+  repeat: a new name skips every branch on GitHub and the branch of every
+  integration pull request closed the same day. A new branch starts with one empty commit, because GitHub refuses a
   pull request with no commits.
 - **The tool:** `integration-branch`, installed into `~/.local/bin`, runs the
   tool that ships with the installed `git-proceed` skill
@@ -1324,8 +1330,17 @@ review results, risk, and the repository's conventions.
     default branch moved outside it, such as for a hotfix, records the old
     tip, and retries a rejected lease push once. A push GitHub refuses for
     any other reason, such as a branch rule, is reported with git's error.
+  - `summary <title> <text>` sets the integration pull request's title,
+    `Integration: <title>`, and its short version: what the whole bundle
+    changes, written for the owner. The agent that merges a task runs it
+    after `merge`, and the newest summary wins. Until one is set, the title
+    is the first task's title plus a count of the others.
   - `note <text>` and `describe` keep the integration pull request's
-    description current. It is generated, so hand edits are lost.
+    description current. It is generated, so hand edits are lost. It lists
+    each task with its own short version, collects each task's
+    `## What needs your decision` and `Before merge:` and `After merge:`
+    lines, states the checks in plain words, and names the branch on an
+    `Integration branch:` line.
 - **When it is skipped:** the user asks for the default branch for a task, or
   the repository's guidance opts out. The tool itself exits 4 when the owner
   exempted the clone from the Git guard's `main` rules, gh-agent cannot write
