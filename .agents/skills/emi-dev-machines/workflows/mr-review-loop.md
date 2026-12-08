@@ -137,7 +137,7 @@ tried is never erased.
 4. For fixed issues, record each lesson as Lessons describes, run the relevant
    verification, commit without bypassing hooks, push the source branch, and
    update the pull-request title or description when the new work changes
-   reviewer-relevant scope or evidence.
+   reader-relevant scope or evidence.
 5. Run a new review after every source-branch update. Do not reuse an earlier
    review's sub-agents.
 

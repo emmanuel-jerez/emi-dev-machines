@@ -37,8 +37,9 @@ the integration pull request takes a lookup per candidate.
 - **Names never repeat:** a new name skips every branch on GitHub and the
   branch of every integration pull request closed the same day. Since
   [0042](0042-write-pull-requests-for-the-person-managing-agents.md) titles
-  describe the work, so the tool reads each branch name from its pull request,
-  newest first, and stops at an earlier day. A new branch starts with one
+  describe the work, so the tool reads each branch name from its pull request.
+  It reads every closed one, because the list's order need not match branch
+  dates; this runs only when a branch is created. A new branch starts with one
   empty commit dated from the default branch's tip, because GitHub refuses a
   pull request with no commits, and so two agents starting at once make the
   same commit. An agent that finds such a branch without a pull request adopts

@@ -48,8 +48,9 @@
   bullet names another file's section, cut any clause that paraphrases that
   section's steps, because an always-loaded seed that summarizes a skill
   becomes a second copy that drifts. When you change a rule's content, grep
-  for every file that names it and reduce each one to a pointer that names
-  the exact heading, in the same change; fixing paraphrases one review at a
+  for every file that names it, and for the words it defines, such as its
+  audience, and reduce each one to a pointer that names the exact heading,
+  in the same change; fixing paraphrases one review at a
   time leaves the rest drifting (B0020).
   The user-facing contract in
   `docs/reference.md` may describe the behavior in full; agent guidance points

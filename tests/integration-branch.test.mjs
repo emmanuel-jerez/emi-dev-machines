@@ -344,6 +344,24 @@ test("after the person merges, a new branch starts and a task left behind rebase
   assert.equal(fileOn(ctx, second), 'one from a\ntwo\nthree from b');
 });
 
+test("a new name skips today's merged branch even when an older branch's pull request closed after it", () => {
+  const ctx = setup();
+  const agent = ctx.clone();
+  ctx.run(agent, 'ensure');
+  const task = ctx.task(agent, 'feat/a', `integration/${today()}-1`, append('four\n'));
+  ctx.run(agent, 'merge', String(task));
+  ctx.ownerMerge(1);
+  // A later pull request from a branch dated the day before, such as one an agent adopted.
+  ctx.setState((value) => {
+    value.pulls.push({ number: value.next++, title: 'Integration: Older work', body: '', head: 'integration/2000-01-01-1',
+      base: 'main', state: 'closed', merged: true, headSha: '', comments: [] });
+  });
+
+  const result = ctx.run(agent, 'ensure');
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, new RegExp(`^integration/${today()}-2 `));
+});
+
 test('sync rebases the integration branch when main moves outside it, and tasks follow', () => {
   const ctx = setup();
   const a = ctx.clone();

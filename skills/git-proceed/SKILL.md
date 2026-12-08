@@ -214,7 +214,7 @@ files, caches, ports, databases, or Git state.
    - GitHub: use the `github-pr` skill, which runs `gh-agent pr create` and
      `gh-agent pr edit`; do not use `gh` or a GitHub token directly
    - derive the title from the complete final description, so it covers the
-     full reviewer-relevant scope rather than only the latest change
+     full reader-relevant scope rather than only the latest change
    - include summary and verification in the description
    - into an integration branch, follow Integration Branch for the base and
      the description's closing line
@@ -318,14 +318,14 @@ process uses that instead.
 
 ## PR Record
 
-The title and description are the durable explanation for reviewers and people
-who will not read the diff.
+The title and description are the durable explanation for the reader the
+`mr-pr-description` skill's "Who reads it" names.
 
 - Let the repository's required template or description skill define the exact
   headings and format. You must load and follow the `mr-pr-description`
   skill before drafting or updating any title or description; this bootstrap
   installs it.
-- Make the title cover the complete reviewer-relevant scope, not merely the
+- Make the title cover the complete reader-relevant scope, not merely the
   latest commit.
 - Describe the requested outcome, why it matters, what is observably different,
   who or what is affected, and the relevant failure behavior or limits.
@@ -333,11 +333,11 @@ who will not read the diff.
   commit history.
 - List only verification that actually ran, and say what each result proves.
 - Record material risks, migrations, configuration changes, manual rollout
-  steps, deferred work, and judgment calls where a reviewer will retain them.
+  steps, deferred work, and judgment calls where the reader will see them.
 - Name the agent guidance added or changed under the shared
   `Lessons from audits and reviews` instructions.
 - Explain material scope decisions and corrections to stale plan assumptions so
-  reviewers can tell why adjacent work is deliberately absent.
+  the reader can tell why adjacent work is deliberately absent.
 
 ## Review Boundaries
 

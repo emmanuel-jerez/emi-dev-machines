@@ -302,8 +302,10 @@ function pushIntegration(name, args, expectedTip) {
 /**
  * Branch names of today's closed integration pull requests, the only ones a new
  * name could repeat. Titles describe the work, so each branch name comes from
- * its pull request; older titles still start with the name. The list is newest
- * first, so the lookups stop at the first name from an earlier day.
+ * its pull request; older titles still start with the name. The list is ordered
+ * by when each pull request opened, not by its branch's date (an adopted branch
+ * or another time zone breaks that link), so every one is read. This runs only
+ * when a branch is created.
  */
 function pastNamesToday() {
   const day = today();
@@ -314,8 +316,7 @@ function pastNamesToday() {
     const name = BRANCH_PATTERN.test(legacy) ? legacy : viewPull(summary.number).head.ref;
     const match = name.match(BRANCH_PATTERN);
     if (!match) continue;
-    if (match[1] < day) break;
-    names.push(name);
+    if (match[1] === day) names.push(name);
   }
   return names;
 }

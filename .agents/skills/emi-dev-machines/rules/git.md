@@ -37,11 +37,10 @@ description. The description is the record for everyone who will not read the
 diff.
 
 - Inspect the branch diff and commits before drafting, and use a concise title
-  that covers the full reviewer-relevant scope.
-- Write for the owner, who manages agents, is not a developer, and never opens
-  the diff, as the `mr-pr-description` skill's "Who reads it" describes.
-  Describe what a machine or user now experiences in plain language; do not
-  narrate the diff file-by-file, list changed functions, or restate code.
+  that covers the full reader-relevant scope.
+- Write for the reader the `mr-pr-description` skill's "Who reads it" names.
+  Describe what a machine or user now experiences; do not narrate the diff
+  file-by-file, list changed functions, or restate code.
 - Use the headings, order, and closing lines of the shared
   `mr-pr-description` template unless the user explicitly requests another
   format. `.github/pull_request_template.md` is this repository's copy of that

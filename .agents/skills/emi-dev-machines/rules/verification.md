@@ -89,6 +89,10 @@
 - When adding a command that runs another, such as a wrapper in `bin/`, teach the
   hook guards to see through it, with a test: a guard that lists wrappers does not
   know a new one.
+- A tool that stops reading a list early stops on the key the list is sorted
+  by, such as when a pull request opened, never on a related value such as a
+  date in its branch name, which can be out of order. Read the whole list
+  when no such key exists.
 - Test a tool that picks a starting point in Git history, such as where a
   task's own commits begin, with branches cut at every point the workflow
   allows, including before other work merged and after the branch it came
