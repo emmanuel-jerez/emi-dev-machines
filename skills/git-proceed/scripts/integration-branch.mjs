@@ -4,8 +4,8 @@
 // that a person merges only one pull request into the default branch.
 //
 // The integration branch's state lives on GitHub, so every agent and clone sees
-// the same thing: the open pull request titled "Integration: integration/..."
-// from that branch into the default branch, and the comments this tool leaves
+// the same thing: the open pull request titled "Integration: <summary>" from an
+// "integration/..." branch into the default branch, and the comments this tool leaves
 // on it. It runs git and gh-agent; it never pushes to a branch whose name does
 // not start with "integration/", and never merges into the default branch.
 import { spawnSync } from 'node:child_process';
@@ -39,6 +39,9 @@ Commands:
   merge <number>    Squash-merge a task pull request into the active integration branch.
   rebase            Rebase the current task branch onto the active integration branch.
   sync              Rebase the integration branch onto the default branch when that moved.
+  summary <title> <text>
+                    Set the integration pull request's title and short version: what the
+                    whole bundle changes, written for the person who merges it.
   note <text>       Add a note to the integration pull request's "What to watch".
   describe          Rewrite the integration pull request's title and description.
 
@@ -240,16 +243,20 @@ function adoptableBranch(repo, branches) {
  * A name no branch has had: GitHub deletes a merged branch, and a reused name
  * would make the old pull request, its comments, and task markers look current.
  */
-function nextName(branches, pastNames) {
+function today() {
   const date = new Date();
-  const today = [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
     .map((part) => String(part).padStart(2, '0'))
     .join('-');
+}
+
+function nextName(branches, pastNames) {
+  const day = today();
   const used = [...branches.map((branch) => branch.name), ...pastNames]
     .map((name) => name.match(BRANCH_PATTERN))
-    .filter((match) => match[1] === today)
+    .filter((match) => match[1] === day)
     .map((match) => Number(match[2]));
-  return `integration/${today}-${used.length ? Math.max(...used) + 1 : 1}`;
+  return `integration/${day}-${used.length ? Math.max(...used) + 1 : 1}`;
 }
 
 /**
@@ -292,12 +299,30 @@ function pushIntegration(name, args, expectedTip) {
   throw new Failure(`GitHub refused the push to ${name}; stop and report:\n${result.stderr.trim()}`);
 }
 
+/**
+ * Branch names of today's closed integration pull requests, the only ones a new
+ * name could repeat. Titles describe the work, so each branch name comes from
+ * its pull request; older titles still start with the name. The list is ordered
+ * by when each pull request opened, not by its branch's date (an adopted branch
+ * or another time zone breaks that link), so every listed one is read. This runs only
+ * when a branch is created.
+ */
+function pastNamesToday() {
+  const day = today();
+  const names = [];
+  for (const summary of listPulls('closed')) {
+    if (!summary.title.startsWith(TITLE_PREFIX)) continue;
+    const legacy = summary.title.slice(TITLE_PREFIX.length).split(' ')[0];
+    const name = BRANCH_PATTERN.test(legacy) ? legacy : viewPull(summary.number).head.ref;
+    const match = name.match(BRANCH_PATTERN);
+    if (!match) continue;
+    if (match[1] === day) names.push(name);
+  }
+  return names;
+}
+
 function createBranch(repo) {
-  // Closed integration pull requests name their branch in the title.
-  const pastNames = listPulls('closed')
-    .filter((summary) => summary.title.startsWith(TITLE_PREFIX))
-    .map((summary) => summary.title.slice(TITLE_PREFIX.length).split(' ')[0])
-    .filter((name) => BRANCH_PATTERN.test(name));
+  const pastNames = pastNamesToday();
   for (let attempt = 0; attempt < 3; attempt += 1) {
     fetch(repo);
     const branches = remoteIntegrationBranches();
@@ -312,8 +337,9 @@ function createBranch(repo) {
 }
 
 function openIntegrationPull(repo, name) {
-  const created = withBodyFile(renderBody(name, repo, [], [], 'none'), (file) =>
-    ghAgent(['pr', 'create', '--head', name, '--base', repo.defaultBranch, '--title', `${TITLE_PREFIX}${name}`, '--body-file', file])
+  const draft = { name, repo, merged: [], notes: [], summary: null, checks: 'none' };
+  const created = withBodyFile(renderBody(draft), (file) =>
+    ghAgent(['pr', 'create', '--head', name, '--base', repo.defaultBranch, '--title', renderTitle(draft), '--body-file', file])
   );
   return viewPull(created.pull_request.number);
 }
@@ -563,7 +589,7 @@ function cmdSync() {
   throw new Failure(`${name} moved twice while it was being rebased; stop and report`);
 }
 
-// --- note and describe ----------------------------------------------------------------
+// --- note, summary, and describe -------------------------------------------------------
 
 function cmdNote(args) {
   const text = args.join(' ').trim();
@@ -576,6 +602,18 @@ function cmdNote(args) {
   return 0;
 }
 
+function cmdSummary(args) {
+  const [title, ...rest] = args.map((arg) => arg.replace(/\s*\n\s*/g, ' ').trim());
+  const text = rest.join(' ').trim();
+  if (!title || !text) throw new Failure(USAGE, EXIT_USAGE);
+  const repo = repository();
+  requireApplicable(repo);
+  const active = requireActive(repo);
+  comment(active.number, `summary: ${title}\n${text}`);
+  describe(repo, active.number);
+  return 0;
+}
+
 const NOTHING_TO_DO = /^(No additional action required\.?|None: merged by the agent\.?)$/i;
 
 function handoffLine(body, label) {
@@ -584,27 +622,93 @@ function handoffLine(body, label) {
   return text && !NOTHING_TO_DO.test(text) ? text : '';
 }
 
-function renderBody(name, repo, merged, notes, checks) {
-  const lines = [
-    '## The short version',
-    '',
-    `Agents merged the reviewed pull requests below into \`${name}\`. ` +
-      `Squash-merge this one into \`${repo.defaultBranch}\` when you are ready; agents rebase and resolve conflicts on the way.`,
-    '',
-    "## What's different now",
-    '',
-    ...(merged.length ? merged.map((pull) => `- #${pull.number} ${pull.title}`) : ['- Nothing has merged here yet.']),
-    '',
+/** The text under a `## <heading>` in a description, up to the next heading or closing line. */
+function section(body, heading) {
+  const lines = (body || '').split('\n');
+  const start = lines.findIndex((line) => line.trim() === `## ${heading}`);
+  if (start < 0) return '';
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => /^## /.test(line) || /^(Integration branch|Before merge|After merge):/.test(line));
+  return (end < 0 ? rest : rest.slice(0, end)).join('\n').trim();
+}
+
+/** A task's short version as one line: its first paragraph, or '' when it has none. */
+function shortVersion(pull) {
+  const text = section(pull.body, 'The short version').split(/\n\s*\n/)[0];
+  return text ? text.replace(/\s*\n\s*/g, ' ').trim() : '';
+}
+
+/** The newest summary an agent set with `summary`, as { title, text }. */
+function latestSummary(lines) {
+  const entry = lines.filter((line) => line.startsWith('summary: ')).pop();
+  if (!entry) return null;
+  const [title, ...text] = entry.slice('summary: '.length).split('\n');
+  return { title: title.trim(), text: text.join(' ').trim() };
+}
+
+function fallbackTitle(merged) {
+  if (!merged.length) return 'waiting for the first change';
+  if (merged.length === 1) return merged[0].title;
+  const more = merged.length - 1;
+  return `${merged[0].title}, and ${more} more ${more === 1 ? 'change' : 'changes'}`;
+}
+
+function renderTitle({ merged, summary }) {
+  return `${TITLE_PREFIX}${summary?.title || fallbackTitle(merged)}`;
+}
+
+const CHECK_WORDS = {
+  none: 'none are set up for this repository on GitHub, so the checks each change records are the evidence',
+  success: 'passed',
+  passing: 'passed',
+  pass: 'passed',
+  failure: 'failed. Ask an agent to look into it before you merge',
+  failing: 'failed. Ask an agent to look into it before you merge',
+  fail: 'failed. Ask an agent to look into it before you merge',
+  pending: 'still running. Wait for them to finish before you merge'
+};
+
+function renderBody({ name, repo, merged, notes, summary, checks }) {
+  const count = `${merged.length} ${merged.length === 1 ? 'change' : 'changes'}`;
+  const shortText = summary?.text || (merged.length ? '' : 'Nothing has been added to this bundle yet.');
+  const lines = ['## The short version', ''];
+  if (shortText) lines.push(shortText, '');
+  lines.push(
+    merged.length
+      ? `This pull request bundles ${count} that agents finished and reviewed. ` +
+          `Merging it puts all of them into \`${repo.defaultBranch}\` at once.`
+      : `Agents add their finished, reviewed work here; you merge it into \`${repo.defaultBranch}\` when you are ready.`,
+    ''
+  );
+  if (merged.length) {
+    lines.push("## What's different now", '');
+    for (const pull of merged) {
+      const text = shortVersion(pull);
+      lines.push(`- **${pull.title}** (#${pull.number})${text ? `: ${text}` : ''}`);
+    }
+    lines.push('');
+  }
+  const checkText = CHECK_WORDS[String(checks).toLowerCase()] || checks;
+  lines.push(
     '## How we know it works',
     '',
-    '- [ ] Each pull request above records its own checks and review.',
-    `- [ ] This pull request's checks: ${checks}.`,
+    ...(merged.length ? ['- [ ] Each change was checked and reviewed before it joined this bundle; its own pull request says how.'] : []),
+    `- [ ] Automatic checks on this bundle: ${checkText}.`,
     ''
-  ];
+  );
   if (notes.length) lines.push('## What to watch', '', ...notes.map((note) => `- ${note}`), '');
+  const decisions = merged
+    .map((pull) => [pull, section(pull.body, 'What needs your decision')])
+    .filter(([, text]) => text);
+  if (decisions.length) {
+    lines.push('## What needs your decision', '');
+    for (const [pull, text] of decisions) lines.push(`From #${pull.number}:`, '', text, '');
+  }
   lines.push(
-    '`integration-branch describe` rewrites this description from the merged pull requests and this pull request\'s comments.',
-    'Add notes with `integration-branch note`, not by editing it.',
+    `Integration branch: \`${name}\``,
+    '',
+    '<!-- `integration-branch describe` rewrites this description from the merged pull requests and this pull request\'s comments.',
+    'Set the title and short version with `integration-branch summary`, and add notes with `integration-branch note`, not by editing it. -->',
     ''
   );
   const before = merged.map((pull) => [pull, handoffLine(pull.body, 'Before merge')]).filter(([, text]) => text);
@@ -636,9 +740,9 @@ function describe(repo, number) {
     .filter((pull) => pull.merged && pull.base.ref === name);
   const notes = lines.filter((line) => line.startsWith('note: ')).map((line) => line.slice('note: '.length));
   const checks = ghAgent(['pr', 'checks', String(number)]).overall;
-  const title = `${TITLE_PREFIX}${name} (${merged.length} ${merged.length === 1 ? 'change' : 'changes'})`;
-  withBodyFile(renderBody(name, repo, merged, notes, checks), (file) =>
-    ghAgent(['pr', 'edit', String(number), '--title', title, '--body-file', file])
+  const view = { name, repo, merged, notes, summary: latestSummary(lines), checks };
+  withBodyFile(renderBody(view), (file) =>
+    ghAgent(['pr', 'edit', String(number), '--title', renderTitle(view), '--body-file', file])
   );
 }
 
@@ -661,6 +765,7 @@ const commands = {
   rebase: cmdRebase,
   sync: cmdSync,
   note: cmdNote,
+  summary: cmdSummary,
   describe: cmdDescribe
 };
 

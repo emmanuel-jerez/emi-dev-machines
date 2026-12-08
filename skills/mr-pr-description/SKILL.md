@@ -7,15 +7,25 @@ description: Load and follow before writing or updating any GitHub pull request 
 
 Use this skill to draft or revise a GitHub pull request title and body.
 
-The description is the durable record for people who will not read the diff.
-Write so they understand what changed, why it matters, what is now different,
-and where reviewer judgment is needed.
+## Who reads it
+
+Write for a person who manages agents and is not a developer. They will not
+read the code, and they decide whether to merge. Every pull request answers
+their four questions in plain language:
+
+- What changes for me, my machines, or my users?
+- Is it safe to merge?
+- What do I need to decide?
+- What do I need to do?
+
+A repository's own pull request rules or template override this audience and
+tone, as they override the format below.
 
 ## Title
 
 Create or revise the PR title from the complete final description, not just
 the newest commit or the user's latest phrasing. The title should cover the full
-reviewer-relevant scope of the short version and supporting sections while
+reader-relevant scope of the short version and supporting sections while
 staying concise.
 
 - Re-check the title after drafting or revising the description.
@@ -24,25 +34,30 @@ staying concise.
 - Avoid narrow titles that mention only one detail when the description covers
   multiple meaningful behaviors.
 - Prefer a short outcome phrase over a list of every changed file or tool.
+- Say the outcome in everyday words, as the reader would notice it, such as
+  "Agents now bundle their work into one pull request for you to approve"
+  rather than "Add an integration-branch command".
 
 ## Target Format
 
 An explicit user-requested format takes precedence. Otherwise follow repository
-guidance and templates when they define a format. When neither does, use the
+pull request rules and templates when they define a format or audience. When neither does, use the
 narrative structure below. It is the same template emi-dev-machines uses for
 its own pull requests (`.github/pull_request_template.md` in that repository), so
 every PR drafted on a bootstrapped machine has the same shape.
 
 The description is the change's record for everyone who will not read the code.
-Developers have the diff; nobody else does. Three rules govern every section:
+Developers have the diff; the reader does not. These rules govern every
+section above `## Technical details`:
 
 - Answer the heading's question in plain, complete sentences. If an answer only
   makes sense after reading the diff, it is the wrong answer.
 - Describe behavior and outcomes, never the edit itself. Do not give a file
   list, symbol list, commit walkthrough, or paraphrase of the diff.
-- Use the product, page, workflow, or deliverable names the team uses. Include
-  code-level names only when a reviewer genuinely needs them, and spell out
-  shorthand the first time it appears.
+- Use the product, page, workflow, or deliverable names the team uses. Leave
+  out commit hashes, function names, file paths, and internal tool names unless
+  the reader must act on them, and spell out any term a non-developer would
+  not know the first time it appears.
 
 Always include `## The short version`, `## How we know it works`, and the
 closing `Before merge:` and `After merge:` lines. Use the other headings only
@@ -78,10 +93,11 @@ rather than inventing a rejected option.
 
 ## How we know it works
 
-- [ ] `command` — and what passing it actually demonstrates
+- [ ] What was proven, in plain words (`command`)
 
-Include meaningful manual checks. A command nobody ran does not belong here.
-Explicitly identify skipped or unavailable verification.
+Lead each line with what the check proved for the reader, then name the
+command in backticks. Include meaningful manual checks. A command nobody ran
+does not belong here. Explicitly identify skipped or unavailable verification.
 
 ## What to watch
 
@@ -93,10 +109,21 @@ checking again after this ships.
 Only when part of the work moved to a separate PR: each one, what moved to
 it, why, and the order they merge in.
 
-## Where a reviewer should look
+## What needs your decision
 
-The one or two judgment calls that genuinely need a second opinion, not a
-checklist of everything the change touched.
+Only the choices the reader makes, each with a recommendation and what
+happens with either answer. Include judgment calls the agent made that the
+reader should confirm. Not a checklist of everything the change touched.
+
+## Technical details
+
+<details>
+<summary>For developers and agents</summary>
+
+Facts a later agent or developer needs and the reader does not, such as the
+commit that was tested or the files a follow-up will touch.
+
+</details>
 
 Before merge: No additional action required.
 
@@ -106,14 +133,17 @@ After merge: No additional action required.
 The `Before merge:` and `After merge:` lines list only work a person must do
 beyond normal review and merge, such as a dependent PR, a manual check, a
 configuration or secret change, a migration, or re-running an installer. When
-there is none, keep the line and say `No additional action required.`
+there is none, keep the line and say `No additional action required.` Write
+each step so a non-developer can follow it: a command to copy and paste with
+what it does, or "ask an agent to …".
 
 A pull request into an integration branch also carries the line
 `Integration branch: <branch>` just above `Before merge:`, as the
 `git-proceed` skill's "Integration Branch" section describes. The integration
 pull request itself is the one exception to this skill: the
 `integration-branch` command writes its title and description from the pull
-requests merged into it.
+requests merged into it, using each one's `## The short version` and
+`## What needs your decision`, so write those to stand on their own.
 
 Keep the body optimized for the rendered review page. GitHub renders it in the
 pull request's initial Conversation entry. Wrap commands, file names, config keys, package names, and
@@ -136,7 +166,7 @@ literal values in backticks.
 2. Read the repository's PR template and local Git guidance. Select its
    required headings before drafting content.
 
-3. Summarize reviewer-relevant behavior, not every edited file. Check factual
+3. Summarize what the reader will notice, not every edited file. Check factual
    claims such as counts, measurements, affected branches, verification, and
    rollout steps against the current diff and command results.
 
@@ -172,6 +202,8 @@ Before passing the final description file to the CLI, check:
   unless a repository template or explicit user format applies.
 - Verification items use `- [ ]` task-list checkboxes and say what each check
   proves, unless the user or project convention requests checked boxes.
+- A non-developer can follow every section above `## Technical details`: no
+  unexplained jargon, commit hashes, or code names they need not act on.
 - The body describes behavior, with no file-by-file or symbol changelog
   sections such as `## Changes`.
 - There is no AI-authorship or client attribution footer, such as
@@ -185,22 +217,21 @@ Before passing the final description file to the CLI, check:
 ```markdown
 ## The short version
 
-Codex and Claude now receive the same reviewer-focused description guidance
-from one shared skill, preventing the two installed copies from drifting.
+Both agents, Codex and Claude, now follow the same instructions for writing
+pull requests, so they no longer describe their work in different ways.
 
 ## What prompted it
 
-The two clients previously relied on separate guidance, so improvements made for
-one could be absent from the other.
+Each agent had its own copy of the instructions, so an improvement made for
+one never reached the other.
 
 ## How we know it works
 
-- [ ] `git status --short --branch` — shows only the intended branch changes
-- [ ] Skill validation — confirms the package structure and metadata are valid
-- [ ] Temporary-home install test — confirms both clients receive identical packages
+- [ ] Both agents receive identical instructions on a freshly set-up machine (`tests/test-install.sh`)
+- [ ] The repository's own checks pass (`./scripts/check.sh`)
 
 Before merge: No additional action required.
 
-After merge: Re-run the installer, or its skills-only refresh, on each machine
-so both clients pick up the updated skill.
+After merge: On each machine, ask an agent to re-run the installer, or run
+`scripts/install.sh` yourself, so both agents get the new instructions.
 ```

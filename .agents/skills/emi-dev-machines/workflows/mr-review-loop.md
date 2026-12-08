@@ -106,7 +106,7 @@ tried is never erased.
   decision, make it with the conflict policy in
   .agents/skills/emi-dev-machines/SKILL.md, preferring least privilege,
   recoverable behavior, and user-owned state. Record the decision and why under
-  `## Where a reviewer should look`, and continue.
+  `## What needs your decision`, and continue.
 - Preserve every reviewer result in the task record or pull-request update so
   the next implementation step is auditable.
 - A reviewer can identify a concern, but only the implementation agent changes
@@ -137,7 +137,7 @@ tried is never erased.
 4. For fixed issues, record each lesson as Lessons describes, run the relevant
    verification, commit without bypassing hooks, push the source branch, and
    update the pull-request title or description when the new work changes
-   reviewer-relevant scope or evidence.
+   reader-relevant scope or evidence.
 5. Run a new review after every source-branch update. Do not reuse an earlier
    review's sub-agents.
 
