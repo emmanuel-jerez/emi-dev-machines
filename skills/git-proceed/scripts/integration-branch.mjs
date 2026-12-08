@@ -4,8 +4,8 @@
 // that a person merges only one pull request into the default branch.
 //
 // The integration branch's state lives on GitHub, so every agent and clone sees
-// the same thing: the open pull request titled "Integration: integration/..."
-// from that branch into the default branch, and the comments this tool leaves
+// the same thing: the open pull request titled "Integration: <summary>" from an
+// "integration/..." branch into the default branch, and the comments this tool leaves
 // on it. It runs git and gh-agent; it never pushes to a branch whose name does
 // not start with "integration/", and never merges into the default branch.
 import { spawnSync } from 'node:child_process';
@@ -304,7 +304,7 @@ function pushIntegration(name, args, expectedTip) {
  * name could repeat. Titles describe the work, so each branch name comes from
  * its pull request; older titles still start with the name. The list is ordered
  * by when each pull request opened, not by its branch's date (an adopted branch
- * or another time zone breaks that link), so every one is read. This runs only
+ * or another time zone breaks that link), so every listed one is read. This runs only
  * when a branch is created.
  */
 function pastNamesToday() {
@@ -632,7 +632,7 @@ function section(body, heading) {
   return (end < 0 ? rest : rest.slice(0, end)).join('\n').trim();
 }
 
-/** A task's short version as one line: its first paragraph, or its title when it has none. */
+/** A task's short version as one line: its first paragraph, or '' when it has none. */
 function shortVersion(pull) {
   const text = section(pull.body, 'The short version').split(/\n\s*\n/)[0];
   return text ? text.replace(/\s*\n\s*/g, ' ').trim() : '';

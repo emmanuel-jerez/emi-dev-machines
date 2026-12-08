@@ -5,7 +5,9 @@ keeps an Integration branch: line just above Before merge:. Keep the sections in
 other section that has nothing substantive to say. The headings match the shared
 mr-pr-description template, and ./scripts/check.sh enforces it. Write every
 section above Technical details for the owner, who manages agents and is not a
-developer: plain words, no commit hashes or code names they need not act on. -->
+developer: plain words, no commit hashes or code names they need not act on.
+Write Before merge: and After merge: steps the owner can follow: a command to
+copy and paste with what it does, or "ask an agent to ...". -->
 
 ## The short version
 
@@ -70,6 +72,3 @@ tested.
 Before merge: No additional action required.
 
 After merge: No additional action required.
-
-<!-- Write Before merge: and After merge: steps the owner can follow: a command
-to copy and paste with what it does, or "ask an agent to ...". -->
