@@ -85,3 +85,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0039](0039-keep-agent-merges-free-of-merge-commits-and-confirmations.md) | Keep agent merges free of merge commits and confirmations | Active |
 | [0040](0040-make-integration-branches-the-default-for-pull-requests.md) | Make integration branches the default for pull requests | Active |
 | [0041](0041-run-integration-branches-through-one-tool-and-keep-their-state-on-github.md) | Run integration branches through one tool and keep their state on GitHub | Proposed |
+| [0042](0042-write-pull-requests-for-the-person-managing-agents.md) | Write pull requests for the person managing agents | Active |

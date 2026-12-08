@@ -75,7 +75,7 @@ same token for `https://github.com` through gh-agent's credential helper, so
    title and body before replacing them. `gh-agent pr create` shows an
    existing pull request instead of opening a duplicate.
 5. Confirm the title after reviewing the complete final body. The title must
-   cover the full reviewer-relevant scope, not only the newest or most
+   cover the full reader-relevant scope, not only the newest or most
    convenient detail.
 6. Write the body to a file with a file-writing tool, inside the current
    trusted workspace, and review it.
