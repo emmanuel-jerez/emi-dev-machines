@@ -2,7 +2,7 @@
 
 - **Applies to:** `scripts/`, `shell/`, `hooks/`, `bin/`, `skills/git-proceed/scripts/`, `skills/records/scripts/`, `codex/`, `agents/config/`, `claude/config/`, `.claude/settings.json`, `.codex/hooks.json`
 
-- Follow [Safety Defaults](../../../../AGENTS.md#safety-defaults) for secrets. Run BWS-backed commands through `bws-secret-run` as "Running a command that needs secrets" in the `bws-env` skill describes. Never call `bws run` or `bws secret` directly.
+- Follow [Safety Defaults](../../../../AGENTS.md#safety-defaults) for secrets. For secret-backed commands follow the `bws-env` skill's "Running a command that needs secrets" and "Why agents never call `bws` directly".
 - The BWS workflow code lives in the bws-agent project: the `bws` CLI install,
   `bws-secret-run`, the bws guard hook, and the `bws-env` skill. Change them there. This repository only references
   bws-agent through `install_bws_agent` and must not carry copies.

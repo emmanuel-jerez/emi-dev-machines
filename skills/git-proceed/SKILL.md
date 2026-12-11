@@ -96,6 +96,7 @@ review in this workflow.
 
 Follow "Parallel work" in the shared instructions within the runner's
 concurrency limits. Check for shared files, caches, ports, databases and Git state.
+Run steps in sequence if you cannot establish their independence.
 
 - Safe to run in parallel:
   - read-only inspection after `git fetch` finishes, such as the step 1 queries
@@ -313,8 +314,8 @@ The title and description are the durable explanation for the reader the
 
 - Follow "PR titles and descriptions" in the shared instructions and use
   the required repository template. Apply the `mr-pr-description` skill's
-  "Title" and "Pre-publish Self-check" on each update, including when
-  commits change scope, behavior, risk, verification or rollout.
+  "Title" and "Pre-publish Self-check" on each update. See
+  [Existing PR Follow-ups](#existing-pr-follow-ups) for when to revise the description.
 - Describe the requested outcome, why it matters, what is observably different,
   who or what is affected, and the relevant failure behavior or limits.
 - Describe behavior and decisions rather than narrating files, symbols, or
@@ -369,7 +370,7 @@ After implementing, verifying, committing, and pushing follow-up changes:
 
 - Re-read the existing PR title and description.
 - Update the description when the new commits change scope, behavior,
-  verification, risks, screenshots, migration notes, or user-facing details.
+  verification, risks, screenshots, rollout, migration notes, or user-facing details.
 - Re-check the title against the full revised description and update it when it
   no longer encompasses the complete scope.
 - Preserve useful existing description content; revise it instead of replacing it

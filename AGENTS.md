@@ -19,8 +19,9 @@ which adds only Claude-specific workflow notes.
   and never read, print, or commit secret values or BWS environment files. Use
   the documented BWS environment workflow and only trusted, bounded child
   commands.
-- Do not pipe downloaded content into a shell, especially a privileged shell.
-  Remote artifacts need an intentional source, version, and integrity check.
+- Never pipe downloads into a shell, another interpreter or `sudo`. Choose the
+  source, pin the version and check integrity. Extend pinning exceptions
+  only at the owner's request.
   One allowed exception is Homebrew on macOS: it self-updates on first use,
   so no artifact can be pinned or checksummed, and its official installer is the
   only supported path. Download that installer to a file and run it

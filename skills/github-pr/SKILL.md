@@ -82,8 +82,9 @@ same token for `https://github.com` through gh-agent's credential helper, so
    `git-proceed` skill's "Integration Branch" section to select the base.
 8. Verify the result with `gh-agent pr view` and `gh-agent pr checks`.
 9. Follow "Merging pull requests" in the shared instructions for policy
-   refusals (exit code 3). Say what was needed or report it through
-   the `git-proceed` skill's "Integration Branch" handoff.
+   refusals (exit code 3). Use the `git-proceed` skill's "Integration Branch"
+   handoff where it applies. Otherwise explain the refusal and ask the
+   human to perform the blocked action.
 
 ## Safety Rules
 

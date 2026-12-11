@@ -33,7 +33,8 @@
   owner's own phrasing is wrong as written (B0025).
 - When a skill, workflow, or seed depends on a rule defined elsewhere, name
   that rule by its exact heading and add only what is specific to the
-  dependent file. Do not restate the rule, including its commands, flags, or
+  dependent file. Before cutting a copy, check that its destination covers
+  every constraint and fallback, or retain the local difference. Do not restate the rule, including its commands, flags, or
   trigger list: restated copies drift apart, while a heading reference stays
   searchable and keeps one definition. In a seed, write a pointer to a
   bootstrap skill's section as `` `name` skill's "Heading" ``:
