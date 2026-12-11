@@ -496,6 +496,18 @@ machine. This command is the same on every platform and never installs anything:
 ./scripts/check.sh
 ```
 
+For installer development, follow [Installer watch](../.agents/skills/emi-dev-machines/rules/verification.md#installer-watch).
+Run `./scripts/watch-install.sh` with a local Docker Engine on `/var/run/docker.sock`, network access and
+a trusted `~/projects/bws-agent` checkout. The script captures both commit
+IDs before setup and copies those exact revisions into a disposable Ubuntu 24.04 container. It mounts no host directories
+and passes no credentials. It downloads real packages and removes the container
+on exit. The Ubuntu user has passwordless sudo inside that container only.
+
+The watch checks a fresh install, compares user and system files and
+backups after a second run, then checks that user settings survive a third run. It starts a
+new login shell after each run. It cannot verify macOS, other architectures,
+systemd timers, interactive sudo or steps that need account tokens.
+
 ### Step 6: Install
 
 On Ubuntu:
@@ -710,8 +722,8 @@ The macOS installer also:
 - installs the Go toolchain with Homebrew when its formula is missing, and runs
   `brew upgrade go` otherwise, unless the formula is pinned with `brew pin go`;
 - installs `jq` with Homebrew when its formula is not already installed;
-- installs `uv` with Homebrew when neither a `uv` on `PATH` nor the formula is
-  present;
+- installs `uv` with Homebrew when the formula is absent and no executable
+  `uv` is on `PATH` or in `~/.local/bin`;
 - installs `fnm` with Homebrew when no executable `fnm` is on `PATH` or in
   fnm's data directory and the formula is absent; it no longer installs nvm and
   never removes an existing `~/.nvm` (see [Node Versions](#node-versions));
@@ -1072,8 +1084,9 @@ and jq. macOS deliberately installs no Homebrew `python`: the uv-managed
 Python covers development, and the Command Line Tools keep `/usr/bin/python3`
 for system use.
 
-Either installer leaves an existing `uv` alone, whether it came from uv's
-installer, Homebrew, or another source. Update a standalone uv with
+Both installers use an executable `uv` on `PATH` first, then look in
+`~/.local/bin`. Python setup uses the same lookup, so a fresh install works
+before the first shell reload. Update a standalone uv with
 `uv self update` and a Homebrew uv with `brew upgrade uv`.
 
 ### Codex CLI

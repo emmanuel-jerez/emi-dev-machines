@@ -6,13 +6,13 @@
   skills, agent hooks under `hooks/`, Claude
   Code settings, this repository's `.claude/settings.json` and `.codex/hooks.json`,
   the `CLAUDE.md` and `AGENTS.md` instruction seeds, Codex rules, agent
-  guidance, or docs. The repository has no CI, so this local check is the only
-  automated one.
+  guidance, or docs. The repository has no CI.
 - When several installer steps locate the same tool, give them one shared
-  lookup, and test a case where separate lookups would disagree, such as a
-  non-executable file of that name on `PATH` (B0010).
-- Do not run the real bootstrap scripts as a test. They intentionally change the
-  host. Extend the repository's temporary-home test instead.
+  lookup and test first use in the installing shell, before a profile reload.
+  Require a regular executable in the installer and the shell. Exercise a
+  relative path from either source before assuming it is absolute (B0010, B0035).
+- Exercise installer changes with temporary-home fixtures and follow
+  [Installer watch](#installer-watch) for the real run.
 - Shell scripts must pass `bash -n`; checks must exercise the safe installer
   validation path, preserve user keys while merging managed keys into existing
   Codex config and Claude settings fixtures, preserve existing Codex hooks while
@@ -117,3 +117,9 @@
   (B0015). Refresh the age of any recorded baseline at `Stop`, including a
   failing baseline that skips the check, so an active session keeps its
   original result (B0023).
+
+## Installer watch
+
+- **When:** Before publishing a PR or update that changes installer behavior or which files are installed, watch the committed tip (D0045). This includes installers and prerequisites, shared helpers, shell files, hooks, commands, Codex rules, Claude settings, executable code shipped with skills and adding, removing or renaming an installed file. Wording alone in an existing seed or skill needs no watch.
+- **Where:** In the owner's session, run `./scripts/watch-install.sh` in the background as [Step 5: Validate the checkout](../../../../docs/reference.md#step-5-validate-the-checkout) describes. Never delegate it. Only that disposable container may run the real Ubuntu installer for verification. Pin the inputs and local engine for the whole run. Never pass credentials or mount host files.
+- **Evidence:** Compare user and system files on reinstall. Report what ran and what remains unverified. Only the owner can waive this watch, for one change. State the waiver in that PR.

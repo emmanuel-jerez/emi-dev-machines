@@ -14,11 +14,9 @@ which adds only Claude-specific workflow notes.
 
 ## Safety Defaults
 
-- This repository manages fresh-machine and user-global configuration. Do not
-  run any installer or prerequisites script as a verification shortcut
-  (`scripts/install.sh`, `scripts/install-macos.sh`, `scripts/prerequisites.sh`,
-  `scripts/prerequisites-macos.sh`); they can change packages, system
-  configuration, credentials, and the caller's home directory.
+- Never test an installer or prerequisites script on the host. Only the
+  [Installer watch](.agents/skills/emi-dev-machines/rules/verification.md#installer-watch)
+  may run the real Ubuntu installer in its disposable container (D0045).
 - Never read, print, commit, or pass `BWS_ACCESS_TOKEN` as a command argument,
   and never read, print, or commit secret values or BWS environment files. Use
   the documented BWS environment workflow and only trusted, bounded child
@@ -141,8 +139,9 @@ rule and the `records` skill describe; `.agents/records.json` sets the layout.
 
 Follow [Watch it work](skills/git-proceed/SKILL.md#watch-it-work)
 (D0043). The user is the owner on a fresh or existing machine, or the agent
-running a tool. Use the isolated fixtures in the verification rules for
-installer work. Name any behavior they cannot show.
+running a tool. For installer work follow
+[Installer watch](.agents/skills/emi-dev-machines/rules/verification.md#installer-watch).
+Name any behavior the watch and fixtures cannot show.
 
 Run `./scripts/check.sh` for repository changes. Update the README and `docs/reference.md` whenever
 installation behavior, safety defaults, or managed commands change.

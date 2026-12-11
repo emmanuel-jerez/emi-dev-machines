@@ -805,14 +805,29 @@ install_pnpm() (
   remove_corepack_pnpm_shims
 )
 
-# The platform entrypoint installs uv first. `uv python install` leaves an
-# already-installed matching version alone, so re-running is cheap.
+# Installation and first use must agree before the shell reloads (B0010, B0035).
+# Let Bash search PATH for a disk file, ignoring functions. Treat that result
+# and the install location alike, including when either path is relative.
+installed_tool() {
+  local candidate
+  for candidate in "$(type -P "$1")" "$2"; do
+    if [[ -f "$candidate" && -x "$candidate" ]]; then
+      [[ "$candidate" == /* ]] || candidate="$PWD/$candidate"
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+installed_uv() {
+  installed_tool uv "$HOME/.local/bin/uv"
+}
+
 install_python_runtime() {
-  if ! command -v uv >/dev/null 2>&1; then
-    printf 'uv is required to install Python %s but is not on PATH.\n' "$UV_PYTHON_VERSION" >&2
-    return 1
-  fi
-  uv python install "$UV_PYTHON_VERSION"
+  local uv_bin
+  uv_bin="$(installed_uv)" || { printf 'Cannot find an executable uv.\n' >&2; return 1; }
+  "$uv_bin" python install "$UV_PYTHON_VERSION"
 }
 
 # fnm's data directory on Ubuntu, where install_fnm puts the binary and where
@@ -822,19 +837,8 @@ fnm_install_dir() {
   printf '%s\n' "${FNM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/fnm}"
 }
 
-# The fnm every installer step uses, on both platforms: an executable fnm on
-# PATH, otherwise the one in fnm_install_dir, whether or not it exists yet.
-# bash's `command -v` also reports a non-executable file on PATH, so that case
-# is checked here (B0010).
 installed_fnm() {
-  local existing
-
-  existing="$(command -v fnm 2>/dev/null)" || existing=""
-  if [[ "$existing" == /* && -f "$existing" && -x "$existing" ]]; then
-    printf '%s\n' "$existing"
-  else
-    printf '%s/fnm\n' "$(fnm_install_dir)"
-  fi
+  installed_tool fnm "$(fnm_install_dir)/fnm"
 }
 
 # Node comes from fnm on both platforms (D0032). Every run installs the newest
@@ -846,7 +850,7 @@ installed_fnm() {
 install_node_runtime() {
   local fnm_bin
 
-  fnm_bin="$(installed_fnm)"
+  fnm_bin="$(installed_fnm)" || { printf 'Cannot find an executable fnm.\n' >&2; return 1; }
   "$fnm_bin" install "$NODE_MAJOR" || return 1
   "$fnm_bin" default "$NODE_MAJOR" || return 1
   node_bin_dir="$("$fnm_bin" exec --using=default -- \

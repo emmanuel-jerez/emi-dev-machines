@@ -35,3 +35,11 @@ A guard that matches command text, such as a permission rule or a `PreToolUse` h
 Its guard: `hooks/git-guard.test.mjs` exercises commands against throwaway repositories. `scripts/check.sh` checks the deny rules. Text checks cannot predict every shell expansion.
 
 Records: [B0013](0013-git-guard-missed-shell-wrapped-commands.md), [B0014](0014-positional-git-deny-rules-missed-forms.md), [B0028](0028-git-guard-let-pushes-reach-main-by-other-spellings.md).
+
+## Installer steps disagree on tool lookup
+
+One step accepts or installs a tool, but a later step cannot use it. A fresh shell may lack the install directory, and a matching name may be a directory or a non-executable file.
+
+Its guard: `installed_tool` in `scripts/lib/common.sh` selects a regular executable for both installation and first use. The fixtures cover uv and fnm. Review new tool lookups for the same assumptions.
+
+Records: [B0010](0010-two-fnm-lookups-disagreed-on-a-non-executable-fnm.md), [B0035](0035-python-setup-could-not-find-a-freshly-installed-uv.md).

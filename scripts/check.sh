@@ -17,6 +17,7 @@ fail() {
 
 shell_files=(
   scripts/check.sh
+  scripts/watch-install.sh
   scripts/install.sh
   scripts/install-macos.sh
   scripts/prerequisites.sh
@@ -514,4 +515,6 @@ fi
 git -C "$repo_root" diff --check
 git -C "$repo_root" diff --check --cached
 
+# The PR diff decides whether behavior changed. A path alone cannot show it.
+printf '%s\n' 'Installer watch: if installer behavior or the set of installed files changed, run ./scripts/watch-install.sh on the committed tip before publishing. See "Installer watch" in rules/verification.md.' || true
 printf 'emi-dev-machines checks passed.\n'
