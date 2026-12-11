@@ -2,19 +2,12 @@
 
 - **Applies to:** `.github/`, `bin/git-proceed`, `bin/integration-branch`, `skills/git-proceed/`, `skills/github-pr/`, `skills/mr-pr-description/`, `hooks/git-guard.mjs`
 
-- Use an isolated task worktree for implementation work.
-- Never commit directly on `main`, push to `origin/main`, or bypass hooks. The
-  seeds enable `git-guard` for both clients in every repository, and only the
-  owner exempts a clone from its `main` rules (D0035).
-- Rebase and push rebased branches as the shared seed's "Rebase, never merge",
-  "When to rebase", and "Pushing rewritten history" rules describe. Never
-  force-push `main`.
+- Follow the `git-proceed` skill's "Ground Rules" for isolation and hooks.
+- **Protected branches:** Never commit directly on `main` or push to `origin/main`, even in a clone the owner exempted from the Git guard (D0035).
+- Follow the shared seed's "Rebase, never merge", "When to rebase" and "Pushing rewritten history" for updates.
 - Preserve unrelated work and use non-destructive Git inspection before cleanup.
-- Run pull-request work through `git-proceed`, as the shared seed's "Default
-  for PR work" rule describes (D0024).
-- This repository is on GitHub. Open, update, and read pull requests with
-  gh-agent, as the `github-pr` skill describes. Its pull requests follow the
-  shared seed's "Integration branches" (D0038, D0040).
+- Follow the shared seed’s "Default for PR work" rule (D0024).
+- Follow the `github-pr` skill's "Safe Workflow" for GitHub and the shared seed's "Integration branches" for the base (D0038, D0040).
 - A tool that retries a push re-reads the remote ref after a rejection: only a
   ref that changed means another writer won and a retry is right. Report any
   other refusal, such as a branch rule, with git's own error and stop, rather
@@ -36,20 +29,9 @@ as `/tmp/pr-description.md`, fill it in there, and follow the shared
 description. The description is the record for everyone who will not read the
 diff.
 
-- Inspect the branch diff and commits before drafting, and use a concise title
-  that covers the full reader-relevant scope.
-- Write for the reader the `mr-pr-description` skill's "Who reads it" names.
-  Describe what a machine or user now experiences; do not narrate the diff
-  file-by-file, list changed functions, or restate code.
-- Use the headings, order, and closing lines of the shared
-  `mr-pr-description` template unless the user explicitly requests another
-  format. `.github/pull_request_template.md` is this repository's copy of that
-  template with bootstrap-specific prompts, and `./scripts/check.sh` fails if
-  its headings drift from the skill's. Each heading is a question; answer it in
-  plain sentences.
-- Always include `## The short version` and `## How we know it works`. Use the
-  other headings only when they have something to say, and omit them rather
-  than padding.
+- Follow the `git-proceed` skill's "Workflow" and "PR Record" and the
+  `mr-pr-description` skill's "Target Format". `./scripts/check.sh` verifies
+  that the repository template's headings match that format.
 - Under `## What's different now`, cover the bootstrap concerns the change
   touches: what a fresh machine gets, what happens on an existing machine
   (migration, backups, and user-owned configuration left alone), which platform
@@ -67,26 +49,15 @@ diff.
   it recorded, and any persistent concern, and link any break-out
   pull requests under `## What was broken out`,
   or state that review is pending and why a reviewer runner was unavailable.
-- End the description with `Before merge:` and `After merge:` lines, after
-  the `Integration branch:` line that the `mr-pr-description` skill names. Each lists
-  only work a person must do beyond normal review and merge, or says
-  `No additional action required.`
-- If new commits change scope, behavior, risk, or verification, update the
-  title and description with `gh-agent pr edit`.
-- Pass descriptions through a trusted file such as `/tmp/pr-description.md`,
-  never through the checked-in `.github/pull_request_template.md`.
+- Use the `github-pr` skill's "Safe Workflow" to publish edits.
 
 ## Merge handoff
 
-Follow the shared `git-proceed` merge handoff: the final response always states
-`Before merge:` and `After merge:`. For this repository, check for dependent
-pull requests, manual validation, BWS or configuration changes, and whether
-existing machines need to re-run an installer. Keep any material merge-time
-action in the description as well.
+Follow the `git-proceed` skill's "Merge Handoff" and "Integration Branch".
+Account for dependent pull requests, manual checks, BWS and configuration
+changes, including any full installer run existing machines need.
 
-Agents merge this repository's pull requests only into the integration
-branch, after the pull-request review iterator and its staleness cleanup have
-both finished and the checks this guidance requires have passed. A pull
-request into `main`, including the integration pull request, waits for a
-human with its `Before merge:` and `After merge:` lines. The staleness
-cleanup's commits need no new review.
+Merge here only into the integration branch, after the
+[pull-request review iterator](../workflows/mr-review-loop.md) and
+its staleness cleanup finish and all required checks pass. Cleanup
+commits need no new review.

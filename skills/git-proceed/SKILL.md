@@ -94,10 +94,8 @@ Correct stale plan facts instead of bending the implementation to match them.
 The shared instructions' "Full test suites" section applies to every check and
 review in this workflow.
 
-Run independent work in parallel by default when it is safe, within the
-runner's concurrency limits. Two steps are independent when neither needs the
-other's output and neither writes anything the other reads or writes, such as
-files, caches, ports, databases, or Git state.
+Follow "Parallel work" in the shared instructions within the runner's
+concurrency limits. Check for shared files, caches, ports, databases and Git state.
 
 - Safe to run in parallel:
   - read-only inspection after `git fetch` finishes, such as the step 1 queries
@@ -119,8 +117,6 @@ files, caches, ports, databases, or Git state.
   - any step that needs an earlier step's result
 - Implement the change in one sequence. Do not split the implementation across
   parallel agents or worktrees unless the user asks for it.
-- When it is unclear whether steps are independent, or the runner cannot run
-  steps in parallel, run them in sequence.
 - Collect every parallel result before acting on any of them. A failed parallel
   check fails its step exactly as a sequential one would.
 
@@ -209,21 +205,13 @@ Never count an unwatched result as verified.
 11. Push with upstream tracking:
    - `git push -u origin HEAD`
 12. Create or update the PR:
-   - load and follow `mr-pr-description` before drafting the title or
-     description (see PR Record), whichever forge path you use
+   - follow "PR Record" for every forge
    - follow the relevant forge skill and repository authentication guidance
    - when credentials come from Bitwarden Secrets Manager, read and follow the
      `bws-env` skill rather than reproducing an incomplete credential command
      here
-   - GitHub: use the `github-pr` skill, which runs `gh-agent pr create` and
-     `gh-agent pr edit`; do not use `gh` or a GitHub token directly
-   - derive the title from the complete final description, so it covers the
-     full reader-relevant scope rather than only the latest change
-   - include summary and verification in the description
-   - into an integration branch, follow Integration Branch for the base and
-     the description's closing line
-   - if commits change the scope of an existing PR, sync both the title and
-     description
+   - for GitHub follow the `github-pr` skill's "Safe Workflow". Follow "Integration Branch" here for the base and closing line.
+   - keep title and description current as "PR Record" describes
 13. Finish any unavoidable post-creation self-link or provenance update in one
     coherent batch. Start independent review only after the source tip and
     PR description are stable.
@@ -316,21 +304,17 @@ process uses that instead.
   description, and summaries and notes reach it only through
   `integration-branch summary` and `integration-branch note`;
   never edit them by hand. A person merges it, never an agent.
-- **Handoff:** for a task merged into the integration branch, say so first,
-  write `Before merge: None: merged by the agent.`, and link the integration
-  pull request the person merges into the default branch.
+- **Handoff:** follow "Merge Handoff" and link the integration pull request.
 
 ## PR Record
 
 The title and description are the durable explanation for the reader the
 `mr-pr-description` skill's "Who reads it" names.
 
-- Let the repository's required template or description skill define the exact
-  headings and format. You must load and follow the `mr-pr-description`
-  skill before drafting or updating any title or description; this bootstrap
-  installs it.
-- Make the title cover the complete reader-relevant scope, not merely the
-  latest commit.
+- Follow "PR titles and descriptions" in the shared instructions and use
+  the required repository template. Apply the `mr-pr-description` skill's
+  "Title" and "Pre-publish Self-check" on each update, including when
+  commits change scope, behavior, risk, verification or rollout.
 - Describe the requested outcome, why it matters, what is observably different,
   who or what is affected, and the relevant failure behavior or limits.
 - Describe behavior and decisions rather than narrating files, symbols, or

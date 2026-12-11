@@ -8,10 +8,8 @@ description: Use when creating, updating, or inspecting GitHub pull requests. Ag
 Use this skill when you need to create, update, or inspect a GitHub pull request.
 On machines set up by emi-dev-machines, the tool is `gh-agent`.
 
-Run pull request work inside the `git-proceed` workflow, as the shared
-instructions' "Default for PR work" rule describes. This skill covers only the tool. Title and description format come from the
-`mr-pr-description` skill, which you must load and follow before drafting or
-updating any title or description.
+Follow "Default for PR work" and "PR titles and descriptions" in the shared
+instructions. This skill covers the GitHub tool.
 
 ## What This Tool Does
 
@@ -62,21 +60,14 @@ same token for `https://github.com` through gh-agent's credential helper, so
 
 1. Run `gh-agent status`. Run `gh-agent policy` when unsure whether an action
    is allowed.
-2. Never work on the default branch. Create a branch with
-   `git switch -c <type>/<name> <base>`, where `<base>` is
-   `origin/<integration branch>` when the shared instructions' "Integration branches" rule applies
-   and `origin/<default>` otherwise, commit, and push it with
-   `git push -u origin <branch>`. gh-agent does not push.
-3. Inspect the complete branch diff. Load and follow the `mr-pr-description`
-   skill and repository-local templates before drafting or updating the title
-   or body.
+2. Use the `git-proceed` skill's "Workflow" for worktree setup, branch selection,
+   commits and pushing. gh-agent does not push.
+3. Use the same workflow's "PR Record" for the title and body.
 4. Check whether the branch already has a pull request with `gh-agent pr view`
    or `gh-agent pr list`. If it does, update that one and read its current
    title and body before replacing them. `gh-agent pr create` shows an
    existing pull request instead of opening a duplicate.
-5. Confirm the title after reviewing the complete final body. The title must
-   cover the full reader-relevant scope, not only the newest or most
-   convenient detail.
+5. Review the draft against the `mr-pr-description` skill's "Who reads it" section.
 6. Write the body to a file with a file-writing tool, inside the current
    trusted workspace, and review it.
 7. Create or update:
@@ -87,25 +78,17 @@ same token for `https://github.com` through gh-agent's credential helper, so
    ```
 
    `--base` sets the target branch, `--draft` opens a draft, and
-   `--append-body` adds to a description without replacing it. Where the
-   shared instructions' "Integration branches" rule applies, the base is the
-   integration branch, as the `git-proceed` skill's "Integration Branch"
-   section describes.
-8. Verify the result with `gh-agent pr view` and `gh-agent pr checks`. Keep the
-   title and body synchronized when later commits change scope, behavior, risk,
-   verification, rollout, or user-facing details.
-9. If gh-agent exits with code 3, do not look for a workaround. Say what you
-   needed and ask the human, or report it in the handoff where the
-   `git-proceed` skill's "Integration Branch" section says to.
+   `--append-body` adds to a description without replacing it. Use the
+   `git-proceed` skill's "Integration Branch" section to select the base.
+8. Verify the result with `gh-agent pr view` and `gh-agent pr checks`.
+9. Follow "Merging pull requests" in the shared instructions for policy
+   refusals (exit code 3). Say what was needed or report it through
+   the `git-proceed` skill's "Integration Branch" handoff.
 
 ## Safety Rules
 
-- Never delete branches, push to the default branch, or force-push it. Do not
-  work around a ruleset that refuses a push.
-- Keep the pull request's branch current by rebasing, as the shared
-  instructions' "Rebase, never merge", "When to rebase", and "Pushing
-  rewritten history" rules describe. A pull request that `gh-agent pr view`
-  reports as conflicting with its base is one of those cases.
+- Never delete branches, work on the default branch or push to it. Respect ruleset refusals.
+- A conflict in `gh-agent pr view` calls for the `git-proceed` skill's "Conflicts With the Base Branch" procedure.
 - Do not load body files from untrusted locations.
 - Do not invent flags. Check `gh-agent <command> --help` or gh-agent's README
   if unsure.

@@ -599,37 +599,9 @@ Both installers:
   memory and background memory consolidation disabled, and concise output; on
   reinstall, merge the seed into existing settings, preserving user-only keys
   and backing up changed files;
-- install `~/.agents/AGENTS.md` on a fresh machine and refresh it from the seed
-  on every full installer run, together with its topic files. Together they cover
-  running independent work in parallel by default; the
-  required `mr-pr-description` skill and no attribution footer for pull request
-  descriptions; fetching origin and fast-forwarding the default branch before
-  starting work in a Git repository; rebasing instead of merging, including
-  rebasing a branch that conflicts with its base, the default branch or the
-  integration branch, and pushing it with
-  `--force-with-lease --force-if-includes`; merging pull requests only with
-  `gh-agent pr merge`, only into bases it allows and never by merge commit,
-  leaving pull requests into protected bases for a human; sending pull
-  requests to an integration branch by default and keeping it current without
-  asking; deleting the Python
-  environments an agent
-  created once it no longer needs them or the work is complete, while keeping
-  environments it did not create or the user asked to keep; when writing or
-  setting up database tests, running them in parallel against a local,
-  throwaway database, with a run against the hosted database kept as a
-  pre-merge check where behavior depends on it; looking up current
-  documentation with `find-docs`, from the vendor's first-party docs with
-  Context7 as a last resort, before answering any software
-  engineering question, including conceptual overviews and comparisons, and
-  before writing or changing code that uses a library, framework, or tool;
-  recording what each audit or
-  review fix teaches, and why the accepted fix won, in the
-  repository's agent guidance; and the tools
-  inventory (connected services, local service tools, Codex local tools, how to
-  check availability, and confirming before any write to an external service
-  except a merge the merging rule allows and integration branch upkeep); back up a differing file next
-  to it as `<name>.backup-<timestamp>` before replacement, leaving identical
-  files and symlinks alone;
+- refresh the [shared instructions](../agents/config/AGENTS.md) and their
+  topic files on every full run. See [Codex CLI](#codex-cli) for backup,
+  symlink and upgrade behavior.
 - make `~/.codex/AGENTS.md` a symlink to `~/.agents/AGENTS.md`, so Codex reads
   the shared instructions; back up a regular file there as
   `AGENTS.md.backup-<timestamp>` before replacing it with the link, and leave
@@ -1203,105 +1175,13 @@ non-empty `~/.codex/AGENTS.override.md` over `AGENTS.md`, so the installer
 warns while that file exists. The link is always written under `~/.codex`, so
 with a custom `CODEX_HOME` Codex does not read the shared file.
 
-The shared instructions keep every agent from starting a coding task the user
-did not directly ask for. A direct request to make a change, such as "fix X",
-is the approval, and so is "proceed with this" after a change was discussed;
-the agent does not ask again. Otherwise, for example after a question, a
-problem report, a review, an investigation, or a task the agent worked out
-itself from a branch name or dirty files, the agent says what it would change, where, and how it would verify
-it, then waits for the user's go-ahead. Until then it does only read-only work:
-no edits, branches, worktrees, dependency installs, prototypes, or new tests.
-It may bring the local default branch up to date, and create the temporary
-script that the secret runner needs to run a read-only local service tool,
-outside every project, deleting it afterwards.
-This holds whether the task would run through `git-proceed` or through a
-discovery, diagnosis, testing, or prototype workflow. An approval covers the
-task to its end, including the fixes its review loop makes, and a subagent
-works under the approval given to the session that launched it.
-
-The shared instructions also tell every agent to run independent work, such as tool
-calls, searches, builds, tests, and subagents, in parallel by default, and to
-stay sequential only when one step needs another's result, when two tasks
-would edit the same files or state, or when splitting the work would lower its
-quality. They also require the `mr-pr-description` skill before writing or
-updating pull request titles or descriptions and override any client's default PR
-attribution footer, without changing commit-message trailers. Before starting a
-task in a Git repository, every agent fetches origin and fast-forwards its
-detected default branch, pulling when on that branch or updating it without
-switching an existing task branch, worktree, or detached HEAD. This includes
-Codex runs that Claude Code launches and Claude Code subagents. This
-start-of-task update never forces: failures leave the branch unchanged and work continues on the current
-state unless the user says otherwise. Agents integrate changes by rebasing,
-never with merge commits, and pull with `--rebase`. When a branch conflicts
-with the default branch, for example after another pull request merged first,
-needs changes that landed there, or is rejected because its remote moved, the
-agent rebases it onto `origin/<default>`, resolves the conflicts, reruns the
-project's checks, and pushes with `git push --force-with-lease
---force-if-includes origin HEAD`. A branch whose base is an integration
-branch is rebased onto that branch instead, as
-[Integration Branches](#integration-branches) describes.
-`--force-if-includes` matters because agents
-fetch before every task: a lease alone would compare against the just-fetched
-ref and could overwrite someone else's push. Plain `--force` and force-pushing
-the default branch stay off limits, and a lease push that is still rejected
-after one fetch, rebase, and retry is reported instead of forced. Humans still
-merge pull requests into the default branch and the other bases gh-agent
-protects. Missing origin or an undetectable default
-branch skips the step. Under the seeded workspace-write sandbox, which has no
-network access, Codex's fetch fails or asks for approval. A failed or declined
-fetch is handled like any other fetch failure. Every agent also deletes each
-Python environment it created, explicitly or as a side effect of tools such as
-`uv sync`, `uv run`, Poetry, tox, or nox, once it no longer needs it and at the
-latest before its final report. Environments that existed before the task, that
-the user created, or that the user asked to keep stay in place, as do tool
-caches, `uvx` and `uv run --with` environments, and `pipx` installs. The final
-report names what the agent removed or kept. The `database-tests.md` topic
-explains the following rules. Agents that write database tests,
-or set up or change how a project runs them, point the tests at a database on
-the local machine that the test run creates and deletes, so they need no
-secrets and can run after every change. A project's existing local setup stays.
-A new setup can bring its own database, such as PGlite in process or
-PostgreSQL in a container, or use a PostgreSQL server installed on the
-machine; PGlite serves only tests without concurrent connections. The
-bootstrap does not install PostgreSQL. An agent installs it only from apt on
-Ubuntu or Homebrew on macOS, after asking the user, preferring the production
-major version when those packages provide it, and never adds a package
-repository or signing key to get another version. Only a server started for
-the run alone, such as a container or one initialized in a temporary
-directory, may turn off `fsync`; on a server shared with other databases, the
-run creates and drops its own database. Each test or test file gets its own
-data so the runner can run them in parallel, and concurrent agents and
-worktrees use separate databases. Where
-behavior depends on the hosted database, a run against it stays as a pre-merge
-check, using the one the repository names or reporting that it names none.
-Agents add new tests to a project whose database tests run only remotely, and
-move that setup to a local database only when the task covers test setup or
-speed; otherwise they propose the move in their report. Any software
-engineering question, including a conceptual overview or a comparison, starts
-with the `find-docs` skill and a lookup of every library it names in the
-vendor's first-party docs, with Context7 only as a last resort, never an answer
-from training data. Code work does too: before the first edit,
-agents read the project's context and the version it uses, look up each API
-and pattern the change relies on, and treat passing type checks and lint as
-proof the code compiles, not that it follows the docs. Their reports name the
-sources the work relied on and flag anything built without a lookup. When an
-agent fixes an audit or review finding, it updates the guidance to point to
-the design that owns the decision, explains what still needs judgment and
-retires obsolete instructions. Unless the reason is self-evident, it explains
-why the fix won and what would justify reconsidering it. Lessons go in the repository's `AGENTS.md` or
-the files it points to, with `CLAUDE.md` kept for Claude Code-only lessons and
-a decision's rationale going into the repository's decision records when it
-keeps them. A repository without agent guidance gets an `AGENTS.md`; a
-third-party project gets the rule proposed in the report instead. One-off slips
-such as typos are skipped, an existing rule is sharpened rather than repeated,
-an audit that only reports proposes the rule with each finding, and the final
-report and pull request description name the guidance that changed. Any
-change that makes a decision or fixes a bug whose cause was not obvious, by
-any route, also writes a decision or bug record in the same change and guards
-the bug with the strongest guardrail that fits, as
-[Decision And Bug Records](#decision-and-bug-records) describes; the incident
-goes in the record, not the guidance. The entry file points to `tools.md` for service access. It keeps the local
-command search and external write consent rules in view on every task.
+The [shared instructions](../agents/config/AGENTS.md) govern approval,
+parallel work, Git and pull requests, testing, documentation, records and
+service access. Use the linked source for the current rules and exceptions.
+For machine-level setup see [Integration Branches](#integration-branches)
+and [Full Test Suites](#full-test-suites). In a workspace-write sandbox
+without network access, Codex may ask for approval to fetch. A refusal
+falls under "Failures" in the shared instructions.
 
 The installer also seeds `~/.codex/hooks.json` when it is missing, adds a
 missing Git guard to an existing one, and refreshes
