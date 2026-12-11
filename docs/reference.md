@@ -497,9 +497,9 @@ machine. This command is the same on every platform and never installs anything:
 ```
 
 For installer development, follow [Installer watch](../.agents/skills/emi-dev-machines/rules/verification.md#installer-watch).
-Run `./scripts/watch-install.sh` with a local Docker Engine, network access and
-a trusted `~/projects/bws-agent` checkout. The script copies both committed
-tips into a disposable Ubuntu 24.04 container. It mounts no host directories
+Run `./scripts/watch-install.sh` with a local Docker Engine on `/var/run/docker.sock`, network access and
+a trusted `~/projects/bws-agent` checkout. The script captures both commit
+IDs before setup and copies those exact revisions into a disposable Ubuntu 24.04 container. It mounts no host directories
 and passes no credentials. It downloads real packages and removes the container
 on exit. The Ubuntu user has passwordless sudo inside that container only.
 

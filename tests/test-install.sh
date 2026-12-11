@@ -397,6 +397,13 @@ EOF
     rm "$fnm_bin"
   done
 
+  (
+    cd "$HOME"
+    FNM_DIR=./tools
+    install_fnm
+    install_node_runtime
+    [[ "$node_bin_dir" == fnm-fixture ]] || fail "lost the relative fnm install path"
+  )
   test_arch=aarch64
   test_hash="$FNM_ARM64_ZIP_SHA256"
   install_fnm
@@ -2484,7 +2491,7 @@ printf "fnm node wins over an nvm node the user's rc loaded\n"
 # data directory holds none. Call the loader directly with a fake Homebrew
 # prefix: the full block would run the host's real brew shellenv.
 brew_fnm_prefix="$temp_root/brew-fnm-prefix"
-mkdir -p "$brew_fnm_prefix/bin"
+mkdir -p "$brew_fnm_prefix/bin" "$temp_root/no-fnm/fnm"
 cp "$fnm_shell_dir/fnm" "$brew_fnm_prefix/bin/fnm"
 resolved_brew_fnm="$(env -u FNM_MULTISHELL_PATH -u FNM_TEST_SHELL HOME="$fnm_shell_home" \
   FNM_DIR="$temp_root/no-fnm" HOMEBREW_PREFIX="$brew_fnm_prefix" PATH="/usr/bin:/bin" bash -c "

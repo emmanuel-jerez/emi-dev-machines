@@ -808,8 +808,9 @@ install_pnpm() (
 # Installation and first use must agree before the shell reloads (B0010, B0035).
 # command -v can return a non-executable file and -x accepts a directory.
 installed_tool() {
-  local candidate
-  for candidate in "$(command -v "$1" 2>/dev/null)" "$2"; do
+  local candidate fallback="$2"
+  [[ "$fallback" == /* ]] || fallback="$PWD/$fallback"
+  for candidate in "$(command -v "$1" 2>/dev/null)" "$fallback"; do
     if [[ "$candidate" == /* && -f "$candidate" && -x "$candidate" ]]; then
       printf '%s\n' "$candidate"
       return 0

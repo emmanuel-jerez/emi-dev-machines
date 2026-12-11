@@ -4,10 +4,14 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 image=ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 bws="$HOME/projects/bws-agent"
-printf 'Watching %s with bws-agent %s\n' "$(git rev-parse HEAD)" "$(git -C "$bws" rev-parse HEAD)"
+tip="$(git rev-parse HEAD)"
+bws_tip="$(git -C "$bws" rev-parse HEAD)"
+printf 'Watching %s with bws-agent %s\n' "$tip" "$bws_tip"
 
 # An empty Docker config prevents automatic injection of the host's proxy credentials.
 config="$(mktemp -d)"
+unset DOCKER_CONTEXT DOCKER_TLS DOCKER_TLS_VERIFY DOCKER_CERT_PATH
+export DOCKER_CONFIG="$config" DOCKER_HOST=unix:///var/run/docker.sock
 container=
 cleanup() {
   if [[ -n "${container:-}" ]]; then docker rm -f "$container" >/dev/null; fi
@@ -15,19 +19,15 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 1' INT TERM HUP
-container="$(docker --config "$config" run -d --rm "$image" sleep 1h)"
+container="$(docker run -d --rm "$image" sleep 1h)"
 docker exec "$container" bash -ec '
   apt-get update -qq
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sudo git
   echo "ubuntu ALL=(ALL) NOPASSWD: ALL" >/etc/sudoers.d/ubuntu
   mkdir /home/ubuntu/projects
 '
-for project in emi-dev-machines bws-agent; do
-  source_dir=.
-  if [[ "$project" == bws-agent ]]; then source_dir="$bws"; fi
-  git -C "$source_dir" archive --prefix="$project/" HEAD |
-    docker cp - "$container:/home/ubuntu/projects/"
-done
+git archive --prefix=emi-dev-machines/ "$tip" | docker cp - "$container:/home/ubuntu/projects/"
+git -C "$bws" archive --prefix=bws-agent/ "$bws_tip" | docker cp - "$container:/home/ubuntu/projects/"
 docker exec "$container" chown -R ubuntu:ubuntu /home/ubuntu/projects
 
 docker exec -i -e USER=ubuntu -u ubuntu -w /home/ubuntu "$container" bash -se <<'WATCH'
