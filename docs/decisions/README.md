@@ -90,3 +90,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0044](0044-discover-service-access-in-the-current-session.md) | Discover service access in the current session | Proposed |
 | [0045](0045-watch-the-ubuntu-installer-in-a-disposable-container.md) | Watch the Ubuntu installer in a disposable container | Active |
 | [0046](0046-reserve-entry-space-for-shared-instructions.md) | Reserve entry space for shared instructions | Proposed |
+| [0047](0047-limit-only-the-two-global-instruction-entry-files.md) | Limit only the two global instruction entry files | Active |

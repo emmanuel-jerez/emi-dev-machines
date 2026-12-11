@@ -3,7 +3,7 @@
 - **Status:** Proposed (not yet confirmed by the owner)
 - **Date:** 2026-12-11
 - **Decided by:** the implementer, not yet confirmed by the owner
-- **Where:** Step 1.4 of the alignment plan, the verification rule "Entry files"
+- **Where:** PR #41, step 1.4 of the alignment plan, the verification rule "Entry files"
 - **Area:** `agents/config/AGENTS.md`, `claude/config/CLAUDE.md`, `scripts/check.sh`
 
 ## Context

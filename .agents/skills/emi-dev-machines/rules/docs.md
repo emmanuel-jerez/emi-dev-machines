@@ -23,7 +23,7 @@
   macOS, say which platform each command and each installer bullet applies to
   rather than describing one platform as the default.
 - **Owner choices:** Preserve the allowed options and their relative weight. Never add a rejected fallback or invent a preference between equal choices.
-- **Approval boundaries:** Test any trigger for a request or approval against the owner's original words. A rule must accept the instruction it came from (B0025).
+- **Approval boundaries:** Test approval against the owner’s words and equivalent requests. Keep examples distinct from the condition. A rule must accept the instruction it came from (B0025).
 - When a skill, workflow, or seed depends on a rule defined elsewhere, name
   that rule by its exact heading. Identify policy once at the start of a
   procedure and keep only local operations and recovery in its steps.

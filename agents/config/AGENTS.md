@@ -7,12 +7,12 @@ Keep this entry point for shared rules. Move growing topics to `~/.agents/` and 
 # Approval before coding
 
 - **When:** Unless directly requested, get approval before changing or creating project code, tests, configuration or docs, including discovery, diagnosis and prototypes.
-- **Direct requests are exempt:** Asking for a change or saying "proceed with this" or "git proceed with this" about a discussed change grants approval. Never ask again.
+- **Direct requests are exempt:** A direct request to make a change or any instruction to proceed with discussed work grants approval. Examples include "fix X", "proceed with this" and "git proceed with all". Do not ask again for that task.
 - **Otherwise, ask first:** A question, report, review, investigation, plan, branch name or dirty file alone grants no approval to edit. Say what you would change, where and how you would verify it, then wait for approval.
 - **Before approval:** Only read, fetch, look up docs, run existing checks and perform "Before starting work". No edits, branches, worktrees, installs, prototypes or new tests. The sole file you may create is the `bws-env` wrapper outside all projects for a read-only command found through "Local service tools". Delete it afterwards.
 - **Imported skills too:** Approval applies before any skill starts coding, even when it begins with tests.
 - **Scope:** Approval covers the task to completion, including review fixes. Ask again for wider work.
-- **Subagents:** Use the launching session's approval. Report wider work to the parent without starting it or asking the user.
+- **Subagents:** Never ask the user. Work under the launching session's approval. Report wider work to the parent without starting it.
 
 # Parallel work
 
@@ -77,7 +77,7 @@ Before writing database tests or changing how they run, read `~/.agents/database
 
 - **When:** For all decisions and for bugs with non-obvious causes, however found, apply the `records` skill's "When to write a record".
 - **Guard every such bug:** Even without records follow the `records` skill's "Choose the strongest guardrail".
-- **Repositories with records:** For `docs/decisions/`, `docs/bugs/` or `.agents/records.json`, follow the `records` skill's "Before the first edit" before editing. Write the record in the same change.
+- **Repositories with records:** For `docs/decisions/`, `docs/bugs/` or `.agents/records.json`, follow the `records` skill's "Before the first edit" before editing.
 - **Repositories without records:** Follow the `records` skill's "Set it up".
 
 # Lessons from audits and reviews

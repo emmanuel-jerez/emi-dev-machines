@@ -3,7 +3,7 @@
 - **Applies to:** `scripts/check.sh`, `tests/`, `hooks/`, `bin/`, `*.sh`, `*.mjs`
 
 - Follow [Verification](../../../../AGENTS.md#verification) for every change. The repository has no CI.
-- **Entry files:** Keep the shared and Claude seeds within the byte budgets in `scripts/check.sh` (D0046). Move task-specific detail to a linked topic and keep the reason for each rule.
+- **Entry files:** Keep the shared and Claude seeds within the byte budgets in `scripts/check.sh` (D0047, D0046). Move task-specific detail to a linked topic and keep the reason for each rule.
 - When several installer steps locate the same tool, give them one shared
   lookup and test first use in the installing shell, before a profile reload.
   Require a regular executable in the installer and the shell. Exercise a
