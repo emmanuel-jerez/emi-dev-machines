@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installer behavior tests. These run against a temporary HOME and never touch
-# the real machine, so they are safe on Ubuntu, on Alpine in CI, and on macOS.
+# the real machine, so they are safe on Ubuntu, on Alpine, and on macOS.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -123,7 +123,7 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
       printf 'install_bws_agent\n' >> "$installer_trace"
       return "$bws_agent_status"
     }
-    # Minimal CI environments may omit USER. Exercise the completion message
+    # Minimal environments may omit USER. Exercise the completion message
     # under nounset even when the developer's shell normally supplies it.
     unset USER
     main > "$temp_root/installer-output"

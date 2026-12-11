@@ -166,20 +166,21 @@ it to its own file in `~/.agents/` and link it from here.
 
 # Tools and data sources
 
-Verified 2026-09-24 on the reference Linux machine (codex-cli 0.156.1, logged in with ChatGPT); other machines may differ. The `codex_apps` connectors are deferred tools in Codex, so a plain tool inventory can miss them; run tool discovery to see them.
-
 ## Connected services
 
-| Service | Data / use | Claude (native MCP) | Codex (`codex_apps`) |
-|---|---|---|---|
-| Shopify | Store products, orders, customers, inventory, collections, discounts, ShopifyQL analytics, Admin GraphQL | Yes | Yes (37 tools) |
-| PostHog | Product analytics: SQL (HogQL), insights, funnels, retention, dashboards, feature flags, experiments, surveys, error tracking, logs, session data | Yes (`exec`) | Yes (`posthog_exec`) |
-| Slack | Read and search channels, threads, users, canvases; send, schedule, edit, delete messages | Yes | Yes (38 tools) |
-| Asana | Tasks, projects, portfolios, status updates, comments | Yes | Yes (27 tools) |
-| GitHub | Repos, PRs, reviews, issues, commits, branches, Actions runs and logs, merge | No native tools; use `gh-agent` through the `github-pr` skill (`gh` isn't installed) | Yes (89 tools) |
-| Figma | Design context, screenshots, variables, components, Code Connect, asset export and upload, FigJam | Needs sign-in | Yes (41 tools) |
-| Claude Docs | Shareable living docs | Yes | No |
-| OpenAI Sites | Hosted sites: deploy, versions, env vars, domains, logs | No | Yes (26 tools) |
+Discover tools in the current session before choosing a service. Codex can defer `codex_apps` tools until you search by name. A listed connector can still need sign-in. Check access with a read-only lookup when the task needs it.
+
+| Service | What to look for |
+|---|---|
+| Shopify | Products, orders, customers, inventory, collections, discounts, ShopifyQL and Admin GraphQL |
+| PostHog | Analytics, HogQL, insights, funnels, retention, dashboards, flags, experiments, surveys, errors, logs and sessions |
+| Slack | Messages, channels, threads, users and canvases |
+| Asana | Tasks, projects, portfolios, status updates and comments |
+| GitHub | Repositories, pull requests, issues and Actions. Use `gh-agent` through the `github-pr` skill for CLI access. |
+| Figma | Design context, screenshots, variables, components, Code Connect and exports |
+| Google Calendar | Calendars, events and availability |
+| Claude Docs and ChatGPT Space | Shared documents |
+| OpenAI Sites | Deployments, versions, environment variables, domains and logs |
 
 ## Local service tools
 
@@ -192,17 +193,12 @@ Some services are reached through a command on this machine instead of a connect
 
 ## Codex local tools
 
-- **Built in:** shell (full machine access when the sandbox is bypassed, otherwise limited by the configured sandbox), `apply_patch`, web search and fetch, image generation, image viewing, goals, and its own sub-agents.
-- **Plugins:** only Visualize (`visualize@openai-bundled`) is enabled. Codex can request plugin installs. Ask the user before installing or uninstalling anything.
+- **Session tools:** Check the current tool list for shell, browser, web, image and plugin capabilities. Ask the user before installing or uninstalling anything. Run JavaScript with `node` from the shell when needed.
 - **Skills:** `~/.codex/skills` and `~/.claude/skills` receive the same skills from emi-dev-machines's `skills/` directory, so both agents see identical skill guidance.
 
 ## Not available
 
-Follow "Local service tools" before treating a service as out of reach.
-
-- **Neither side:** Gmail, Google Calendar, Google Drive, Notion. On Claude's side these need sign-in in the claude.ai connector settings. They aren't installed in Codex.
-- **Claude only, needs sign-in:** Figma, Klaviyo, Meta, NetSuite, ShipBob, Vercel, Webflow, BigQuery, Microsoft 365, Cloudflare, Intelligems, Lifetimely, Loop, Docusign, Higgsfield, and others. In Claude Code, ask the user to authorize a connector when a task needs it; in Codex, report that the connector is unavailable.
-- **Codex on the reference machine:** no `node_repl`, no `cua_repl` or computer use, no browser automation plugins, and no Documents, PDF, Presentations, Spreadsheets, or Template Creator plugins. No local MCP servers are configured. Box, Outlook, SharePoint, and Teams aren't installed. For JavaScript, run `node` from the shell.
+Follow "Local service tools" before treating a service as out of reach. Report what is missing in this session. Ask for sign-in only when the tool reports that it needs authorization.
 
 ## Safety
 
