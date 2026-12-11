@@ -16,11 +16,15 @@ Discover tools in the current session before choosing a service. Codex can defer
 | Claude Docs and ChatGPT Space | Shared documents |
 | OpenAI Sites | Deployments, versions, environment variables, domains and logs |
 
-## Vercel
+## Service failures
 
-- **Vercel:** When `vercel-read-only` is installed, use it for projects, deployments, build logs, environment variable names, and domains. When a deployment fails, read its build log with `vercel-read-only build-logs` before you change or push anything because of the failure. It makes only read requests. If it refuses a project, say so rather than widening its allowlist.
-- **Its token:** `vercel-read-only` needs a token from Bitwarden Secrets Manager, so follow "Running a command that needs secrets" in the `bws-env` skill from bws-agent.
-- **Not installed:** Say so, then go by "Connected services" and "Not available".
+- **Use direct evidence:** Read the failed operation's own log before making changes or pushing a fix. If access is refused, report the limit and leave the allowlist intact.
+
+### Vercel
+
+- **Read-only access:** When installed, use `vercel-read-only` for projects, deployments, build logs, environment variable names and domains. For a failed deployment the log command is `vercel-read-only build-logs`.
+- **Credentials:** The token comes from Bitwarden Secrets Manager. Follow "Running a command that needs secrets" in the `bws-env` skill from bws-agent.
+- **Missing command:** Report its absence, then follow "Connected services" and "Not available".
 
 ## Codex local tools
 

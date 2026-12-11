@@ -3,7 +3,7 @@
 - **Found:** 2026-11-20, in PR #14 (review)
 - **Fixed in:** PR #14
 - **Area:** `agents/config/AGENTS.md`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/docs.md`, the bullet "When guidance encodes a choice the owner made" ("Before finishing a rule that decides what counts as a user's request or approval")
+- **Rule:** [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Approval boundaries"
 
 ## Symptom
 
