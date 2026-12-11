@@ -23,14 +23,11 @@
 
 ## Pull-request descriptions
 
-Copy `.github/pull_request_template.md` to a draft outside the repository, such
-as `/tmp/pr-description.md`, and fill it in there. Never edit the checked-in template to write a
-description. The description is the record for everyone who will not read the
-diff.
+Copy `.github/pull_request_template.md` to a draft outside the repository
+and fill it in there. Follow the `git-proceed` skill's "Workflow" and
+"PR Record". `./scripts/check.sh` compares the template headings against the
+`mr-pr-description` skill's "Target Format".
 
-- Follow the `git-proceed` skill's "Workflow" and "PR Record" and the
-  `mr-pr-description` skill's "Target Format". `./scripts/check.sh` verifies
-  that the repository template's headings match that format.
 - Under `## What's different now`, cover the bootstrap concerns the change
   touches: what a fresh machine gets, what happens on an existing machine
   (migration, backups, and user-owned configuration left alone), which platform
@@ -38,11 +35,7 @@ diff.
   security-relevant trade-off in privilege, BWS or credential handling, remote
   artifact provenance, or destructive-command scope. Say plainly when the
   change affects no machine state.
-- Keep code-level names to the minimum the owner needs, most often a command
-  under `## How we know it works` or in a `Before merge:` or `After merge:`
-  step. Facts only a later agent needs go under `## Technical details`.
-- Use `## How we know it works` task-list checkboxes only for commands that
-  actually ran and meaningful manual checks, and name any skipped check. Record
+- Under `## How we know it works` name any skipped check and record
   the fresh independent review outcome from `workflows/mr-review-loop.md`,
   including the rounds, redesigns, and reviews it took, the guidance lessons
   it recorded, and any persistent concern, and link any break-out

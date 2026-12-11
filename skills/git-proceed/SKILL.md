@@ -212,7 +212,7 @@ Never count an unwatched result as verified.
      `bws-env` skill rather than reproducing an incomplete credential command
      here
    - for GitHub follow the `github-pr` skill's "Safe Workflow". Follow "Integration Branch" here for the base and closing line.
-   - keep title and description current as "PR Record" describes
+
 13. Finish any unavoidable post-creation self-link or provenance update in one
     coherent batch. Start independent review only after the source tip and
     PR description are stable.
@@ -307,21 +307,14 @@ process uses that instead.
 
 ## PR Record
 
-The title and description are the durable explanation for the reader the
-`mr-pr-description` skill's "Who reads it" names.
+Follow "PR titles and descriptions" in the shared instructions. For every
+draft and update, use the `mr-pr-description` skill's "Who reads it",
+"Target Format", "Workflow", "Title" and "Pre-publish Self-check". See
+[Existing PR Follow-ups](#existing-pr-follow-ups) for when to revise it.
 
-- Follow "PR titles and descriptions" in the shared instructions and use
-  the required repository template. Apply the `mr-pr-description` skill's
-  "Title" and "Pre-publish Self-check" on each update. See
-  [Existing PR Follow-ups](#existing-pr-follow-ups) for when to revise the description.
-- Describe the requested outcome, why it matters, what is observably different,
-  who or what is affected, and the relevant failure behavior or limits.
-- Describe behavior and decisions rather than narrating files, symbols, or
-  commit history.
 - Put the evidence from [Watch it work](#watch-it-work) under
   `## How we know it works` in the pull request description.
-- Record material risks, migrations, configuration changes, manual rollout
-  steps, deferred work, and judgment calls where the reader will see them.
+- Include deferred work and judgment calls that affect the reader.
 - Name the agent guidance added or changed under the shared
   `Lessons from audits and reviews` instructions.
 - Explain material scope decisions and corrections to stale plan assumptions so
@@ -361,22 +354,12 @@ review.
 
 ## Existing PR Follow-ups
 
-If the branch already has an open PR, treat any additional
-requested work on that branch as an update to the existing PR.
+Use the existing PR for the branch unless the user explicitly requests a
+second PR. After pushing follow-up changes:
 
-After implementing, verifying, committing, and pushing follow-up changes:
-
-- Re-read the existing PR title and description.
-- Update the description when the new commits change scope, behavior,
-  verification, risks, screenshots, rollout, migration notes, or user-facing details.
-- Re-check the title against the full revised description and update it when it
-  no longer encompasses the complete scope.
-- Preserve useful existing description content; revise it instead of replacing it
-  blindly.
-- Add or update the verification/test plan to include commands run for the
-  follow-up changes.
-- Do not create a second PR for the same branch unless the user explicitly
-  asks for one.
+- Revise the description through [PR Record](#pr-record) when commits change
+  scope, behavior, verification, risks, screenshots, rollout, migration notes
+  or user-facing details. Include commands run for the follow-up.
 - Mention in the final response whether the existing PR description was
   updated or why no description update was needed.
 

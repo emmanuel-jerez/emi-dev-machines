@@ -34,7 +34,9 @@
 - When a skill, workflow, or seed depends on a rule defined elsewhere, name
   that rule by its exact heading. Identify policy once at the start of a
   procedure and keep only local operations and recovery in its steps.
-  Match each citation to the decision text for that platform. Before cutting a copy, check that its destination covers
+  Check the whole task across skills, including updates to existing work.
+  Match each citation to the decision text for that platform.
+  Before cutting a copy, check that its destination covers
   every constraint and fallback, or retain the local difference. Do not restate the rule, including its commands, flags, or
   trigger list: restated copies drift apart, while a heading reference stays
   searchable and keeps one definition. In a seed, write a pointer to a

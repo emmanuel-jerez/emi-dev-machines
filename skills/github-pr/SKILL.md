@@ -62,12 +62,11 @@ same token for `https://github.com` through gh-agent's credential helper, so
    is allowed.
 2. Use the `git-proceed` skill's "Workflow" for worktree setup, branch selection,
    commits and pushing. gh-agent does not push.
-3. Use the same workflow's "PR Record" for the title and body.
-4. Check whether the branch already has a pull request with `gh-agent pr view`
-   or `gh-agent pr list`. If it does, update that one and read its current
-   title and body before replacing them. `gh-agent pr create` shows an
-   existing pull request instead of opening a duplicate.
-5. Review the draft against the `mr-pr-description` skill's "Who reads it" section.
+3. Find the branch's pull request with `gh-agent pr view` or `gh-agent pr list`.
+   `gh-agent pr create` shows an existing pull request instead of opening a duplicate.
+4. Follow the `git-proceed` skill's "Existing PR Follow-ups" for an existing branch PR.
+5. For drafts and revisions use the `git-proceed` skill's "PR Record". Review the
+   GitHub draft for the audience in the `mr-pr-description` skill's "Who reads it".
 6. Write the body to a file with a file-writing tool, inside the current
    trusted workspace, and review it.
 7. Create or update:
