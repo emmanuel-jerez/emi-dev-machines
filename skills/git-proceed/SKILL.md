@@ -171,11 +171,8 @@ files, caches, ports, databases, or Git state.
      describes
    - put the sources the `find-docs` skill's "Before writing code" section
      asks you to name under the PR description's `## What to watch`
-6. Verify with the most relevant project-native command available:
-   - tests, type checks, lint, format checks, build, or a focused smoke test
-   - explain any verification that cannot be run
-   - exercise the bounded success and failure behavior implied by the change
-     before asking a reviewer to discover missing deterministic cases
+6. Follow the shared seed's "Watch it work" rule before review. Use the
+   repository's verification workflow for the changed behavior.
 7. If the work implements an item from a saved execution plan, update the plan
    after implementation and verification but before publication:
    - record verified facts and mark the delivered item complete
@@ -331,7 +328,8 @@ The title and description are the durable explanation for the reader the
   who or what is affected, and the relevant failure behavior or limits.
 - Describe behavior and decisions rather than narrating files, symbols, or
   commit history.
-- List only verification that actually ran, and say what each result proves.
+- Under the shared seed's "Watch it work" rule, distinguish what you saw
+  from what the checks proved. Identify any unverified behavior.
 - Record material risks, migrations, configuration changes, manual rollout
   steps, deferred work, and judgment calls where the reader will see them.
 - Name the agent guidance added or changed under the shared

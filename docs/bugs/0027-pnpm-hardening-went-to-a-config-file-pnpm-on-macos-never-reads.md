@@ -4,7 +4,6 @@
 - **Fixed in:** PR #20
 - **Area:** `scripts/lib/common.sh`
 - **Rule:** `.agents/skills/emi-dev-machines/rules/security-env.md` (write a tool's user configuration where the tool reports reading it)
-- **Guard:** `tests/test-install.sh`
 
 ## Symptom
 

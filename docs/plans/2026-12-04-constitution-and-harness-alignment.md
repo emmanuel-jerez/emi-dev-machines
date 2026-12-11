@@ -1,6 +1,6 @@
 # Plan: bring the global harness and this repository to the fantasy app's constitution and guidance model
 
-- **Status:** owner decisions confirmed on 2026-12-04 ("git proceed with recommendations and all decisions are confirmed"). The plan text, including the constitution's generic wording the owner asked to sign off, is reviewed in its own pull request; no step has started. What has landed, its PRs and the next step are in "Progress".
+- **Status:** owner decisions confirmed on 2026-12-04 ("git proceed with recommendations and all decisions are confirmed"). The plan text, including the constitution's generic wording the owner asked to sign off, is reviewed in its own pull request; the overlapping design-first changes are tracked below. What has landed, its PRs and the next step are in "Progress".
 - **Written against:** emi-dev-machines `main` at `30b2188`; the fantasy app (`/home/emi/projects/emi-premier-league-fantasy-app`) `main` at `5a17adf`. Line numbers are from those commits; when one has moved, find the target by searching for the quoted text.
 - **Audience:** the coding agent that carries out the plan. Read the whole file before the first step.
 - **Origin:** a planning conversation between the owner and an agent on 2026-12-04: six read-only investigations (the global seeds, the skills and repository guidance, the records skill against the fantasy app's tool, watching installer runs, aligning the fantasy app, and an element-by-element gap analysis). The owner answered every open question; one reading of an answer, under "Records tool", is flagged in the plan's PR for the owner to correct if it is wrong.
@@ -271,22 +271,24 @@ Check these before relying on them; report what you find.
 
 ## Progress
 
+The owner requested the design-first review across both projects on 2026-12-11. D0043 covers the overlap below, ahead of the broader rollout. It records the confirmation of D0029 and D0030. The owner waived step 5.2 for D0043 alone on 2026-12-11. The installer watch remains required for later changes to installed code. Resume the broader rollout with the remaining confirmations in step 1.0 when requested. Keep the app’s independent constitution and records check until step 7’s dependencies are met.
+
 | Step | State | PR |
 |---|---|---|
-| Plan | in review | #30 |
-| 1.0 Record the owner's confirmations | not started | |
+| Plan | merged | #30 |
+| 1.0 Record the owner's confirmations | D0029 and D0030 confirmed. D0027 and D0028 remain. | |
 | 1.1 Fix the drift | not started | |
 | 5.2 Installer watch (lands here, before 1.2) | not started | |
 | 1.2 Move reference material out | not started | |
 | 1.3 Copies become pointers | not started | |
 | 1.4 Rules about classes | not started | |
-| 2.1 Cut the Guard machinery | not started | |
-| 2.2 Classes name their guard | not started | |
-| 2.3 Rules instead of lessons | not started | |
+| 2.1 Cut the Guard machinery | implemented in D0043, migration notices retained | |
+| 2.2 Classes name their guard | implemented in D0043 | |
+| 2.3 Rules instead of lessons | D0043 makes lessons optional and prints Rule pointers. Resolution, tags and topic routing remain. | |
 | 3.1 Constitution and floor | not started | |
 | 4.1 Global writing and checks | not started | |
 | 4.2 This repository's structure | not started | |
 | 4.3 One rule per bullet, tagged | not started | |
-| 5.1 Verification is watching | not started | |
+| 5.1 Verification is watching | D0043 adds the working-results rule and PR evidence. Repoint it when the constitution moves. | |
 | 6 Check cases | not started | |
 | 7 Fantasy app alignment | not started | |

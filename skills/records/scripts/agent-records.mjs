@@ -4,10 +4,8 @@
 //
 //   agent-records <paths...>        For these files: the topic files whose rules cover them, the
 //                                   active decisions that govern them, and the bug records that
-//                                   name them, each bug with its lesson and the checks that guard it.
-//   agent-records staged            Only the unguarded bug records for the staged files; prints
-//                                   nothing when none matches. For a pre-commit hook.
-//   agent-records check             Fail when a record, index, guard, link, anchor, cited ID or
+//                                   name them, each bug with its rule and class if known.
+//   agent-records check             Fail when a record, class, index, link, anchor, cited ID or
 //                                   budget is wrong. For the project's check command.
 //   agent-records index             Write the generated index tables and bug-class lists.
 //   agent-records new bug|decision <title...>
@@ -32,8 +30,6 @@ const DEFAULTS = {
   classes: 'docs/bugs/classes.md',
   documents: [],
   citers: [],
-  guards: [],
-  guardRequirements: [],
   budgets: {},
   checkAreas: true,
 };
@@ -75,9 +71,14 @@ function loadConfig(root, configPath) {
   } catch (error) {
     throw new UsageError(`agent-records: ${file} is not valid JSON: ${error.message}`);
   }
-  const unknown = Object.keys(parsed).filter((key) => !(key in DEFAULTS) && !key.startsWith('$'));
+  // Older projects can migrate their class descriptions and settings in the same change.
+  const retired = ['guards', 'guardRequirements'].filter((key) => key in parsed);
+  if (parsed.budgets?.topic !== undefined) retired.push('budgets.topic');
+  if (parsed.budgets?.entry?.bullet !== undefined) retired.push('budgets.entry.bullet');
+  if (retired.length) console.error(`agent-records: remove unused settings from ${file}: ${retired.join(', ')}`);
+  const unknown = Object.keys(parsed).filter((key) => !(key in DEFAULTS) && !retired.includes(key) && !key.startsWith('$'));
   if (unknown.length > 0) throw new UsageError(`agent-records: ${file} has unknown keys: ${unknown.join(', ')}`);
-  return { ...DEFAULTS, ...parsed, configFile: file };
+  return { ...DEFAULTS, ...parsed, configFile: file, legacy: retired.length > 0 };
 }
 
 function makeRepo(root, config) {
@@ -91,7 +92,7 @@ function makeRepo(root, config) {
   /** The repository's files, tracked or new and not ignored: the one list lookups and checks use. */
   const files = (...paths) =>
     git('ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...paths).filter((file) => existsSync(abs(file)));
-  return { root, config, abs, exists, isFile, read, git, files };
+  return { root, config, abs, exists, isFile, read, files };
 }
 
 // --- parsing -----------------------------------------------------------------
@@ -130,7 +131,7 @@ function parseDoc(raw) {
     const body = part.replace(/^## .*\n?/, '').trim().replace(/\s*\n\s*/g, ' ');
     if (heading !== undefined && body) sections.set(heading, body);
   }
-  return { text, title, fields, sections, unread };
+  return { title, fields, sections, unread };
 }
 
 /** The files a header line names in backticks: a repository path, a bare file name or `*.ext`. */
@@ -234,7 +235,8 @@ function readTopics(repo) {
 function readClasses(repo) {
   const file = repo.config.classes;
   if (!repo.exists(file)) return { preamble: '', classes: [], missing: true };
-  const [preamble = '', ...sections] = repo.read(file).split(/^(?=## )/m);
+  const sections = repo.read(file).split(/^(?=## )/m);
+  const preamble = sections[0].startsWith('## ') ? '' : sections.shift();
   const classes = sections.map((text) => {
     const heading = /^## (.+)$/m.exec(text)?.[1] ?? '';
     return { anchor: slug(heading), heading, text };
@@ -244,7 +246,6 @@ function readClasses(repo) {
 
 const field = (record, name) => record.doc.fields.get(name);
 const areas = (record) => backticked(field(record, 'Area'));
-const guards = (record) => backticked(field(record, 'Guard'));
 const superseded = (record) => Boolean(field(record, 'Status')?.startsWith('Superseded'));
 const recordClasses = (record) =>
   [...(field(record, 'Class') ?? '').matchAll(/\]\([^)#]*#([^)]+)\)/g)].map((match) => match[1]);
@@ -299,26 +300,17 @@ function which(named) {
   return named.length > 3 ? `${shown} and ${named.length - 3} more` : shown;
 }
 
-function printRecords(found, withLesson) {
+function printRecords(found) {
   for (const { item, named } of found) {
     console.log(`  ${item.id} ${item.title} (${which(named)})`);
     console.log(`        ${item.file}`);
-    const lesson = withLesson ? item.doc.sections.get('How to avoid it') : undefined;
-    // A terminal cannot follow a relative link, so keep only its text.
-    if (lesson) console.log(`        Lesson: ${lesson.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')}`);
-    const guardedBy = guards(item);
-    if (guardedBy.length > 0) console.log(`        Guarded by: ${guardedBy.join(', ')}`);
+    if (item.folder === 'bugs') {
+      console.log(`        Rule: ${field(item, 'Rule') ?? 'missing'}`);
+      const lesson = item.doc.sections.get('How to avoid it');
+      if (lesson) console.log(`        Lesson: ${lesson.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')}`);
+      if (field(item, 'Class')) console.log(`        Class: ${field(item, 'Class')}`);
+    }
   }
-}
-
-
-function staged(repo) {
-  const files = repo.git('diff', '--cached', '--name-only', '-z');
-  // The project's check, which the hook runs next, fails on a guarded bug's cause by itself.
-  const unguarded = matching(readRecords(repo, 'bugs'), areas, files).filter(({ item }) => guards(item).length === 0);
-  if (unguarded.length === 0) return;
-  console.log('Bug records for the files in this commit that no check guards. Check the change does not bring one back:');
-  printRecords(unguarded, true);
 }
 
 function lookup(repo, args) {
@@ -336,13 +328,11 @@ function lookup(repo, args) {
   } else console.log(`No topic file covers these files; ${repo.config.entry} routes the rest.`);
   if (decisions.length > 0) {
     console.log('Decisions that govern them. Read one before proposing an alternative:');
-    printRecords(decisions, false);
+    printRecords(decisions);
   }
   if (bugs.length > 0) {
-    console.log(
-      'Bug records for them. Read an unguarded one in full before changing the code its fix put there; a guarded one only before changing or disabling its guard, or when the guard fails:',
-    );
-    printRecords(bugs, true);
+    console.log('Bug records for them. Read their rules and class guards. Open the record when those leave a question:');
+    printRecords(bugs);
   } else console.log('No bug record names these files.');
 }
 
@@ -361,7 +351,7 @@ function indexSection(text) {
 function indexCell(folder, record) {
   const value = field(record, FIELDS[folder].column) ?? '';
   if (folder === 'bugs') return value.replace(/ \(.*$/, '');
-  return /^Superseded by \[[^\]]+\]\([^)]+\)/.exec(value)?.[0] ?? value.split(' ')[0] ?? '';
+  return /^Superseded by \[[^\]]+\]\([^)]+\)/.exec(value)?.[0] ?? STATUS.exec(value)?.[0] ?? value;
 }
 
 /** Each generated file with the content it should have: the index tables and the class lists. */
@@ -412,25 +402,6 @@ function writeIndexes(repo, only) {
 
 // --- check -------------------------------------------------------------------
 
-function overBudget(file, text, budget) {
-  const problems = [];
-  const size = Buffer.byteLength(text);
-  if (budget.file && size > budget.file)
-    problems.push(`${file}: ${size} bytes, over its ${budget.file}-byte budget; move a section into a topic file or split the file`);
-  if (budget.bullet)
-    for (const [index, line] of text.split('\n').entries()) {
-      const bytes = Buffer.byteLength(line);
-      if (line.startsWith('- ') && bytes > budget.bullet)
-        problems.push(`${file}:${index + 1}: a ${bytes}-byte bullet, over the ${budget.bullet}-byte cap; move any narration of past incidents to its record, or split the bullet`);
-    }
-  return problems;
-}
-
-function listFiles(repo, patterns) {
-  if (patterns.length === 0) return [];
-  return repo.files().filter((file) => matchesPatterns(file, patterns));
-}
-
 function checkRecord(repo, record, known, files, problems) {
   const { config } = repo;
   for (const name of FIELDS[record.folder].required)
@@ -460,30 +431,13 @@ function checkRecord(repo, record, known, files, problems) {
 
   // `agent-records <paths>` finds a bug record only by the paths in its Area line.
   if (area.length === 0) problems.push(`${record.file}: its Area line names no file or folder in backticks`);
-  if (!record.doc.sections.has('How to avoid it'))
-    problems.push(`${record.file}: has no "How to avoid it" section for its lesson`);
+  for (const name of ['Symptom', 'Cause', 'Fix'])
+    if (!record.doc.sections.has(name)) problems.push(`${record.file}: has no "${name}" section`);
 
-  // A guard names the record it enforces, so neither can be dropped without the other.
-  if (field(record, 'Guard') !== undefined) {
-    const named = guards(record);
-    if (named.length === 0) problems.push(`${record.file}: its Guard line names no check in backticks`);
-    for (const requirement of config.guardRequirements)
-      if (area.some((entry) => areaNamesFile(requirement.area, entry) || entry.startsWith(requirement.area)) && !named.includes(requirement.guard))
-        problems.push(`${record.file}: its Area names ${requirement.area}, so its Guard needs ${requirement.guard} too: ${requirement.reason}`);
-    for (const guard of named) {
-      if (!matchesPatterns(guard, config.guards))
-        problems.push(
-          `${record.file}: its Guard ${guard} is not a check the project runs; only files matching "guards" in ${CONFIG_FILE} count, and a pattern belongs there only once the project's check runs it`,
-        );
-      else if (!repo.isFile(guard))
-        problems.push(`${record.file}: its Guard names ${guard}, which is not a file`);
-      else if (!new RegExp(`\\b${record.id}\\b`).test(repo.read(guard)))
-        problems.push(`${record.file}: its Guard ${guard} does not cite ${record.id}`);
-    }
-  }
-  if (field(record, 'Class') !== undefined) {
+  const classLine = field(record, 'Class');
+  if (classLine !== undefined && !classLine.startsWith('none;')) {
     const linked = recordClasses(record);
-    if (linked.length === 0) problems.push(`${record.file}: its Class line links no class in ${config.classes}`);
+    if (linked.length === 0) problems.push(`${record.file}: its Class line links no class in ${config.classes}. Link one or write "none; no class fits"`);
     for (const anchor of linked)
       if (!known.has(anchor)) problems.push(`${record.file}: Class names ${anchor}, which ${config.classes} lacks`);
   }
@@ -519,9 +473,16 @@ function check(repo) {
   const { classes, missing } = readClasses(repo);
   if (missing) problems.push(`${config.classes}: missing; run agent-records init`);
   const known = new Set(classes.map((bugClass) => bugClass.anchor));
-  for (const { heading, text } of classes)
+  for (const { heading, text } of classes) {
     if ((text.match(RECORDS_LINE) ?? []).length !== 1)
       problems.push(`${config.classes}: "${heading}" needs exactly one line starting "Records:"`);
+    const guards = text.match(/^Its guard:.*$/gm) ?? [];
+    if (guards.length !== 1 || !guards[0].slice('Its guard:'.length).trim()) {
+      const message = `${config.classes}: "${heading}" needs one nonempty "Its guard:" line. Say what prevents the class or what still needs review.`;
+      if (config.legacy && !guards.length) console.error(message);
+      else problems.push(message);
+    }
+  }
 
   const records = new Map();
   const repoFiles = repo.files();
@@ -555,14 +516,15 @@ function check(repo) {
     if (!topic.doc.fields.has('Applies to')) problems.push(`${topic.file}: missing the "Applies to" line`);
     if (!routerText.includes(path.posix.relative(path.posix.dirname(router), topic.file)))
       problems.push(`${router}: does not name ${topic.file}, so no agent is routed to it`);
-    if (config.budgets.topic) problems.push(...overBudget(topic.file, topic.doc.text, config.budgets.topic));
   }
-  if (config.budgets.entry && repo.exists(config.entry))
-    problems.push(...overBudget(config.entry, repo.read(config.entry), config.budgets.entry));
+  const limit = config.budgets.entry?.file;
+  if (limit && repo.isFile(config.entry)) {
+    const size = Buffer.byteLength(repo.read(config.entry));
+    if (size > limit) problems.push(`${config.entry}: ${size} bytes, over its ${limit}-byte budget. Move a section into a topic file.`);
+  }
 
-  // A Guard that is not a file was reported above; only files are read for citations.
-  const citers = new Set([...listFiles(repo, config.citers), ...[...records.values()].flatMap(guards).filter(repo.isFile)]);
-  for (const document of [...documents, ...citers]) {
+  const citers = repoFiles.filter((file) => matchesPatterns(file, config.citers));
+  for (const document of new Set([...documents, ...citers])) {
     if (!repo.isFile(document)) {
       if (documents.has(document)) problems.push(`${document}: listed in the config but not a file`);
       continue;
@@ -586,7 +548,7 @@ function check(repo) {
 const TEMPLATES = {
   decisions: `# NNNN. Title in the imperative
 
-- **Status:** Active | Proposed (not yet confirmed by the owner) | Superseded by [NNNN](NNNN-slug.md)
+- **Status:** Active | Active, amends [NNNN](NNNN-slug.md) | Active, amended by [NNNN](NNNN-slug.md): what changed | Proposed (not yet confirmed by the owner) | Superseded by [NNNN](NNNN-slug.md)
 - **Date:** YYYY-MM-DD
 - **Decided by:** the owner | agreed in review | the implementer, accepted by the owner | the implementer, not yet confirmed by the owner
 - **Where:** PR #n; the guidance section that holds the rule
@@ -614,8 +576,7 @@ The condition that would reopen the decision, or "No planned revisit."
 - **Fixed in:** PR #n
 - **Area:** the files or folders involved, each in backticks
 - **Rule:** the guidance section that now prevents it
-- **Class:** optional; the class it belongs to, as a link to its heading in the classes file
-- **Guard:** optional; the checks that fail when the cause comes back, each in backticks and citing this record's ID
+- **Class:** optional, a link to the class heading or "none; no class fits" after checking
 
 ## Symptom
 
@@ -627,11 +588,7 @@ The mechanism, precisely enough that someone could recognise it elsewhere.
 
 ## Fix
 
-What changed, and why that fix won over the obvious alternative.
-
-## How to avoid it
-
-The general rule, in a sentence or two. \`agent-records\` prints it as the record's lesson.
+What changed, why it addresses the cause, and what remains to check.
 `,
 };
 
@@ -644,12 +601,12 @@ One file per decision: what was decided, why, and which alternatives were reject
 
 Read a record before proposing an alternative to anything the guidance states as decided. Do not propose an alternative a record lists as rejected unless its "Revisit when" condition has come true or the owner asks.
 
-Never rewrite an accepted record to say something new: set its Status to "Superseded by" with a link to the new record, and write the new one. Small corrections (a typo, a broken link, a PR number) can be edited in place.`
+Keep the accepted decision as history. Link its replacement with "Superseded by", or link a partial change with "amended by" and link back with "amends" in the new record. Small corrections (a typo, a broken link, a PR number) can be edited in place.`
       : `# Bug records
 
 One file per bug whose cause was not obvious from its symptom: what went wrong, the mechanism, how it was fixed, and the rule it produced. The rules themselves live in the agent guidance; these records keep the incident, so an agent can recognise the same trap elsewhere and does not "simplify" a fix back into the bug.
 
-Before changing code a record's Area names, read the record, unless its Guard line names a check that fails when its cause comes back; read a guarded record before changing or disabling that check, or when it fails. \`agent-records <files>\` lists them.`;
+Before changing code a record's Area names, read the rule and class guard that apply to it. Find them with \`agent-records <files>\`. Read the full record when those leave a question.`;
   return `${intro}
 
 ## Format
@@ -669,7 +626,7 @@ const CLASSES_TEMPLATE = `# Bug classes
 
 The kinds of bug that have come back more than once. Each class says how to recognise it and what the fixes had in common; its records hold the incidents. Check a change against every class before opening a pull request.
 
-A bug record joins a class with a \`Class\` line that links its heading here. The record lists are generated by \`agent-records index\`. Add a class when a second bug of one kind arrives, and tag both records.
+A bug record joins a class with a \`Class\` line that links its heading here. Give each class one "Its guard:" line naming what prevents it or what still needs review, and one "Records:" line. The record lists are generated by \`agent-records index\`. Add a class when a second bug of one kind arrives, and tag both records.
 `;
 
 function today() {
@@ -716,7 +673,7 @@ function init(repo) {
   writeIndexes(repo, created);
   console.log(created.length > 0 ? `Created:\n${created.map((file) => `  ${file}`).join('\n')}` : 'Nothing to create.');
   console.log(
-    'Next: name the records policy in the agent guidance, run `agent-records check` from the project check and `agent-records staged` from the pre-commit hook, each skipped with a message where the command is not installed. See the records skill, "Wire it into the project".',
+    'Next: name the records policy in the agent guidance, and run `agent-records check` from the project check. Skip it with a message where the command is not installed. See the records skill, "Wire it into the project".',
   );
 }
 
@@ -733,7 +690,7 @@ function main(argv) {
       configPath = argv[++i];
       if (configPath === undefined) throw new UsageError('agent-records: --config needs a file.');
     } else if (afterDashes < 0 && (argv[i] === '-h' || argv[i] === '--help')) {
-      console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 20).map((line) => line.replace(/^\/\/ ?/, '')).join('\n'));
+      console.log(readFileSync(new URL(import.meta.url), 'utf8').split(/\r?\n\r?\n/, 1)[0].split('\n').slice(1).map((line) => line.replace(/^\/\/ ?/, '')).join('\n'));
       return;
     } else args.push(argv[i]);
   }
@@ -744,7 +701,7 @@ function main(argv) {
   if (command === undefined) throw new UsageError('agent-records: name the files to look up, or a command; see agent-records --help.');
   if (command === 'check') return check(repo);
   if (command === 'index') return writeIndexes(repo);
-  if (command === 'staged') return staged(repo);
+  if (command === 'staged') return console.error('agent-records: remove the retired `agent-records staged` call from the pre-commit hook.');
   if (command === 'init') return init(repo);
   if (command === 'new') return newRecord(repo, rest[0], rest.slice(1));
   return lookup(repo, args);

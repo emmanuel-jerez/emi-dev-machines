@@ -1,8 +1,8 @@
 # 0029. Keep a Guard line only where its check is shown to cover the whole cause
 
-- **Status:** Proposed (not yet confirmed by the owner)
+- **Status:** Superseded by [0043](0043-guard-bug-classes-at-their-source.md)
 - **Date:** 2026-11-24
-- **Decided by:** the implementer, not yet confirmed by the owner
+- **Decided by:** the implementer, confirmed by the owner on 2026-12-04
 - **Where:** PR #16; the `records` skill's "Choose the strongest guardrail"
 - **Area:** `skills/records/SKILL.md`, `docs/bugs/`
 

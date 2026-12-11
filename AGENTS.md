@@ -127,9 +127,9 @@ which adds only Claude-specific workflow notes.
 This repository keeps records as the shared seed's "Decision and bug records"
 rule and the `records` skill describe; `.agents/records.json` sets the layout.
 
-- Before the first edit, run `agent-records <files>`, or
-  `node skills/records/scripts/agent-records.mjs <files>` where the command is
-  not installed yet, and read what it names.
+- Before the first edit, run `node skills/records/scripts/agent-records.mjs <files>`
+  and read what it names. Use that in-tree tool for all record commands here,
+  since an installed copy can predate this checkout (D0030, D0043).
 - Rules here and in `.agents/skills/emi-dev-machines/rules/` cite their
   records as the `records` skill's "When to write a record" section says.
 - Files the installer copies onto a machine, such as the seeds, `skills/`,
@@ -138,6 +138,11 @@ rule and the `records` skill describe; `.agents/records.json` sets the layout.
   format examples (D0027).
 
 ## Verification
+
+Follow "Watch it work" in the [shared seed](agents/config/AGENTS.md#working-results)
+(D0043). The user is the owner on a fresh or existing machine, or the agent
+running a tool. Use the isolated fixtures in the verification rules for
+installer work. Name any behavior they cannot show.
 
 Run `./scripts/check.sh` for repository changes. Update the README and `docs/reference.md` whenever
 installation behavior, safety defaults, or managed commands change.
