@@ -3,7 +3,7 @@
 - **Status:** Active, supersedes [0029](0029-keep-a-guard-line-only-where-its-check-is-shown-to-cover-the-whole-cause.md), amends [0030](0030-keep-this-repository-s-records-with-the-in-tree-tool-and-the-local-rules.md) and [0031](0031-ship-agent-records-as-one-installed-command-inside-the-records-skill.md)
 - **Date:** 2026-12-11
 - **Decided by:** the owner, approving the design-first review across both projects and the records changes in the [alignment plan](../plans/2026-12-04-constitution-and-harness-alignment.md#owner-decisions)
-- **Where:** [Working results](../../agents/config/AGENTS.md#working-results), [Choose the strongest guardrail](../../skills/records/SKILL.md#choose-the-strongest-guardrail), [PR Record](../../skills/git-proceed/SKILL.md#pr-record)
+- **Where:** PR #34; [Watch it work](../../skills/git-proceed/SKILL.md#watch-it-work), [Working results](../../agents/config/AGENTS.md#working-results), [Choose the strongest guardrail](../../skills/records/SKILL.md#choose-the-strongest-guardrail), [PR Record](../../skills/git-proceed/SKILL.md#pr-record)
 - **Area:** `skills/records/`, `skills/git-proceed/SKILL.md`, `agents/config/AGENTS.md`, `tests/agent-records.test.mjs`, `.agents/records.json`, `docs/bugs/`, `AGENTS.md`
 
 ## Context
@@ -16,7 +16,7 @@ Remove the choice that caused the mistake where possible. Keep evidence for dist
 
 Describe protection once per class, including gaps. Drop the nine Guard headers here, keep the underlying tests and replace the staged reminder with rule and class pointers at lookup time. New records carry Symptom, Cause and Fix. Older lessons remain readable where rules have yet to absorb them. Keep the entry file budget as a routing constraint. The CLI warns older projects about obsolete settings and hooks so they can migrate without blocking a commit.
 
-Use the in-tree tool for this repository, since an installed version can expect the old format. Installed clients pick up the revised seed and skill together on their next full install.
+Use the in-tree tool for this repository, since an installed version can expect the old format. The verification rule lives in the skill so a skills-only update works with an older seed. A full install also applies it outside pull requests.
 
 ## Rejected alternatives
 

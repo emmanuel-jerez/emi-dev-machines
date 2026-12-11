@@ -144,7 +144,7 @@ it to its own file in `~/.agents/` and link it from here.
 # Working results
 
 - **Design for the next change:** Remove duplicate choices and put the safe behavior where callers already go. Retire instructions, exceptions and checks the design makes redundant. Judge simplicity by what can still go wrong and what the next agent must remember.
-- **Watch it work:** Run the project checks and exercise the change as its user meets it, including a relevant failure. For a tool, use it as the agent or person running it would. Report what you saw, what remains unverified and what you traded. Never count an unwatched result as verified.
+- **Verification:** For every change, including work outside pull requests, follow the `git-proceed` skill's "Watch it work" section. Reading that section authorizes no Git or pull request action.
 
 # Decision and bug records
 

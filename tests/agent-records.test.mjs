@@ -184,6 +184,7 @@ test('index writes the tables and class lists, and check fails until it runs', (
   );
   addRecords(root);
   write(root, 'docs/bugs/0003-double-tap.md', BUG('0003', 'Double tap', '`scripts/install.sh`', '- **Class:** [Repeated submit](classes.md#repeated-submit)\n'));
+  write(root, 'docs/bugs/0004-unrelated.md', BUG('0004', 'Unrelated', '`scripts/`', '- **Class:** none; unlike [Repeated submit](classes.md#repeated-submit)\n'));
   assert.match(run(root, 'check').err, /docs\/bugs\/README\.md: out of date/);
   run(root, 'index');
   assert.equal(run(root, 'check').code, 0, run(root, 'check').err);

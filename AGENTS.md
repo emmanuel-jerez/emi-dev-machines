@@ -139,7 +139,7 @@ rule and the `records` skill describe; `.agents/records.json` sets the layout.
 
 ## Verification
 
-Follow "Watch it work" in the [shared seed](agents/config/AGENTS.md#working-results)
+Follow [Watch it work](skills/git-proceed/SKILL.md#watch-it-work)
 (D0043). The user is the owner on a fresh or existing machine, or the agent
 running a tool. Use the isolated fixtures in the verification rules for
 installer work. Name any behavior they cannot show.

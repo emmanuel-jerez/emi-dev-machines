@@ -69,4 +69,5 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0029](0029-agent-missed-an-installed-vercel-tool.md) | Agent missed an installed Vercel tool | PR #24 |
 | [0030](0030-suite-slot-waiters-exited-without-running-their-command.md) | suite-slot waiters exited without running their command | PR #25 |
 | [0031](0031-a-nested-suite-slot-call-freed-the-slot-for-a-moment.md) | A nested suite-slot call freed the slot for a moment | PR #25 |
-| [0032](0032-a-class-at-the-start-of-the-file-went-unread.md) | A class at the start of the file went unread | D0043 |
+| [0032](0032-a-class-at-the-start-of-the-file-went-unread.md) | A class at the start of the file went unread | PR #34 |
+| [0033](0033-a-comparison-counted-as-class-membership.md) | A comparison counted as class membership | PR #34 |

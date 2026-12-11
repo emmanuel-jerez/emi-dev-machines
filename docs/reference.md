@@ -523,6 +523,10 @@ commands, or shell integration, use the platform's installer with
 ./scripts/install-macos.sh --skills-only
 ```
 
+Use a full install to update shared instructions for all tasks. A skills-only
+refresh on an older machine supplies the verification rule for pull request
+work, but leaves the older global instructions in place.
+
 The narrow mode validates the repository and then refreshes every package under
 `skills/` in both `~/.codex/skills` and `~/.claude/skills`. It does not refresh
 the `bws-env` skill, which bws-agent owns; run that project's

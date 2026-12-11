@@ -247,8 +247,11 @@ function readClasses(repo) {
 const field = (record, name) => record.doc.fields.get(name);
 const areas = (record) => backticked(field(record, 'Area'));
 const superseded = (record) => Boolean(field(record, 'Status')?.startsWith('Superseded'));
-const recordClasses = (record) =>
-  [...(field(record, 'Class') ?? '').matchAll(/\]\([^)#]*#([^)]+)\)/g)].map((match) => match[1]);
+function recordClasses(record) {
+  const line = field(record, 'Class');
+  if (line === undefined || line.startsWith('none;')) return undefined;
+  return [...line.matchAll(/\]\([^)#]*#([^)]+)\)/g)].map((match) => match[1]);
+}
 
 // --- lookup ------------------------------------------------------------------
 
@@ -385,7 +388,7 @@ function generated(repo) {
     const sections = classes.map(({ anchor, text }) => {
       if ((text.match(RECORDS_LINE) ?? []).length !== 1) return text;
       const members = bugs
-        .filter((record) => recordClasses(record).includes(anchor))
+        .filter((record) => recordClasses(record)?.includes(anchor))
         .map((record) => `[${record.id}](${path.posix.relative(classDir, record.file)})`);
       return text.replace(RECORDS_LINE, `Records: ${members.length > 0 ? members.join(', ') : 'none yet'}.`);
     });
@@ -434,9 +437,8 @@ function checkRecord(repo, record, known, files, problems) {
   for (const name of ['Symptom', 'Cause', 'Fix'])
     if (!record.doc.sections.has(name)) problems.push(`${record.file}: has no "${name}" section`);
 
-  const classLine = field(record, 'Class');
-  if (classLine !== undefined && !classLine.startsWith('none;')) {
-    const linked = recordClasses(record);
+  const linked = recordClasses(record);
+  if (linked !== undefined) {
     if (linked.length === 0) problems.push(`${record.file}: its Class line links no class in ${config.classes}. Link one or write "none; no class fits"`);
     for (const anchor of linked)
       if (!known.has(anchor)) problems.push(`${record.file}: Class names ${anchor}, which ${config.classes} lacks`);
