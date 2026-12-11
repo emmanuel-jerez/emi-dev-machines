@@ -169,6 +169,8 @@ Some services are reached through a command on this machine instead of a connect
 
 ## Safety
 
+Ask the user before installing or uninstalling anything.
+
 Codex can run with no sandbox and no approval prompts, Claude Code sessions start in bypass-permissions mode with no permission prompts on Ubuntu and in auto mode on macOS, and every connector acts as the user. Before any write to an external service, confirm with the user first. This covers Slack messages, Shopify product, inventory, or discount changes, PostHog flag or experiment changes, GitHub pushes, Asana edits, Figma uploads, and Sites deploys. Default to read-only calls when exploring.
 
 Merge pull requests only as "Merging pull requests" describes; a merge that rule allows needs no confirmation beyond the task's approval. The integration branch upkeep that "Integration branches" lists needs none either.

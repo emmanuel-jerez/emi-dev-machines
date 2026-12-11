@@ -24,7 +24,7 @@ Discover tools in the current session before choosing a service. Codex can defer
 
 ## Codex local tools
 
-- **Session tools:** Check the current tool list for shell, browser, web, image and plugin capabilities. Ask the user before installing or uninstalling anything. Run JavaScript with `node` from the shell when needed.
+- **Session tools:** Check the current tool list for shell, browser, web, image and plugin capabilities. Run JavaScript with `node` from the shell when needed.
 - **Skills:** `~/.codex/skills` and `~/.claude/skills` receive the same skills from emi-dev-machines's `skills/` directory, so both agents see identical skill guidance.
 
 ## Not available
