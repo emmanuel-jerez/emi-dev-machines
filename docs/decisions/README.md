@@ -70,8 +70,8 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0024](0024-run-all-pr-work-through-git-proceed.md) | Run all pull request work through git-proceed by default | Active |
 | [0025](0025-share-project-hook-scripts-between-clients.md) | Run the same project hook scripts for Claude Code and Codex | Active |
 | [0026](0026-require-approval-before-unrequested-coding.md) | Require approval before starting a coding task the user did not directly request | Active |
-| [0027](0027-keep-record-ids-out-of-installed-files.md) | Keep record IDs out of installed files | Proposed |
-| [0028](0028-move-incident-stories-out-of-rules-by-deleting-only-the-narration.md) | Move incident stories out of rules by deleting only the narration | Proposed |
+| [0027](0027-keep-record-ids-out-of-installed-files.md) | Keep record IDs out of installed files | Active |
+| [0028](0028-move-incident-stories-out-of-rules-by-deleting-only-the-narration.md) | Move incident stories out of rules by deleting only the narration | Active |
 | [0029](0029-keep-a-guard-line-only-where-its-check-is-shown-to-cover-the-whole-cause.md) | Keep a Guard line only where its check is shown to cover the whole cause | Superseded by [0043](0043-guard-bug-classes-at-their-source.md) |
 | [0030](0030-keep-this-repository-s-records-with-the-in-tree-tool-and-the-local-rules.md) | Keep this repository's records with the in-tree tool and the local rules as topics | Active |
 | [0031](0031-ship-agent-records-as-one-installed-command-inside-the-records-skill.md) | Ship agent-records as one installed command inside the records skill | Active |
