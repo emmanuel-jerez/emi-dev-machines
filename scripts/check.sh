@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Non-privileged validation. Safe to run on Ubuntu, on Alpine in CI, and on
+# Non-privileged validation. Safe to run on Ubuntu, on Alpine, and on
 # macOS; it never installs anything or changes machine state.
 set -euo pipefail
 
@@ -173,7 +173,7 @@ done
 
 # Covers part of B0029: an agent that cannot name a local service tool works
 # around the service instead, so the always-loaded seed names it, says how to
-# look for others, and points there from the list of what is not available.
+# look for others, and points there from the "Not available" section.
 for local_tool_text in '## Local service tools' '`vercel-read-only build-logs`' \
   'search the folders on `PATH`' 'Follow "Local service tools" before'; do
   grep -Fq "$local_tool_text" "$repo_root/agents/config/AGENTS.md" ||
@@ -261,7 +261,7 @@ sh -n "$repo_root/shell/profile.custom"
 # zshrc.custom uses zsh-only syntax, so it needs the zsh parser rather than
 # bash -n. prerequisites-macos.sh is checked with zsh too because it is meant to
 # be pasted into a terminal on macOS, where zsh is the default login shell.
-# Skipped where zsh is unavailable, such as the Alpine CI image.
+# Skipped where zsh is unavailable.
 if command -v zsh >/dev/null 2>&1; then
   zsh -n "$repo_root/shell/zshrc.custom"
   zsh -n "$repo_root/scripts/prerequisites-macos.sh"
@@ -490,7 +490,7 @@ else
 fi
 
 # Codex refuses to load a rules file whose match examples fail, so loading it
-# is itself a test. Skipped where the Codex CLI is not installed, such as CI.
+# is itself a test. Skipped where the Codex CLI is not installed.
 if command -v codex >/dev/null 2>&1; then
   codex_rules="$repo_root/codex/rules/pnpm-only.rules"
   for forbidden in "npm install" "npm ci" "npx create-vite"; do

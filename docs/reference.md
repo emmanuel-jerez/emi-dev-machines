@@ -612,8 +612,8 @@ Both installers:
   recording what each audit or
   review fix teaches, and why the accepted fix won, in the
   repository's agent guidance; and the tools
-  inventory (connected services, local service tools, Codex local tools, what
-  is not available, and confirming before any write to an external service
+  inventory (connected services, local service tools, Codex local tools, how to
+  check availability, and confirming before any write to an external service
   except a merge the merging rule allows and integration branch upkeep); back up a differing file next
   to it as `AGENTS.md.backup-<timestamp>` before replacement, leaving identical
   files and symlinks alone;
@@ -1281,7 +1281,7 @@ the bug with the strongest guardrail that fits, as
 [Decision And Bug Records](#decision-and-bug-records) describes; the incident
 goes in the record, not the guidance. The file
 also carries the tools inventory: connected services, local service tools,
-Codex local tools, what is not available, and the rule to confirm before any
+Codex local tools, how to check availability, and the rule to confirm before any
 write to an external service, except a merge the merging rule allows and
 integration branch upkeep.
 
