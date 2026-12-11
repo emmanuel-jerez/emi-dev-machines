@@ -45,7 +45,9 @@ install_and_check() {
     command -v agent-records
     command -v bws-secret-run
     type -t git-sync'
-  cmp "$repo/agents/config/AGENTS.md" .agents/AGENTS.md
+  for seed in "$repo"/agents/config/*.md; do
+    cmp "$seed" ".agents/${seed##*/}"
+  done
   test -L .codex/AGENTS.md
   test .codex/AGENTS.md -ef .agents/AGENTS.md
   cmp "$repo/claude/config/CLAUDE.md" .claude/CLAUDE.md

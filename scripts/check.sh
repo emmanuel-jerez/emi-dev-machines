@@ -172,21 +172,24 @@ for claude_skill_copy in "$repo_root"/claude/skills/*; do
     fail "skills must stay client-neutral in skills/, not duplicated per client"
 done
 
-# Covers part of B0029: an agent that cannot name a local service tool works
-# around the service instead, so the always-loaded seed names it, says how to
-# look for others, and points there from the "Not available" section.
-for local_tool_text in '## Local service tools' '`vercel-read-only build-logs`' \
-  'search the folders on `PATH`' 'Follow "Local service tools" before'; do
+# The seed names the local tool and the search rule. The service guide
+# points back to that rule before reporting missing access (B0029).
+for local_tool_text in '## Local service tools' '`vercel-read-only`' \
+  'search the folders on `PATH`' '~/.agents/tools.md'; do
   grep -Fq "$local_tool_text" "$repo_root/agents/config/AGENTS.md" ||
     fail "the shared seed must contain $local_tool_text"
+done
+for local_tool_text in '`vercel-read-only build-logs`' '"Local service tools" before'; do
+  grep -Fq "$local_tool_text" "$repo_root/agents/config/tools.md" ||
+    fail "the service guide must contain $local_tool_text"
 done
 
 # A seed names a skill's section by its exact heading (rules/docs.md), so the
 # pointer must resolve: `name` skill's "Heading" needs `## Heading` in
 # skills/name/SKILL.md. A renamed heading otherwise leaves agents following a
 # section that no longer exists.
-for seed in agents/config/AGENTS.md claude/config/CLAUDE.md; do
-  tr '\n' ' ' < "$repo_root/$seed" |
+for seed in "$repo_root"/agents/config/*.md "$repo_root/claude/config/CLAUDE.md"; do
+  tr '\n' ' ' < "$seed" |
     { grep -oE '`[a-z0-9-]+` skill'"'"'s "[^"]+"' || true; } |
     while IFS= read -r pointer; do
       skill_name="${pointer#\`}"

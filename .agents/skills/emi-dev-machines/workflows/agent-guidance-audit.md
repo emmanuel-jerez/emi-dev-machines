@@ -1,13 +1,13 @@
 # Agent-guidance audit
 
 Use this workflow before finishing changes to `AGENTS.md`, `CLAUDE.md`, the
-instruction seeds (`agents/config/AGENTS.md`, `claude/config/CLAUDE.md`), or
+instruction seeds and topics (`agents/config/`, `claude/config/CLAUDE.md`), or
 `.agents/skills/`.
 
 1. Keep the root entrypoint concise and move task detail into the local skill,
    rules, or workflows.
 2. Remove duplicated or stale guidance rather than creating parallel policies.
-   Shared rules go in `AGENTS.md` or `agents/config/AGENTS.md`; a `CLAUDE.md` file
+   Shared rules go in `AGENTS.md` or the entry file and topics in `agents/config/`. A `CLAUDE.md` file
    keeps only Claude Code workflows and imports the shared file rather than
    repeating it. A seed section that routes work to a skill names the skill's
    sections and copies none of their triggers, lists, or steps, as

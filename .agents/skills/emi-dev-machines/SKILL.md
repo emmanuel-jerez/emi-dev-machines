@@ -61,7 +61,7 @@ Use `workflows/durable-execution.md` for changes that span multiple pull
 requests, materially alter host security, or need a durable resume point.
 
 Use `workflows/agent-guidance-audit.md` when changing `AGENTS.md`, `CLAUDE.md`,
-the instruction seeds (`agents/config/AGENTS.md`, `claude/config/CLAUDE.md`), or
+the instruction seeds and topics (`agents/config/`, `claude/config/CLAUDE.md`), or
 `.agents/skills/`.
 
 Use `workflows/mr-review-loop.md` after a GitHub pull request is created or
