@@ -11,7 +11,7 @@
   this repository neither installs nor updates it. `docs/reference.md` and
   the `github-pr` skill document how it is used; change gh-agent itself in its own
   project, and never add a `gh` login or a GitHub token file here.
-- Follow [Safety Defaults](../../../../AGENTS.md#safety-defaults) for downloads and pinning exceptions. Verify artifacts in a temporary location against a checked-in checksum or signer before installation. For Go, Ubuntu verifies the detached signature against the pinned Google signing key (D0005). Homebrew upgrades the formula on macOS (D0006).
+- Follow [Safety Defaults](../../../../AGENTS.md#safety-defaults) for downloads and pinning exceptions. Verify artifacts in a temporary location against a checked-in checksum or signer before installation. For Go, Ubuntu verifies the detached signature against the pinned fingerprint of Google's Linux package signing key (D0006). A checksum from the download site cannot replace it. Homebrew upgrades the formula on macOS (D0005).
 - Treat package repositories and signing keys as security boundaries: document
   the source, scope it to the needed package, and verify the expected key before
   adding it. On macOS that includes verifying a downloaded binary's Apple code

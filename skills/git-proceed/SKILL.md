@@ -254,9 +254,9 @@ Never count an unwatched result as verified.
 
 ## Integration Branch
 
-The shared instructions' "Integration branches" rule decides when this
-applies. The `integration-branch` command does the steps every agent must do
-the same way; where it is not on `PATH`, run
+Use the shared instructions' "Integration branches" for applicability and
+merge ownership and "Merging pull requests" for authorization and refusals.
+This section covers running `integration-branch`. Where it is not on `PATH`, run
 `node <skills folder>/git-proceed/scripts/integration-branch.mjs` from the
 installed skill. A repository whose guidance names its own integration
 process uses that instead.
@@ -266,8 +266,7 @@ process uses that instead.
   and cut the task branch from `origin/<integration branch>`. Exit code 4
   means the flow does not apply here; use the default branch. Exit code 3
   means gh-agent refused to move a stranded pull request: use the printed
-  branch, and report the refusal in the handoff rather than working around
-  it. Exit code 6
+  branch and report the refusal in the handoff. Exit code 6
   means the integration pull request conflicts with the default branch: run
   `integration-branch sync` first, which rebases it.
 - **Step 12:** open the pull request with `--base <integration branch>`, and
@@ -304,7 +303,7 @@ process uses that instead.
 - **The integration pull request:** `integration-branch` writes its title and
   description, and summaries and notes reach it only through
   `integration-branch summary` and `integration-branch note`;
-  never edit them by hand. A person merges it, never an agent.
+  never edit them by hand.
 - **Handoff:** follow "Merge Handoff" and link the integration pull request.
 
 ## PR Record

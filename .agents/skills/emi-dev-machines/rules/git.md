@@ -54,8 +54,8 @@ diff.
 ## Merge handoff
 
 Follow the `git-proceed` skill's "Merge Handoff" and "Integration Branch".
-Account for dependent pull requests, manual checks, BWS and configuration
-changes, including any full installer run existing machines need.
+For this bootstrap, identify any BWS changes and which existing machines
+need a full installer run.
 
 Merge here only into the integration branch, after the
 [pull-request review iterator](../workflows/mr-review-loop.md) and
