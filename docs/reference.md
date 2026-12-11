@@ -131,7 +131,8 @@ out. A request that stops short of a pull request, such as committing and
 pushing on a branch without one, keeps the skill's bounded steps and never
 opens one. The skill treats delivery
 as a bounded branch-to-PR workflow: isolate the work, keep one requested outcome per review unit, verify
-saved-plan assumptions, stabilize the branch and description before review,
+saved-plan assumptions, watch the changed behavior as its user would, report
+verification gaps, stabilize the branch and description before review,
 classify reviewer feedback without growing scope, record the lesson each review
 fix teaches in the repository's agent guidance (and, for a non-obvious bug, its
 guardrail and bug record, as [Decision And Bug Records](#decision-and-bug-records)
@@ -521,6 +522,10 @@ commands, or shell integration, use the platform's installer with
 # macOS
 ./scripts/install-macos.sh --skills-only
 ```
+
+Use a full install to update shared instructions for all tasks. A skills-only
+refresh on an older machine supplies the verification rule for pull request
+work, but leaves the older global instructions in place.
 
 The narrow mode validates the repository and then refreshes every package under
 `skills/` in both `~/.codex/skills` and `~/.claude/skills`. It does not refresh
@@ -1259,13 +1264,10 @@ agents read the project's context and the version it uses, look up each API
 and pattern the change relies on, and treat passing type checks and lint as
 proof the code compiles, not that it follows the docs. Their reports name the
 sources the work relied on and flag anything built without a lookup. When an
-agent fixes
-what an audit found, such as a performance or security sweep, or an issue a
-code review reported, it adds or sharpens the rule in the repository's agent
-guidance that would have prevented the mistake, in the same change. Unless the
-reason is self-evident, the rule says why the accepted fix won and which obvious
-alternative was rejected, so a later agent neither undoes the fix nor retries
-an approach that already failed. Lessons go in the repository's `AGENTS.md` or
+agent fixes an audit or review finding, it updates the guidance to point to
+the design that owns the decision, explains what still needs judgment and
+retires obsolete instructions. Unless the reason is self-evident, it explains
+why the fix won and what would justify reconsidering it. Lessons go in the repository's `AGENTS.md` or
 the files it points to, with `CLAUDE.md` kept for Claude Code-only lessons and
 a decision's rationale going into the repository's decision records when it
 keeps them. A repository without agent guidance gets an `AGENTS.md`; a
@@ -1389,18 +1391,11 @@ The shared instructions' "Decision and bug records" rule sends agents to the
 `records` skill whenever a change makes a decision or fixes a bug whose cause
 was not obvious from its symptom. A repository that keeps records has one file
 per decision in `docs/decisions/` (context, the choice, rejected alternatives,
-when to revisit) and one per such bug in `docs/bugs/` (symptom, cause, fix,
-how to avoid it), with recurring kinds of bug summed up in
-`docs/bugs/classes.md`. The guidance keeps the rules and cites records by ID:
-`D` or `B` and the record's four-digit number.
-
-For every non-obvious bug, and every decision that rules something out,
-agents take the strongest guardrail that fits, in this order: make the mistake impossible by
-design, a static check, a test, a hook, and a prose rule only for what still
-needs judgment. A bug record's `Guard` line names the checks that fail when
-its cause comes back, and each must cite the record. A check goes there only
-when it is shown failing with each part of the fix reverted; one that covers
-part of the cause cites the record in a comment instead.
+when to revisit) and one per such bug in `docs/bugs/` (symptom, cause and
+fix). See the [records skill](../skills/records/SKILL.md#choose-the-strongest-guardrail)
+for how agents address a cause, choose a check and retire redundant rules.
+[Bug classes](bugs/classes.md) describe the protections shared by recurring
+bugs and their limits.
 
 `agent-records`, installed into `~/.local/bin`, runs the tool that ships in the
 skill at `scripts/agent-records.mjs`, from the Claude Code copy first and the
@@ -1408,17 +1403,19 @@ Codex copy otherwise. It needs Node.js and no packages.
 
 | Command | Behavior |
 | --- | --- |
-| `agent-records <paths>` | Lists the topic files, active decisions, and bug records for those files or folders, each bug with its lesson and guards. Paths resolve where they were typed. |
-| `agent-records staged` | Lists only the unguarded bug records for the staged files, for a pre-commit hook. Prints nothing when none match. |
-| `agent-records check` | Fails on header lines and titles that are missing, repeated or unreadable; record files misnamed or numbered twice; a bug record without its lesson; an Area entry that matches no file; a guard the project does not run, that is not a file, or that does not cite its record; a decision Status that does not start with Active, Proposed, or Superseded; a guard that `guardRequirements` demands but the record lacks; a Class link to a missing class, or a class without its records line; a missing record README or classes file, a README without its Index heading, or a stale index; a dead link or heading anchor; a cited record ID with no record; an unrouted topic file; and guidance over its byte budget. Each problem names its file. |
+| `agent-records <paths>` | Lists topic files, decisions and bug records, including their Rule and Class pointers and any older lesson. Paths resolve where typed. |
+| `agent-records check` | Checks record structure, paths, class guards, links, cited IDs, topic routing, generated indexes and any entry file budget. A description of a guard does not prove coverage. |
 | `agent-records index` | Writes the generated index tables and bug-class lists. |
 | `agent-records new bug\|decision <title>` | Creates the next numbered record from its template. |
-| `agent-records init` | Creates `.agents/records.json`, both record folders with their READMEs, and `classes.md` where missing. It never overwrites a file. |
+| `agent-records init` | Creates missing configuration, record folders, templates and the classes file. Existing files stay untouched. |
 
-`.agents/records.json` sets each repository's layout and which files count as
-guards; the skill's "Wire it into the project" section lists its keys. Agents
-propose setting records up in a repository of the owner's at its first
-decision or non-obvious bug, and never set them up in a third-party project.
+The [configuration guide](../skills/records/SKILL.md#wire-it-into-the-project)
+lists the keys in `.agents/records.json`. On older projects, give each class an
+`Its guard:` line and remove the retired `guards`, `guardRequirements`, topic
+and bullet budgets. Remove calls to `agent-records staged` from hooks. The
+old settings and hook call print migration notices. Update the repository's
+own record templates too, since `new` uses them. Keep any older lesson until
+its Rule points to guidance that covers it.
 
 This repository keeps its own records, backfilled from its pull requests.
 `./scripts/check.sh` runs the in-tree tool's check, and fails when a file the

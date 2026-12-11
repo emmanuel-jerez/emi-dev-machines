@@ -124,6 +124,13 @@ files, caches, ports, databases, or Git state.
 - Collect every parallel result before acting on any of them. A failed parallel
   check fails its step exactly as a sequential one would.
 
+## Watch it work
+
+Run the project checks and exercise the change as its user meets it, including
+a relevant failure. For a tool, use it as the agent or person running it
+would. Report what you saw, what remains unverified and what you traded.
+Never count an unwatched result as verified.
+
 ## Workflow
 
 1. Inspect repository state:
@@ -171,11 +178,8 @@ files, caches, ports, databases, or Git state.
      describes
    - put the sources the `find-docs` skill's "Before writing code" section
      asks you to name under the PR description's `## What to watch`
-6. Verify with the most relevant project-native command available:
-   - tests, type checks, lint, format checks, build, or a focused smoke test
-   - explain any verification that cannot be run
-   - exercise the bounded success and failure behavior implied by the change
-     before asking a reviewer to discover missing deterministic cases
+6. Follow [Watch it work](#watch-it-work) before review, using the
+   repository's verification workflow for the changed behavior.
 7. If the work implements an item from a saved execution plan, update the plan
    after implementation and verification but before publication:
    - record verified facts and mark the delivered item complete
@@ -331,7 +335,8 @@ The title and description are the durable explanation for the reader the
   who or what is affected, and the relevant failure behavior or limits.
 - Describe behavior and decisions rather than narrating files, symbols, or
   commit history.
-- List only verification that actually ran, and say what each result proves.
+- Put the evidence from [Watch it work](#watch-it-work) under
+  `## How we know it works` in the pull request description.
 - Record material risks, migrations, configuration changes, manual rollout
   steps, deferred work, and judgment calls where the reader will see them.
 - Name the agent guidance added or changed under the shared

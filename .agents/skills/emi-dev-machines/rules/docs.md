@@ -46,7 +46,7 @@
   A pointer stays a pointer
   even when you write the rule and the pointer in the same change: when a
   bullet names another file's section, cut any clause that paraphrases that
-  section's steps, because an always-loaded seed that summarizes a skill
+  section's steps, including reporting steps, because an always-loaded seed that summarizes a skill
   becomes a second copy that drifts. When you change a rule's content, grep
   for every file that names it, and for the words it defines, such as its
   audience, and reduce each one to a pointer that names the exact heading,
@@ -93,7 +93,9 @@
 - When a change makes an installed command depend on state that only a full
   installer run creates, say which existing machines need that run before any
   documented shortcut, such as copying the `~/.local/bin` wrappers, works
-  (B0006).
+  (B0006). For a skills-only update, check pointers against the previous
+  seed too. Keep a rule needed by the refreshed skill within reach on
+  machines that still have that seed.
 - When you remove a tool's skill or guidance and the tool can stay installed,
   or be installed from its own project, keep a line in the shared seed that
   names it. An agent that cannot name a tool works around it (B0029).

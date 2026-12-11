@@ -6,7 +6,6 @@
 - **Rule:** `.agents/skills/emi-dev-machines/rules/verification.md`, the rule
   that a `Stop` hook running a repository check blocks only on failures the
   session caused
-- **Guard:** `hooks/project/check-hooks.test.mjs`
 
 ## Symptom
 

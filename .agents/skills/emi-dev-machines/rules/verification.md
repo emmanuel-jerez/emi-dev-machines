@@ -63,8 +63,12 @@
   Parse a structured file, such as a record's header, once into one shape
   that every reader uses, and have the check fail on any part the parser
   could not read, rather than letting each reader match its own regex.
+  Keep accepted keys separate from diagnostic text, so formatting a
+  path for a notice cannot change what the tool accepts (B0034).
   Test an unusual accepted value, such as a glob or an untracked file, from
-  validation through to use.
+  validation through to use. Include an explicit opt-out whose explanation
+  mentions the thing it excludes (B0033). Check that the first section is read even when
+  it starts the file, so an optional introduction stays optional (B0032).
 - A tool that generates part of a file rewrites only its own section, bounded
   by markers or by its heading and the next heading of the same or a higher
   level, and keeps the text before and after it, because the rest is the
@@ -75,7 +79,7 @@
   the folders on both sides first, because macOS puts `/tmp` and `/var` behind
   symlinks and an unresolved path silently matches nothing. The last part keeps
   its own name, since Git tracks a symlink as a file under that name. A tool that reads files named in
-  data, such as a record's Guard, checks each is a file before reading it.
+  data, such as configured documents, checks each is a file before reading it.
 - Keep `./scripts/check.sh` limited to non-privileged, reproducible
   validation. No BWS token, system mutation, or real installation belongs in
   it.

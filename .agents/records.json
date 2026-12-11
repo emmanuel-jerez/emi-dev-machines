@@ -22,17 +22,8 @@
     "hooks/**/*.sh",
     "bin/*"
   ],
-  "guards": [
-    "scripts/check.sh",
-    "tests/test-install.sh",
-    "tests/*.test.mjs",
-    "hooks/*.test.mjs",
-    "hooks/project/*.test.mjs"
-  ],
-  "guardRequirements": [],
   "budgets": {
-    "entry": { "file": 9000 },
-    "topic": { "file": 8000 }
+    "entry": { "file": 9000 }
   },
   "checkAreas": true
 }

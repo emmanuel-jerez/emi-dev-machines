@@ -5,7 +5,6 @@
 - **Area:** `scripts/lib/common.sh`
 - **Rule:** the `install_codex` comment in `scripts/lib/common.sh` and
   `docs/reference.md`'s "Codex CLI" section
-- **Guard:** `tests/test-install.sh`
 
 ## Symptom
 

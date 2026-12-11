@@ -1,6 +1,6 @@
 # Plan: bring the global harness and this repository to the fantasy app's constitution and guidance model
 
-- **Status:** owner decisions confirmed on 2026-12-04 ("git proceed with recommendations and all decisions are confirmed"). The plan text, including the constitution's generic wording the owner asked to sign off, is reviewed in its own pull request; no step has started. What has landed, its PRs and the next step are in "Progress".
+- **Status:** owner decisions confirmed on 2026-12-04 ("git proceed with recommendations and all decisions are confirmed"). The plan text, including the constitution's generic wording the owner asked to sign off, is reviewed in its own pull request; the overlapping design-first changes are tracked below. What has landed, its PRs and the next step are in "Progress".
 - **Written against:** emi-dev-machines `main` at `30b2188`; the fantasy app (`/home/emi/projects/emi-premier-league-fantasy-app`) `main` at `5a17adf`. Line numbers are from those commits; when one has moved, find the target by searching for the quoted text.
 - **Audience:** the coding agent that carries out the plan. Read the whole file before the first step.
 - **Origin:** a planning conversation between the owner and an agent on 2026-12-04: six read-only investigations (the global seeds, the skills and repository guidance, the records skill against the fantasy app's tool, watching installer runs, aligning the fantasy app, and an element-by-element gap analysis). The owner answered every open question; one reading of an answer, under "Records tool", is flagged in the plan's PR for the owner to correct if it is wrong.
@@ -10,7 +10,7 @@
 - **Target state:** the fantasy app's constitution, guidance structure and agent workflow are the owner's final, approved model. This plan moves the global harness (what `scripts/install.sh` and `scripts/install-macos.sh` install on every machine) and this repository's own guidance to that model. Do not redesign it: where this plan and the fantasy app disagree on something the owner decided there, the fantasy app wins; stop and ask the owner only when porting it faithfully is impossible, saying what blocks it.
 - **Go-ahead:** start a step only when the owner says go and names it. That approval covers the step's PRs and the fixes their review loops make. Work outside the step needs a new approval (the shared seed's "Approval before coding").
 - **Pull requests:** each sub-step lands as one small PR (step 4.3 as several) through the `git-proceed` skill, landing as the shared seed's "Integration branches" rule says.
-- **Before the first edit of each PR:** run `agent-records <files>` and read every rule file, decision and bug record it names (AGENTS.md "Decision And Bug Records").
+- **Before the first edit of each PR:** follow [Decision And Bug Records](../../AGENTS.md#decision-and-bug-records) and read every rule file, decision and bug record the lookup names.
 - **Each PR:** keeps `./scripts/check.sh` green; updates `README.md`, `docs/reference.md` and every skill, seed and rule its change affects in the same PR (AGENTS.md "Verification"); writes the decision or bug records the step names, which is part of every step's Done; and runs the installer watch when owner decision "Installer watch" requires it.
 - **Machine state:** every step that changes a seed, a skill or an installed command needs a full installer run on each of the owner's machines after its integration pull request merges. Say so in that PR's `After merge:` line. A machine that has not been reinstalled keeps the old harness; nothing detects that today (see "Evidence").
 - **Compatibility:** projects that rely on the global harness must keep working at every merge. The fantasy app has its own copy of the constitution until step 7, and its `scripts/records.ts` does not call `agent-records`, so steps 1 to 6 cannot break its checks. From step 3.1 until step 7.2, its `AGENTS.md:75` and `:79` still say they override the global harness; step 2's records alignment and the global rules already allow what they do, and step 7.2 removes both. Step 7's order keeps both repositories with the constitution at every point.
@@ -20,7 +20,7 @@
 ## Why this plan exists
 
 - **The owner finished the model in the fantasy app.** Its plan (`docs/plans/2026-12-02-constitution-and-class-guards.md` there) put a constitution at the root of its guidance, cut the guards that caught nothing, made every fact live in one place, wrote its guidance for agents, and tagged every rule with the principle it applies. That is now how the owner wants every agent to work.
-- **The global harness predates it.** The shared seed, the skills and this repository's guidance still carry the older model: a repository's guidance overrides the shared rules, the records skill teaches `Guard:` lines and shape-matched checks, verification means passing checks, and rules are copied across files.
+- **The global harness predates it.** When this plan was written, repository guidance overrode shared rules, the records skill taught `Guard:` lines and shape-matched checks, passing checks counted as verification, and rules appeared in several files. See Progress for what has changed.
 - **The constitution belongs in one place.** It is not about the league: its essay, "How to apply" block and six principles hold for every project. The global seed is loaded by every agent in every project, so it is the one source; projects keep only what is specific to them.
 
 ## Objectives
@@ -271,22 +271,24 @@ Check these before relying on them; report what you find.
 
 ## Progress
 
+The owner requested the design-first review across both projects on 2026-12-11. D0043 covers the overlap below, ahead of the broader rollout. It records the confirmation of D0029 and D0030. The owner waived step 5.2 for D0043 alone on 2026-12-11. The installer watch remains required for later changes to installed code. Resume the broader rollout with the remaining confirmations in step 1.0 when requested. Keep the app’s independent constitution and records check until step 7’s dependencies are met.
+
 | Step | State | PR |
 |---|---|---|
-| Plan | in review | #30 |
-| 1.0 Record the owner's confirmations | not started | |
+| Plan | merged | #30 |
+| 1.0 Record the owner's confirmations | D0029 and D0030 confirmed. D0027 and D0028 remain. | #34 |
 | 1.1 Fix the drift | not started | |
 | 5.2 Installer watch (lands here, before 1.2) | not started | |
 | 1.2 Move reference material out | not started | |
 | 1.3 Copies become pointers | not started | |
 | 1.4 Rules about classes | not started | |
-| 2.1 Cut the Guard machinery | not started | |
-| 2.2 Classes name their guard | not started | |
-| 2.3 Rules instead of lessons | not started | |
+| 2.1 Cut the Guard machinery | implemented in D0043, migration notices retained | #34 |
+| 2.2 Classes name their guard | implemented in D0043 | #34 |
+| 2.3 Rules instead of lessons | D0043 makes lessons optional and prints Rule pointers. Resolution, tags and topic routing remain. | #34 |
 | 3.1 Constitution and floor | not started | |
 | 4.1 Global writing and checks | not started | |
 | 4.2 This repository's structure | not started | |
 | 4.3 One rule per bullet, tagged | not started | |
-| 5.1 Verification is watching | not started | |
+| 5.1 Verification is watching | D0043 adds the working-results rule and PR evidence. Repoint it when the constitution moves. | #34 |
 | 6 Check cases | not started | |
 | 7 Fantasy app alignment | not started | |

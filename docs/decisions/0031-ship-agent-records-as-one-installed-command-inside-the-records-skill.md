@@ -1,6 +1,6 @@
 # 0031. Ship agent-records as one installed command inside the records skill
 
-- **Status:** Active
+- **Status:** Active, amended by [0043](0043-guard-bug-classes-at-their-source.md): the command reports rules and classes in place of per-incident guards
 - **Date:** 2026-11-24
 - **Decided by:** the owner, approving the implementer's recommendation; placing the tool inside the skill folder is the implementer's
 - **Where:** PR #15; `docs/reference.md` "Decision And Bug Records"; the `records` skill's "Wire it into the project"

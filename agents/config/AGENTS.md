@@ -141,6 +141,11 @@ it to its own file in `~/.agents/` and link it from here.
 - **Code changes:** Follow the `find-docs` skill's "Before writing code" section.
 - **Lasting write-ups:** For a cited document rather than an inline answer, use the `research` skill.
 
+# Working results
+
+- **Design for the next change:** Remove duplicate choices and put the safe behavior where callers already go. Retire instructions, exceptions and checks the design makes redundant. Judge simplicity by what can still go wrong and what the next agent must remember.
+- **Verification:** For every change, including work outside pull requests, follow the `git-proceed` skill's "Watch it work" section. Reading that section authorizes no Git or pull request action.
+
 # Decision and bug records
 
 - **When:** A change makes a decision or fixes a bug whose cause was not obvious from its symptom, by any route, not only an audit or review. The `records` skill's "When to write a record" section says which decisions and bugs count.
@@ -151,8 +156,8 @@ it to its own file in `~/.agents/` and link it from here.
 # Lessons from audits and reviews
 
 - **When:** You fix problems an audit found (a sweep of a codebase for performance, security, accessibility, test value, dependencies, or any other concern), or you fix an issue a code review or review loop reported.
-- **Record the rule:** In the same change, add or sharpen the rule in the repository's agent guidance that would have kept a future agent from making the mistake. Write a general instruction: what to do or avoid, and how to recognize the case. Keep the incident out of the guidance; it goes in a bug record as "Decision and bug records" describes.
-- **Record why the fix was accepted:** Unless the reason is self-evident, say in a sentence or two why the accepted fix won: the constraint or trade-off it serves, and any obvious alternative that was rejected, with the reason. Without that history, a future agent may undo the fix or retry an approach that already failed.
+- **Record the rule:** In the same change, make the safe path clear in the guidance. Point to the design that owns the decision and state what still requires judgment. Retire obsolete instructions and keep the incident in its record under "Decision and bug records".
+- **Record why the fix was accepted:** Unless self-evident, explain the constraint or trade-off and why the obvious alternative lost, so a future agent can tell when to reconsider it.
 - **Where:** Use the guidance the repository already has. Prefer its `AGENTS.md`, or the rules or docs that file points to for the topic, because every agent reads it; use `CLAUDE.md` only for a lesson about Claude Code alone, or when the repository keeps its shared guidance there. When the repository keeps decision records, put a decision's rationale in one and keep the rule short. Sharpen an existing rule rather than adding a parallel one. Create a topic file only when none fits, and link it from the entrypoint. Never put the rule in vendored or imported third-party guidance.
 - **No guidance yet:** In a repository without agent guidance, create an `AGENTS.md` for the rule. In a third-party project, such as an upstream open-source repository, propose the rule in your report instead.
 - **Skip:** A one-off slip, such as a typo, that no rule would prevent. When a clear rule already covers the mistake, make that rule easier to find or follow instead of repeating it.

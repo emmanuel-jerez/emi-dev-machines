@@ -4,7 +4,6 @@
 - **Fixed in:** PR #5
 - **Area:** `shell/profile.custom`, `scripts/install.sh`
 - **Rule:** `.agents/skills/emi-dev-machines/rules/security-env.md` (before replacing a system-wide install with a user-level one, find what ran it outside interactive shells)
-- **Guard:** `tests/test-install.sh`
 
 ## Symptom
 
