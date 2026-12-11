@@ -9,7 +9,7 @@
   guidance, or docs. The repository has no CI.
 - When several installer steps locate the same tool, give them one shared
   lookup and test first use in the installing shell, before a profile reload.
-  Include missing directories and non-executable matches on `PATH` (B0010, B0035).
+  Require a regular executable in both search and fallback paths (B0010, B0035).
 - Exercise installer changes with temporary-home fixtures and follow
   [Installer watch](#installer-watch) for the real run.
 - Shell scripts must pass `bash -n`; checks must exercise the safe installer
@@ -121,4 +121,4 @@
 
 - **When:** Before publishing a PR or update that changes installer behavior or which files are installed, watch the committed tip (D0045). This includes installers and prerequisites, shared helpers, shell files, hooks, commands, Codex rules, Claude settings, executable code shipped with skills and adding, removing or renaming an installed file. Wording alone in an existing seed or skill needs no watch.
 - **Where:** In the owner's session, run `./scripts/watch-install.sh` in the background as [Step 5: Validate the checkout](../../../../docs/reference.md#step-5-validate-the-checkout) describes. Never delegate it. Only that disposable container may run the real Ubuntu installer for verification. Never pass credentials or mount host files.
-- **Evidence:** Read the result and report what ran and what remains unverified. Only the owner can waive this watch, for one change. State the waiver in that PR.
+- **Evidence:** Compare user and system files on reinstall. Report what ran and what remains unverified. Only the owner can waive this watch, for one change. State the waiver in that PR.

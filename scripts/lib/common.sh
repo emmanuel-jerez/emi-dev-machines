@@ -805,24 +805,27 @@ install_pnpm() (
   remove_corepack_pnpm_shims
 )
 
-# Installation and first use must agree before the shell reloads (B0010).
-# command -v can return a non-executable file. Otherwise use the install path.
-tool_path() {
-  local existing
-  existing="$(command -v "$1" 2>/dev/null)" || existing=""
-  if [[ "$existing" == /* && -f "$existing" && -x "$existing" ]]; then
-    printf '%s\n' "$existing"
-  else
-    printf '%s\n' "$2"
-  fi
+# Installation and first use must agree before the shell reloads (B0010, B0035).
+# command -v can return a non-executable file and -x accepts a directory.
+installed_tool() {
+  local candidate
+  for candidate in "$(command -v "$1" 2>/dev/null)" "$2"; do
+    if [[ "$candidate" == /* && -f "$candidate" && -x "$candidate" ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
 }
 
 installed_uv() {
-  tool_path uv "$HOME/.local/bin/uv"
+  installed_tool uv "$HOME/.local/bin/uv"
 }
 
 install_python_runtime() {
-  "$(installed_uv)" python install "$UV_PYTHON_VERSION"
+  local uv_bin
+  uv_bin="$(installed_uv)" || { printf 'Cannot find an executable uv.\n' >&2; return 1; }
+  "$uv_bin" python install "$UV_PYTHON_VERSION"
 }
 
 # fnm's data directory on Ubuntu, where install_fnm puts the binary and where
@@ -833,7 +836,7 @@ fnm_install_dir() {
 }
 
 installed_fnm() {
-  tool_path fnm "$(fnm_install_dir)/fnm"
+  installed_tool fnm "$(fnm_install_dir)/fnm"
 }
 
 # Node comes from fnm on both platforms (D0032). Every run installs the newest
@@ -845,7 +848,7 @@ installed_fnm() {
 install_node_runtime() {
   local fnm_bin
 
-  fnm_bin="$(installed_fnm)"
+  fnm_bin="$(installed_fnm)" || { printf 'Cannot find an executable fnm.\n' >&2; return 1; }
   "$fnm_bin" install "$NODE_MAJOR" || return 1
   "$fnm_bin" default "$NODE_MAJOR" || return 1
   node_bin_dir="$("$fnm_bin" exec --using=default -- \

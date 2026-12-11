@@ -4,6 +4,7 @@
 - **Fixed in:** PR #5
 - **Area:** `scripts/install.sh`
 - **Rule:** `.agents/skills/emi-dev-machines/rules/verification.md` (give installer steps that locate the same tool one shared lookup)
+- **Class:** [Installer steps disagree on tool lookup](classes.md#installer-steps-disagree-on-tool-lookup)
 
 ## Symptom
 

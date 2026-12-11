@@ -4,7 +4,7 @@
 - **Fixed in:** [Installer watch PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Atest%2Fwatch-ubuntu-install)
 - **Area:** `scripts/install.sh`, `scripts/install-macos.sh`, `scripts/lib/common.sh`, `tests/test-install.sh`
 - **Rule:** `.agents/skills/emi-dev-machines/rules/verification.md` (give installer steps that locate the same tool one shared lookup)
-- **Class:** none; the failure was inside the installer, before the shared shell block ran
+- **Class:** [Installer steps disagree on tool lookup](classes.md#installer-steps-disagree-on-tool-lookup)
 
 ## Symptom
 
@@ -16,4 +16,4 @@ Installation accepted an executable on PATH or in the install directory. The nex
 
 ## Fix
 
-The two steps now use the same executable lookup, shared with fnm. The fixture uses the binary it just installed with an empty search path. This works before a profile reload without changing which unrelated programs the installer runs.
+The two steps now use the same executable lookup, shared with fnm. Both platforms require a regular executable because a directory can also pass an execute-permission test. The fixture uses the binary it just installed with an empty search path. This works before a profile reload without changing which unrelated programs the installer runs.

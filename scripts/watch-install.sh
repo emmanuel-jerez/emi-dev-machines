@@ -56,7 +56,12 @@ install_and_check() {
 
 # Compare managed state by content, modes and link targets, ignoring cache churn.
 snapshot() {
-  local paths=(.agents .codex .claude .config/emi-dev-machines .config/pnpm .local/bin .bashrc .profile .gitconfig)
+  local paths=(
+    .agents .codex .claude .config/emi-dev-machines .config/pnpm .local/bin
+    .local/share/{claude,fnm,pnpm/bin,uv/python} .bashrc .profile .gitconfig
+    /etc/apt/apt.conf.d/{20auto-upgrades,52emi-dev-machines-security-upgrades}
+    /usr/local/bin /usr/local/go
+  )
   find "${paths[@]}" -printf '%m %p %l\n' | sort
   find "${paths[@]}" -type f -exec sha256sum {} + | sort
   find . -name '*.backup-*' | sort

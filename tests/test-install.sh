@@ -661,13 +661,19 @@ FIXTURE
 # and installs fnm with Homebrew unless an fnm is already there.
 (
   source "$repo_root/scripts/install-macos.sh"
+  export HOME="$temp_root/brew-home"
   brew_log="$temp_root/brew.log"
+  uv_state=on-path
   path_fnm="$temp_root/brew-test-fnm/fnm"
   mkdir -p "$(dirname "$path_fnm")"
   printf '#!/bin/sh\n' > "$path_fnm"
   chmod 755 "$path_fnm"
   command() {
-    if [[ "${1:-}" == -v && "${2:-}" == uv ]]; then printf "%s\n" /bin/sh; return 0; fi
+    if [[ "${1:-}" == -v && "${2:-}" == uv ]]; then
+      [[ "$uv_state" == on-path ]] || return 1
+      printf '%s\n' /bin/sh
+      return 0
+    fi
     if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
       [[ "$fnm_state" == on-path ]] || return 1
       printf '%s\n' "$path_fnm"
@@ -679,6 +685,7 @@ FIXTURE
     case "$*" in
       'list --formula go') [[ "$go_state" != missing ]] ;;
       'list --formula jq') return 0 ;;
+      'list --formula uv') return 1 ;;
       'list --formula fnm') [[ "$fnm_state" == formula ]] ;;
       'list --pinned --formula') if [[ "$go_state" == pinned ]]; then printf 'go\n'; fi ;;
       *) printf '%s\n' "$*" >> "$brew_log" ;;
@@ -707,6 +714,14 @@ FIXTURE
     [[ "$(cat "$brew_log")" == "$expected" ]] ||
       fail "macOS fnm in state $fnm_state ran: $(cat "$brew_log")"
   done
+  uv_state=missing
+  fnm_state=missing
+  export FNM_DIR="$HOME/.local/share/fnm"
+  mkdir -p "$HOME/.local/bin/uv" "$FNM_DIR/fnm"
+  : > "$brew_log"
+  install_homebrew_packages
+  assert_line 'install uv' "$brew_log"
+  assert_line 'install fnm' "$brew_log"
 )
 
 # Exercise the Ubuntu Go installer with bounded download, signature, and sudo

@@ -503,8 +503,8 @@ tips into a disposable Ubuntu 24.04 container. It mounts no host directories
 and passes no credentials. It downloads real packages and removes the container
 on exit. The Ubuntu user has passwordless sudo inside that container only.
 
-The watch checks a fresh install, compares managed files and backups after a
-second run, then checks that user settings survive a third run. It starts a
+The watch checks a fresh install, compares user and system files and
+backups after a second run, then checks that user settings survive a third run. It starts a
 new login shell after each run. It cannot verify macOS, other architectures,
 systemd timers, interactive sudo or steps that need account tokens.
 
