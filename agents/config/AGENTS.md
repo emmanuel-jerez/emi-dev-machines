@@ -176,7 +176,7 @@ Discover tools in the current session before choosing a service. Codex can defer
 | PostHog | Analytics, HogQL, insights, funnels, retention, dashboards, flags, experiments, surveys, errors, logs and sessions |
 | Slack | Messages, channels, threads, users and canvases |
 | Asana | Tasks, projects, portfolios, status updates and comments |
-| GitHub | Repositories, pull requests, issues and Actions. Use `gh-agent` through the `github-pr` skill for CLI access. |
+| GitHub | Repositories, pull requests, issues and Actions. Use `gh-agent` as the `github-pr` skill's "What This Tool Does" section describes. |
 | Figma | Design context, screenshots, variables, components, Code Connect and exports |
 | Google Calendar | Calendars, events and availability |
 | Claude Docs and ChatGPT Space | Shared documents |

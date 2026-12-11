@@ -87,3 +87,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0041](0041-run-integration-branches-through-one-tool-and-keep-their-state-on-github.md) | Run integration branches through one tool and keep their state on GitHub | Proposed |
 | [0042](0042-write-pull-requests-for-the-person-managing-agents.md) | Write pull requests for the person managing agents | Active |
 | [0043](0043-guard-bug-classes-at-their-source.md) | Guard bug classes at their source | Active |
+| [0044](0044-discover-service-access-in-the-current-session.md) | Discover service access in the current session | Proposed |
