@@ -1,9 +1,9 @@
 # 0028. Move incident stories out of rules by deleting only the narration
 
-- **Status:** Proposed (not yet confirmed by the owner)
+- **Status:** Active
 - **Date:** 2026-11-24
-- **Decided by:** the implementer, not yet confirmed by the owner
-- **Where:** PR #16; the `records` skill's "Set it up" step 4
+- **Decided by:** the implementer, confirmed by the owner on 2026-12-04
+- **Where:** PR #16; the `records` skill's "Set it up" step 4. Step 4.1 of the alignment plan will revisit the rewording rule.
 - **Area:** `skills/records/SKILL.md`, `.agents/skills/emi-dev-machines/rules/`
 
 ## Context

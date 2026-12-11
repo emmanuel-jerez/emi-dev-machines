@@ -271,12 +271,12 @@ Check these before relying on them; report what you find.
 
 ## Progress
 
-The owner requested the design-first review across both projects on 2026-12-11. D0043 covers the overlap below, ahead of the broader rollout. It records the confirmation of D0029 and D0030. The owner waived step 5.2 for D0043 alone on 2026-12-11. The installer watch remains required for later changes to installed code. Resume the broader rollout with the remaining confirmations in step 1.0 when requested. Keep the app’s independent constitution and records check until step 7’s dependencies are met.
+The owner requested the design-first review across both projects on 2026-12-11. D0043 covers the overlap below, ahead of the broader rollout. It records the confirmation of D0029 and D0030. The owner waived step 5.2 for D0043 alone on 2026-12-11. The installer watch remains required for later changes to installed code. On 2026-12-11 the owner requested “git proceed with all” for the remaining steps, including 5.2. Keep the app’s independent constitution and records check until step 7’s dependencies are met.
 
 | Step | State | PR |
 |---|---|---|
 | Plan | merged | #30 |
-| 1.0 Record the owner's confirmations | D0029 and D0030 confirmed. D0027 and D0028 remain. | #34 |
+| 1.0 Record the owner's confirmations | All four confirmations recorded. D0043 already superseded D0029 and amended D0030. Next is 1.1. | #34, [confirmations](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Adocs%2Fconfirm-records) |
 | 1.1 Fix the drift | not started | |
 | 5.2 Installer watch (lands here, before 1.2) | not started | |
 | 1.2 Move reference material out | not started | |
