@@ -55,6 +55,8 @@ file_mode() {
   esac
 }
 
+shared_instruction_files=("$repo_root"/agents/config/{AGENTS,database-tests,tools}.md)
+
 validate_repository() {
   local required_path
   local required_paths=(
@@ -69,7 +71,7 @@ validate_repository() {
     "$repo_root/claude/config/settings.json"
     "$repo_root/claude/config/settings.macos.json"
     "$repo_root/claude/config/CLAUDE.md"
-    "$repo_root/agents/config/AGENTS.md"
+    "${shared_instruction_files[@]}"
     "$repo_root/hooks/git-guard.mjs"
     "$repo_root/hooks/npm-guard.mjs"
     "$repo_root/codex/rules/pnpm-only.rules"
@@ -552,7 +554,10 @@ install_instructions_seed() {
 # The instructions every agent shares live in ~/.agents/AGENTS.md. The Codex
 # link and the Claude Code import both read this file, so install it first.
 install_agents_instructions() {
-  install_instructions_seed "$repo_root/agents/config/AGENTS.md" "$HOME/.agents/AGENTS.md"
+  local seed
+  for seed in "${shared_instruction_files[@]}"; do
+    install_instructions_seed "$seed" "$HOME/.agents/${seed##*/}" || return 1
+  done
 }
 
 # Codex reads global instructions only from ~/.codex/AGENTS.md, or from a

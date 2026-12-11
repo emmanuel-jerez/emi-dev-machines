@@ -100,7 +100,8 @@ which adds only Claude-specific workflow notes.
   On macOS, `claude/config/settings.macos.json` is merged over it and sets
   auto permission mode (D0034).
 - `agents/config/AGENTS.md` - seed for `~/.agents/AGENTS.md`, the global
-  instructions every agent shares.
+  instructions every agent shares. Its topic files in `agents/config/` install
+  alongside it.
 - `claude/config/CLAUDE.md` - seed for `~/.claude/CLAUDE.md`, which imports
   `~/.agents/AGENTS.md` first and then adds the Claude-only workflows.
 - Both instruction seeds are installed on a fresh machine and refreshed on every

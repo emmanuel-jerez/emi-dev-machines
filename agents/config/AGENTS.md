@@ -125,14 +125,7 @@ it to its own file in `~/.agents/` and link it from here.
 
 # Database tests
 
-- **When:** You write tests that use a real database, or set up or change how a project runs them.
-- **Use a local, throwaway database:** Run database tests against a database on this machine that the test run creates and deletes, not a shared or remote one. A local run needs no secrets or network round trips, so it can run after every change.
-- **Where the database comes from:** Keep a project's existing local setup. A new setup can bring its own database, such as PGlite in process or PostgreSQL in a container, or use a PostgreSQL server installed on the machine. Use PGlite only for tests that need no concurrent connections.
-- **Installing PostgreSQL:** Install it on the machine only from apt on Ubuntu or Homebrew on macOS, and ask the user first. Prefer the production major version when those packages provide it. Never add a package repository or signing key to get another version; use a container at that version or report the gap.
-- **Durability settings:** Only a server started for the run alone, such as a container or a server initialized in a temporary directory, may run with `fsync` off. On a server shared with other databases, create and drop a database for the run instead.
-- **Run them in parallel:** Give each test or test file its own data, such as its own database, schema, or records, so the test runner can run them concurrently. Don't run tests one at a time to hide shared state. When several agents or worktrees test at the same time, give each its own database.
-- **Keep the remote run as confirmation:** When behavior depends on the hosted database, such as its connection pooler, extensions, or version, keep a run against it as a pre-merge check, not as the check after every change. Use the pre-merge check the repository names; if it names none, say so in your report rather than inventing one.
-- **Remote-only projects:** If a project's database tests run only against a remote database, add new tests to that setup. Move it to a local database only when the task covers test setup or test speed, and otherwise propose the move in your report.
+Before writing database tests or changing how they run, read `~/.agents/database-tests.md`.
 
 # Software documentation lookups
 
@@ -166,39 +159,13 @@ it to its own file in `~/.agents/` and link it from here.
 
 # Tools and data sources
 
-## Connected services
-
-Discover tools in the current session before choosing a service. Codex can defer `codex_apps` tools until you search by name. A listed connector can still need sign-in. Check access with a read-only lookup when the task needs it.
-
-| Service | What to look for |
-|---|---|
-| Shopify | Products, orders, customers, inventory, collections, discounts, ShopifyQL and Admin GraphQL |
-| PostHog | Analytics, HogQL, insights, funnels, retention, dashboards, flags, experiments, surveys, errors, logs and sessions |
-| Slack | Messages, channels, threads, users and canvases |
-| Asana | Tasks, projects, portfolios, status updates and comments |
-| GitHub | Repositories, pull requests, issues and Actions. Use `gh-agent` as the `github-pr` skill's "What This Tool Does" section describes. |
-| Figma | Design context, screenshots, variables, components, Code Connect and exports |
-| Google Calendar | Calendars, events and availability |
-| Claude Docs and ChatGPT Space | Shared documents |
-| OpenAI Sites | Deployments, versions, environment variables, domains and logs |
+Before using a service, read `~/.agents/tools.md` for discovery, access and instructions for `vercel-read-only`.
 
 ## Local service tools
 
-Some services are reached through a command on this machine instead of a connector, and its name may not be the vendor's. For example, Vercel's may be `vercel-read-only` rather than `vercel`.
+Some services are reached through a command on this machine instead of a connector.
 
 - **Look before you go without:** Before you call a service unavailable, ask the user to sign in, or work around missing access, search the folders on `PATH`, `~/.local/bin` included, for any command whose name contains the service's name. Looking only for the vendor's own command is not enough. Read the command's `--help` before you use it. Inferring from a service's behavior what its logs or data would say is a workaround.
-- **Vercel:** When `vercel-read-only` is installed, use it for projects, deployments, build logs, environment variable names, and domains. When a deployment fails, read its build log with `vercel-read-only build-logs` before you change or push anything because of the failure. It makes only read requests. If it refuses a project, say so rather than widening its allowlist.
-- **Its token:** `vercel-read-only` needs a token from Bitwarden Secrets Manager, so run it as the `bws-env` skill describes.
-- **Not installed:** Say so, then go by "Connected services" and "Not available".
-
-## Codex local tools
-
-- **Session tools:** Check the current tool list for shell, browser, web, image and plugin capabilities. Ask the user before installing or uninstalling anything. Run JavaScript with `node` from the shell when needed.
-- **Skills:** `~/.codex/skills` and `~/.claude/skills` receive the same skills from emi-dev-machines's `skills/` directory, so both agents see identical skill guidance.
-
-## Not available
-
-Follow "Local service tools" before treating a service as out of reach. Report what is missing in this session. Ask for sign-in only when the tool reports that it needs authorization.
 
 ## Safety
 

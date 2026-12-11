@@ -3,8 +3,8 @@
 - **Status:** Proposed (not yet confirmed by the owner)
 - **Date:** 2026-12-11
 - **Decided by:** the implementer, not yet confirmed by the owner
-- **Where:** PR #37, [Connected services](../../agents/config/AGENTS.md#connected-services)
-- **Area:** `agents/config/AGENTS.md`
+- **Where:** PR #37, [Connected services](../../agents/config/tools.md#connected-services)
+- **Area:** `agents/config/tools.md`
 
 ## Context
 

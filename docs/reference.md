@@ -67,7 +67,8 @@ prints a pointer instead of invoking the wrong package manager.
 - `claude/config/settings.macos.json`: the macOS overlay merged over that seed,
   which sets auto permission mode (see [Claude Code](#claude-code)).
 - `agents/config/AGENTS.md`: seed for `~/.agents/AGENTS.md`, the global
-  instructions every agent shares. Codex reads it through a
+  instructions every agent shares. Its topic files live alongside it.
+  Codex reads it through a
   `~/.codex/AGENTS.md` symlink and Claude Code imports it.
 - `claude/config/CLAUDE.md`: seed for `~/.claude/CLAUDE.md`, which imports
   `~/.agents/AGENTS.md` first and then adds only Claude Code workflows.
@@ -599,7 +600,7 @@ Both installers:
   reinstall, merge the seed into existing settings, preserving user-only keys
   and backing up changed files;
 - install `~/.agents/AGENTS.md` on a fresh machine and refresh it from the seed
-  on every full installer run, with the instructions every agent shares:
+  on every full installer run, together with its topic files. Together they cover
   running independent work in parallel by default; the
   required `mr-pr-description` skill and no attribution footer for pull request
   descriptions; fetching origin and fast-forwarding the default branch before
@@ -1184,6 +1185,12 @@ Identical files create no backup, and symlinks, including dangling ones, are
 left alone. To keep custom shared instructions across full installer runs,
 keep them in a separate file and make `~/.agents/AGENTS.md` a symlink to it.
 
+Full installs refresh the shared topics in `agents/config/` under `~/.agents/`
+with the same backup and symlink behavior. The entry file points to
+`database-tests.md` for database fixtures and `tools.md` for service access.
+Run a full install to get the topic files. A skills-only refresh leaves them
+alone.
+
 Codex reads global instructions only from `~/.codex/AGENTS.md` and cannot
 import another file, so the installer makes that path a symlink to
 `~/.agents/AGENTS.md`. Claude Code imports the same file, so both clients read
@@ -1248,7 +1255,8 @@ Python environment it created, explicitly or as a side effect of tools such as
 latest before its final report. Environments that existed before the task, that
 the user created, or that the user asked to keep stay in place, as do tool
 caches, `uvx` and `uv run --with` environments, and `pipx` installs. The final
-report names what the agent removed or kept. Agents that write database tests,
+report names what the agent removed or kept. The `database-tests.md` topic
+explains the following rules. Agents that write database tests,
 or set up or change how a project runs them, point the tests at a database on
 the local machine that the test run creates and deletes, so they need no
 secrets and can run after every change. A project's existing local setup stays.
@@ -1292,11 +1300,8 @@ change that makes a decision or fixes a bug whose cause was not obvious, by
 any route, also writes a decision or bug record in the same change and guards
 the bug with the strongest guardrail that fits, as
 [Decision And Bug Records](#decision-and-bug-records) describes; the incident
-goes in the record, not the guidance. The file
-also carries the tools inventory: connected services, local service tools,
-Codex local tools, how to check availability, and the rule to confirm before any
-write to an external service, except a merge the merging rule allows and
-integration branch upkeep.
+goes in the record, not the guidance. The entry file points to `tools.md` for service access. It keeps the local
+command search and external write consent rules in view on every task.
 
 The installer also seeds `~/.codex/hooks.json` when it is missing, adds a
 missing Git guard to an existing one, and refreshes

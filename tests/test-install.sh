@@ -1657,6 +1657,12 @@ for client in agents claude; do
   cmp -s "$seed" "$instructions" || fail "$client instructions did not match the seed"
   [[ ! -s "$instructions_stdout" && ! -s "$instructions_stderr" ]] ||
     fail "fresh $client instructions install printed output"
+  if [[ "$client" == agents ]]; then
+    for topic in database-tests.md tools.md; do
+      cmp -s "$repo_root/agents/config/$topic" "$HOME/.agents/$topic" ||
+        fail "missing or outdated shared topic $topic"
+    done
+  fi
   if [[ "$client" == claude ]]; then
     [[ "$(head -n 1 "$instructions")" == '@~/.agents/AGENTS.md' ]] ||
       fail "Claude instructions must import the shared instructions first"
