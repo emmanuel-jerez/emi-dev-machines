@@ -19,9 +19,7 @@
   vendor ships no Developer ID signature (ad-hoc or unsigned, as pnpm does),
   keep the checksum pin and record the exception and its reason in
   `docs/reference.md` (D0007).
-- Before documenting a removal command for a package, check whether a system
-  package also owns it. NodeSource's Node.js package ships `corepack`, for
-  example, so `npm uninstall -g corepack` would delete files dpkg owns (B0005).
+- **Package ownership:** Before documenting removal, check all package managers that might own the files. Remove only through the owner so a second manager cannot delete files the system still expects (B0005).
 - A third-party tool whose only supported install path pipes a script into a
   shell stays a documented manual prerequisite: verify it is present and stop
   with instructions rather than installing it. Homebrew is the exception, under
@@ -40,10 +38,7 @@
   checks it (B0002). A pasted prerequisites copy of such an install keeps the same
   staging, cleanup trap, and verification steps as the installer (B0004).
 - Follow "User configuration" in [Safety Defaults](../../../../AGENTS.md#safety-defaults) for existing files.
-- Write a tool's user configuration where the tool reports reading it, such as
-  `pnpm config get globalconfig`, not at a path built from Linux or XDG
-  defaults: on macOS many tools read `~/Library/Preferences` or
-  `~/Library/Application Support` instead (B0027).
+- **Configuration location:** Ask the tool where it reads user configuration. Platform defaults and a tool's own paths can differ, leaving a successful write invisible to the reader (B0027).
 - Commands that delete packages, branches, worktrees, or caches must make the
   destructive scope explicit and never fall back to force deletion. A branch
   may be force-deleted only when that is the command's documented scope, as

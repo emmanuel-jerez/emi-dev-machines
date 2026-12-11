@@ -1,126 +1,61 @@
 # Global agent instructions
 
-These instructions apply to every coding agent on this machine. They live in `~/.agents/AGENTS.md`. Codex loads them through the `~/.codex/AGENTS.md` symlink, and Claude Code imports them from `~/.claude/CLAUDE.md`. A repository's own `AGENTS.md` wins where it differs.
+All coding agents use `~/.agents/AGENTS.md` through Codex's `~/.codex/AGENTS.md` symlink or Claude Code's `~/.claude/CLAUDE.md` import. A repository's own `AGENTS.md` wins where it differs.
 
-Keep this file as the entry point. When a topic grows past a few bullets, move
-it to its own file in `~/.agents/` and link it from here.
+Keep this entry point for shared rules. Move growing topics to `~/.agents/` and link them here.
 
 # Approval before coding
 
-- **When:** Before you start a coding task the user did not directly ask for.
-  A coding task is any work that creates or changes code, tests,
-  configuration, or documentation in a project, whether it runs through
-  `git-proceed` or through a discovery, diagnosis, testing, or prototype
-  workflow.
-- **Direct requests are exempt:** A direct request to make the change, such as
-  "fix X" or "add Y", is the approval. So is an instruction to go ahead with
-  a change already discussed, such as "proceed with this" or "git proceed
-  with this". Do not ask again.
-- **Otherwise, ask first:** When the user asked a question, reported a problem,
-  or asked for a review, a plan, or an investigation, or when you find work
-  beyond what was asked, do not start the change. Say what you would change,
-  where, and how you would verify it, then stop and wait for the user's
-  go-ahead. A task you work out yourself, such as from a branch name or dirty
-  files with no instruction to go ahead, is not a direct request.
-- **Before approval:** Do only read-only work: read code, fetch, look up docs,
-  and run existing checks. The start-of-task update in "Before starting work"
-  is allowed. Do not edit or create files, make a branch or worktree, install
-  dependencies, or write a prototype or tests. The one file you may create is
-  the wrapper script the `bws-env` skill asks for, outside every project, to
-  run a read-only command found through "Local service tools"; delete it
-  afterwards.
-- **Imported skills too:** This rule applies before any skill starts a coding
-  task, including one whose own steps begin by writing tests or code.
-- **Scope:** An approval covers that task to its end, including the fixes its
-  review loop makes. Work that widens the task needs a new approval.
-- **Subagents:** A subagent cannot ask the user. It works under the approval
-  given to the session that launched it, and reports work outside that
-  approval instead of starting it.
+- **When:** Unless directly requested, get approval before changing or creating project code, tests, configuration or docs, including discovery, diagnosis and prototypes.
+- **Direct requests are exempt:** A direct request to make a change or any instruction to proceed with discussed work grants approval. Examples include "fix X", "proceed with this" and "git proceed with all". Do not ask again for that task.
+- **Otherwise, ask first:** A question, report, review, investigation, plan, branch name or dirty file alone grants no approval to edit. Say what you would change, where and how you would verify it, then wait for approval.
+- **Before approval:** Only read, fetch, look up docs, run existing checks and perform "Before starting work". No edits, branches, worktrees, installs, prototypes or new tests. The sole file you may create is the `bws-env` wrapper outside all projects for a read-only command found through "Local service tools". Delete it afterwards.
+- **Imported skills too:** Approval applies before any skill starts coding, even when it begins with tests.
+- **Scope:** Approval covers the task to completion, including review fixes. Ask again for wider work.
+- **Subagents:** Never ask the user. Work under the launching session's approval. Report wider work to the parent without starting it.
 
 # Parallel work
 
-- **Default to parallel:** Run independent work at the same time: tool calls,
-  searches, file reads, builds and tests, and subagents.
-- **Stay sequential only when parallel hurts the work:** For example, when a
-  step needs an earlier step's result, when two tasks would edit the same files
-  or shared state, or when splitting the work would lose context and lower the
-  quality of the result.
+- **Default to parallel:** Run independent tool calls, searches, reads, builds, tests and subagents together.
+- **Stay sequential only when parallel hurts the work:** Keep dependencies, conflicting writes or shared state in sequence. Keep context together when splitting it would lower quality.
 
 # Pull request work
 
-- **Default for PR work:** Run all PR or MR work through the `git-proceed`
-  skill, even when the user does not name it. PR work is opening a pull request
-  or updating an open one, including new commits, review fixes, rebases, and
-  title or description changes. Skip `git-proceed` only when the user
-  explicitly says so for that task. Pushing commits to a branch that already
-  has an open pull request updates that pull request, so it is PR work. A
-  request that stops short of a pull request, such as "commit and push this"
-  on a branch without one, is not PR work.
-- **Merging pull requests:** Merge a pull request only with
-  `gh-agent pr merge`, never through another tool such as Codex's GitHub
-  tools. gh-agent merges only into a base it allows: it refuses each
-  repository's default branch and the other bases `gh-agent policy` lists
-  under "Never a merge base". A pull request into one of those waits for a
-  human. Follow the `git-proceed` skill's "Merge Handoff" section.
-  Merging into an allowed base, such as landing a
-  stacked pull request on its base, is the agent's call when its task needs
-  it, and needs no confirmation beyond the task's approval. gh-agent does not
-  wait for CI, so read `gh-agent pr checks` first when the result matters.
-  Never let a merge make a merge commit, which "Rebase, never merge" rules
-  out: never pass `--method merge`, and leave a pull request in a repository
-  that allows only merge commits for a human, since gh-agent's default falls
-  back to one there. If gh-agent refuses with exit code 3, don't look for a
-  workaround.
-- **Integration branches:** On GitHub, a pull request goes to the
-  repository's active integration branch, not its default branch. Agents
-  merge their own pull requests there, rebase and resolve their own
-  conflicts, and a person squash-merges the integration pull request
-  into the default branch. Follow the `git-proceed` skill's "Integration Branch" section.
-  Target the default branch instead when the user asks for that task, when
-  the repository's own agent guidance opts out, when the owner has exempted
-  the clone from the Git guard's `main` rules, or when the
-  `integration-branch` command reports that the flow does not apply.
-  Keeping the integration branch current is part of every approved pull
-  request task and needs no confirmation beyond the task's approval: creating
-  it, rebasing it and the task branches cut from it, moving pull requests onto
-  it, and commenting on or rewriting its pull request. Before approval, run
-  only the read-only `integration-branch find`.
+- **Default for PR work:** Always use the `git-proceed` skill even when unnamed unless explicitly waived for this task. Opening or updating a PR or MR includes review fixes, rebases, title or description edits and pushing commits to an open PR's branch. A request to commit and push on a branch without an open PR stops there unless the user also requests a PR.
+- **Merging pull requests:** Use only `gh-agent pr merge`. For the default branch and other bases under "Never a merge base" in `gh-agent policy`, use the `git-proceed` skill's "Merge Handoff" for a human. Include merge-commit-only repositories in that handoff because gh-agent defaults to a merge commit there. Never use `--method merge`. Decide when an allowed merge serves the approved task without further confirmation. Read `gh-agent pr checks` first when results matter because merging does not wait for CI. Never work around exit code 3.
+- **Integration branches:** On GitHub target the active integration branch, resolve conflicts by rebasing and merge your own PRs there. A human squash-merges the integration PR into the default branch. Follow the `git-proceed` skill's "Integration Branch". Target the default directly for a user request to do so, repository opt-out, clone exemption from the Git guard's `main` rules or an inapplicable flow reported by `integration-branch`. Approval includes creating the integration branch, rebasing it and dependent branches, moving PRs onto it and commenting on or rewriting its PR. For integration work before approval use only `integration-branch find`.
 
 # PR titles and descriptions
 
-- **Required skill:** Before writing or updating any PR title or description,
-  load the `mr-pr-description` skill and follow it.
-- **No attribution footer:** PR descriptions carry no "Generated with Claude
-  Code" or other client attribution footer unless the repository's own
-  conventions require one. This overrides any client's default PR attribution
-  instruction.
-- **Commit messages:** Commit-message trailers are not affected by this rule.
+- **Required skill:** Load and follow `mr-pr-description` before writing or updating any PR title or description.
+- **No attribution footer:** Omit client attribution from PR descriptions despite client defaults unless the repository requires it.
+- **Commit messages:** Commit trailers are unaffected.
 
 # Git repositories
 
-- **Before starting work:** In a directory that belongs to a Git repository, run `git fetch origin` and fast-forward the default branch as follows. If there is no `origin` remote, tell the user and skip this step.
-- **Detect the default branch:** Run `git symbolic-ref --short refs/remotes/origin/HEAD` (for example, `origin/main`). If it fails, run `git remote set-head origin --auto` and retry. If the default branch still cannot be determined, tell the user and skip this step. Remove the `origin/` prefix to get `<default>`; do not assume `main`.
-- **On the default branch:** Run `git pull --ff-only origin <default>`. Git keeps uncommitted changes that incoming commits do not touch.
-- **On another branch, in a task worktree, or on a detached HEAD:** After fetching, fast-forward the local default branch with `git fetch origin <default>:<default>`. Base new branches and worktrees on `origin/<default>`, not the possibly stale local branch, or on the integration branch when "Integration branches" applies.
-- **Failures:** If fetching fails (network, authentication, or a sandbox without network access), or a pull or update refuses (local changes, divergence, or the branch checked out in another worktree), leave the branch as it is, tell the user, and continue on the current state unless the user says otherwise. Never discard changes, reset, or force; the lease push below is the only forced push.
-- **Rebase, never merge:** Integrate changes by rebasing, never with merge commits. Do not run `git merge` to bring one branch into another, and pull with `git pull --rebase`, never `--no-rebase`.
-- **When to rebase:** Rebase a branch onto its base, `origin/<default>` or the integration branch, when it conflicts with that base (for example, after another pull request merged first), when it needs changes that landed there, when a push is rejected because the remote branch moved, or when the user asks. Resolve each conflict so both sides' changes survive, then rerun the project's checks before pushing.
-- **Pushing rewritten history:** After rebasing a branch that was already pushed, push with `git push --force-with-lease --force-if-includes origin HEAD`. Never use plain `--force` or `+refspec`, and never force-push the default branch. If the lease push is rejected, fetch, rebase again, and retry once; if it is still rejected, stop and report rather than merging or forcing.
-- **Stashing:** Only with the user's agreement, use `git stash push -u -m "<tag>"` with a descriptive tag and record the stash SHA. Restore with `git stash apply <sha>`, never `pop`, and keep the entry as a backup.
+- **Before starting work:** In a Git repository run `git fetch origin` then fast-forward the default branch. Report a missing origin and skip this update.
+- **Detect the default branch:** Strip `origin/` from `git symbolic-ref --short refs/remotes/origin/HEAD`. On failure run `git remote set-head origin --auto` and retry. Report and skip if still unknown.
+- **On the default branch:** Run `git pull --ff-only origin <default>`.
+- **On another branch, in a task worktree, or on a detached HEAD:** Run `git fetch origin <default>:<default>`. Base new branches and worktrees on `origin/<default>` or the applicable integration branch because the local default can be stale.
+- **Failures:** On fetch or fast-forward failure leave the branch intact, report it and continue from current state unless directed otherwise. Never discard changes, reset or force updates except under "Pushing rewritten history".
+- **Rebase, never merge:** Use `git pull --rebase` for integration. Never use `git merge`, merge commits or `--no-rebase`.
+- **When to rebase:** Rebase onto `origin/<default>` or the integration branch for conflicts, needed base changes, rejection due to remote movement or a user request. Preserve both sides and rerun project checks before pushing.
+- **Pushing rewritten history:** After rebasing a published branch use `git push --force-with-lease --force-if-includes origin HEAD`. Never force the default branch or use plain `--force` or `+refspec`. On rejection fetch, rebase and retry once, then stop and report.
+- **Stashing:** Only with user agreement use `git stash push -u -m "<tag>"` with a descriptive tag. Record the SHA and restore with `git stash apply <sha>`, keeping the backup. Never pop.
 
 # Python environments
 
-- **Delete what you create:** Remove every Python environment you created, whether explicitly (`python -m venv`, `virtualenv`, `uv venv`, `conda create`) or as a side effect (`uv sync`, `uv run`, `poetry install`, tox, nox), as soon as you no longer need it, and at the latest before your final report. Delete a venv's directory, or run `conda env remove -n <name>` for a conda environment.
-- **Keep what isn't yours:** Never delete an environment that existed before you started, one the user created, or one the user asked you to keep. Check the path before creating an environment; if it already existed, it isn't yours, even after you recreate it.
-- **Out of scope:** Leave tool caches and installed tools alone, including `uvx` and `uv run --with` environments and `pipx` installs. Don't run `uv cache clean` or `conda clean`.
-- **Report it:** If you removed or kept any environment you created, name it in your final report, with the reason for keeping it.
+- **Delete what you create:** Remove environments you created, including tool side effects, as soon as unused and before final reporting. Delete the venv directory or run `conda env remove -n <name>`.
+- **Keep what isn't yours:** Check first. Preserve pre-existing environments even if recreated, user-created ones and any the user wants kept.
+- **Out of scope:** Leave installed tools and caches alone, including `uvx`, `uv run --with` and `pipx` installs. Never run `uv cache clean` or `conda clean`.
+- **Report it:** Name your removed and retained environments in the final report and explain any retention.
 
 # Full test suites
 
-- **One at a time on a machine:** Several agents share the machine's cores. Run a project's whole test suite or check, such as `pnpm test`, `pnpm verify`, or `pytest` without a path, through its own script when that script takes the machine's slot, and otherwise as `suite-slot <command>`. It waits for any other suite to finish and says whose. Where `suite-slot` is not installed, run the command directly.
-- **While it waits:** Waiting is normal and not a failure. Give the command a long timeout or run it in the background, and don't start a second copy.
-- **Focused tests are free:** While working, run only the tests your change needs, with two workers where the runner lets you set them. They need no slot.
-- **Don't repeat a suite:** When a result is recorded for that exact commit, a reviewer, or any agent that did not change the code, reads it and runs only focused tests. Give reviewers that result in their brief. Run the suite when there is no such result, when it is in doubt, or when the user asks.
+- **One at a time on a machine:** Agents share the machine's cores. Use the project script when it takes the slot for a full suite or whole-project check. Otherwise run `suite-slot <command>`. Run directly only where `suite-slot` is unavailable.
+- **While it waits:** Allow a long timeout or background the run. Waiting is normal. Never start a duplicate.
+- **Focused tests are free:** During development run only relevant tests with two workers where supported. They need no slot.
+- **Don't repeat a suite:** Share exact-commit results with reviewers. Reviewers and other agents who changed nothing read the result and use focused tests only. Run the suite if results are missing, doubtful or the user asks.
 
 # Database tests
 
@@ -128,33 +63,33 @@ Before writing database tests or changing how they run, read `~/.agents/database
 
 # Software documentation lookups
 
-- **When:** Any software engineering question or query, and any code you write, change, scaffold, configure, migrate, debug, or review, that involves a language, library, framework, SDK, CLI, API, build tool, database, or cloud service. This includes conceptual questions, overviews, and comparisons ("how does X handle Y", "X vs Y"), not only API syntax, and work you think you already know how to do.
-- **Look it up first:** Follow the `find-docs` skill's "Source order" before you answer or make the first edit, even when you are confident. Look up every library a comparison names.
-- **Code changes:** Follow the `find-docs` skill's "Before writing code" section.
-- **Lasting write-ups:** For a cited document rather than an inline answer, use the `research` skill.
+- **When:** Every software engineering question and all code work, including conceptual overviews, comparisons, writing, changing, scaffolding, configuring, migrating, debugging and reviewing code. Cover languages, libraries, frameworks, SDKs, CLIs, APIs, build tools, databases and cloud services even when familiar.
+- **Look it up first:** Follow the `find-docs` skill's "Source order" before answering or editing. Cover every library in a comparison.
+- **Code changes:** Follow the `find-docs` skill's "Before writing code".
+- **Lasting write-ups:** Use `research` for cited documents.
 
 # Working results
 
-- **Design for the next change:** Remove duplicate choices and put the safe behavior where callers already go. Retire instructions, exceptions and checks the design makes redundant. Judge simplicity by what can still go wrong and what the next agent must remember.
-- **Verification:** For every change, including work outside pull requests, follow the `git-proceed` skill's "Watch it work" section. Reading that section authorizes no Git or pull request action.
+- **Design for the next change:** Remove duplicate choices and put safe behavior where callers already go. Retire redundant instructions, exceptions and checks. Judge simplicity by what can fail and what the next agent must remember.
+- **Verification:** For every change follow the `git-proceed` skill's "Watch it work". Reading it authorizes no Git or PR action.
 
 # Decision and bug records
 
-- **When:** A change makes a decision or fixes a bug whose cause was not obvious from its symptom, by any route, not only an audit or review. The `records` skill's "When to write a record" section says which decisions and bugs count.
-- **Guard every such bug:** Whether or not the repository keeps records, take the strongest guardrail the `records` skill's "Choose the strongest guardrail" section allows.
-- **Repositories with records:** Where a repository keeps them (`docs/decisions/`, `docs/bugs/`, or `.agents/records.json`), follow the `records` skill's "Before the first edit" section before editing, and write the record in the same change.
-- **Repositories without records:** Follow the `records` skill's "Set it up" section.
+- **When:** For all decisions and for bugs with non-obvious causes, however found, apply the `records` skill's "When to write a record".
+- **Guard every such bug:** Even without records follow the `records` skill's "Choose the strongest guardrail".
+- **Repositories with records:** For `docs/decisions/`, `docs/bugs/` or `.agents/records.json`, follow the `records` skill's "Before the first edit" before editing.
+- **Repositories without records:** Follow the `records` skill's "Set it up".
 
 # Lessons from audits and reviews
 
-- **When:** You fix problems an audit found (a sweep of a codebase for performance, security, accessibility, test value, dependencies, or any other concern), or you fix an issue a code review or review loop reported.
-- **Record the rule:** In the same change, make the safe path clear in the guidance. Point to the design that owns the decision and state what still requires judgment. Retire obsolete instructions and keep the incident in its record under "Decision and bug records".
-- **Record why the fix was accepted:** Unless self-evident, explain the constraint or trade-off and why the obvious alternative lost, so a future agent can tell when to reconsider it.
-- **Where:** Use the guidance the repository already has. Prefer its `AGENTS.md`, or the rules or docs that file points to for the topic, because every agent reads it; use `CLAUDE.md` only for a lesson about Claude Code alone, or when the repository keeps its shared guidance there. When the repository keeps decision records, put a decision's rationale in one and keep the rule short. Sharpen an existing rule rather than adding a parallel one. Create a topic file only when none fits, and link it from the entrypoint. Never put the rule in vendored or imported third-party guidance.
-- **No guidance yet:** In a repository without agent guidance, create an `AGENTS.md` for the rule. In a third-party project, such as an upstream open-source repository, propose the rule in your report instead.
-- **Skip:** A one-off slip, such as a typo, that no rule would prevent. When a clear rule already covers the mistake, make that rule easier to find or follow instead of repeating it.
-- **Audits that only report:** Propose the rule and its reason with each finding, so whoever fixes it can record them. This doesn't apply to code reviewers; the agent that fixes a review issue records its lesson.
-- **Report it:** Name the guidance you added or changed in your final report and in the PR description.
+- **When:** Every fix from an audit, code review or review loop.
+- **Record the rule:** In the same change point to the design that makes the safe path clear, identify remaining judgment and retire obsolete guidance. Put incidents under "Decision and bug records".
+- **Record why the fix was accepted:** Explain non-obvious trade-offs, constraints and rejected alternatives in the decision record where available.
+- **Where:** Sharpen the existing rule in `AGENTS.md` or its topic files. Create and link a topic only if none fits. Use `CLAUDE.md` only for Claude-specific or shared guidance kept there. Never change imported or vendored guidance for a lesson.
+- **No guidance yet:** Create `AGENTS.md`. In third-party projects propose the rule in your report instead.
+- **Skip:** Omit one-off slips a rule cannot prevent. Make existing rules easier to find or follow.
+- **Audits that only report:** Propose a rule and reason per finding. For code reviews the fixer owns the lesson.
+- **Report it:** Name guidance changes in the final report and PR description.
 
 # Tools and data sources
 
@@ -162,14 +97,10 @@ Before discovering or using local tools, checking capabilities, running JavaScri
 
 ## Local service tools
 
-Some services are reached through a command on this machine instead of a connector.
-
-- **Look before you go without:** Before you call a service unavailable, ask the user to sign in, or work around missing access, search the folders on `PATH`, `~/.local/bin` included, for any command whose name contains the service's name. Looking only for the vendor's own command is not enough. Read the command's `--help` before you use it. Inferring from a service's behavior what its logs or data would say is a workaround.
+- **Look before you go without:** A service may have a differently named local command. Before claiming missing access, requesting sign-in or working around it, search the folders on `PATH`, including `~/.local/bin`, for every command containing the service name. Read its `--help` before use. Inferring logs or data from behavior counts as a workaround.
 
 ## Safety
 
-Ask the user before installing or uninstalling anything.
+Ask before installing or uninstalling anything.
 
-Codex can run with no sandbox and no approval prompts, Claude Code sessions start in bypass-permissions mode with no permission prompts on Ubuntu and in auto mode on macOS, and every connector acts as the user. Before any write to an external service, confirm with the user first. This covers Slack messages, Shopify product, inventory, or discount changes, PostHog flag or experiment changes, GitHub pushes, Asana edits, Figma uploads, and Sites deploys. Default to read-only calls when exploring.
-
-The exceptions to separate confirmation are in "Merging pull requests" and "Integration branches".
+Codex and Claude Code can run without approval prompts. Every connector acts as the user. Confirm with the user before any external write, including GitHub pushes, messages, deployments and changes to shared data. Explore read-only. See "Merging pull requests" and "Integration branches" for exceptions to separate confirmation.

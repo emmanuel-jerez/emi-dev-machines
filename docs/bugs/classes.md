@@ -16,7 +16,7 @@ Records: [B0011](0011-skills-restated-the-rebase-rule-and-drifted.md), [B0020](0
 
 Two pieces of guidance settle the same case differently: two sections of one skill, a seed rule and a skill section, a limiting rule and a rule that requires an action, or a seed rule and the "imported skill wins" precedence. An agent follows whichever it reads first, or cannot follow both. When a rule includes, excludes, forbids, or overrides something, settle the case once in the defining rule, make every other place agree by qualifying the item or allowing the action by heading, and record an override everywhere the precedence it overrides is stated.
 
-Its guard: Review the boundary cases under the documentation rule "Keep one skill's sections consistent with each other". No check settles contradictions in meaning.
+Its guard: Review the boundary cases under the documentation rule "Rule boundaries". No check settles contradictions in meaning.
 
 Records: [B0019](0019-find-docs-counted-type-definitions-as-source.md), [B0022](0022-push-to-open-pr-branch-was-both-bounded-and-pr-work.md), [B0024](0024-approval-rule-contradicted-existing-rules.md).
 

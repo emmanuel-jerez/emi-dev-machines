@@ -3,7 +3,7 @@
 - **Found:** 2026-11-11, in PR #3 (review)
 - **Fixed in:** PR #3
 - **Area:** `docs/reference.md`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/security-env.md` (check whether a system package owns something before documenting a removal command)
+- **Rule:** [Security and environment rules](../../.agents/skills/emi-dev-machines/rules/security-env.md) "Package ownership"
 
 ## Symptom
 
@@ -19,4 +19,4 @@ The removal advice was dropped. The global `corepack` stays installed where the 
 
 ## How to avoid it
 
-Before documenting a command that removes a package or its files, check whether a system package manager (dpkg, Homebrew) also owns them, and leave those files to it.
+Check all package managers that may own the files before documenting how to remove them.

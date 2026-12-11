@@ -22,15 +22,8 @@
 - Document both supported platforms. When behavior differs between Ubuntu and
   macOS, say which platform each command and each installer bullet applies to
   rather than describing one platform as the default.
-- When guidance encodes a choice the owner made, offer only the options the
-  owner allowed and keep their relative weight. Do not add a fallback the
-  owner ruled out, such as a new package repository after they chose distro
-  packages, and do not rank one listed option above the others. The owner's
-  answer is the requirement, even where another option looks more practical.
-  Before finishing a rule that decides what counts as a user's request or
-  approval, test it against the owner's own words in the conversation that
-  produced it, such as "git proceed with this". A rule that would block the
-  owner's own phrasing is wrong as written (B0025).
+- **Owner choices:** Preserve the allowed options and their relative weight. Never add a rejected fallback or invent a preference between equal choices.
+- **Approval boundaries:** Test approval against the owner’s words and equivalent requests. Keep examples distinct from the condition. A rule must accept the instruction it came from (B0025).
 - When a skill, workflow, or seed depends on a rule defined elsewhere, name
   that rule by its exact heading. Identify policy once at the start of a
   procedure and keep only local operations and recovery in its steps.
@@ -69,30 +62,10 @@
   that conflicts with its base, make the command the agent already runs at
   that step report the condition, with a distinct exit code or message. A
   trigger nothing surfaces never fires.
-- Keep one skill's sections consistent with each other. When a section says
-  an item does not count, such as an artifact that is evidence but not a
-  source, qualify that item in every other list in the skill that names it;
-  an agent satisfies whichever list it reads first (B0019). The same holds across
-  files. Move a rule out of the seed only if every task it governs will
-  reach the destination. Local tools and consent can apply on a task that never
-  opens a service guide. When a seed routes work to a skill or excludes it,
-  check each boundary case against every section of that skill, such as a
-  bounded push to a branch that already has an open pull request (B0022). When a
-  seed rule lets an agent leave a choice to a tool's default, check every
-  outcome that default can produce against the seed's other rules, such as a
-  merge method that falls back to a merge commit. When a seed
-  rule limits what an agent may do, also check it against the seed's rules
-  that require an action, such as the start-of-task update in "Before starting
-  work", and allow that action by heading where the two meet; otherwise the
-  agent cannot follow both (B0024). When a seed rule must hold inside an imported
-  skill, record it as an exception at each place the "imported skill wins"
-  rule is stated: `AGENTS.md`, the local skill's Conflict Policy, and
-  `docs/reference.md`'s Imported Engineering Skills. Do not edit the imported
-  skill to make room for the rule, because those skills stay as upstream wrote
-  them, and an unrecorded exception loses to the skill's own trigger. When
-  guidance says which of two sources wins, such as a project's rule against
-  a shared skill, check it against every other precedence rule in the same
-  text and name the winner for the case where they disagree.
+- **Rule boundaries:** Carry exclusions through every list that names the item. A reader may follow the first list alone (B0019). Move a rule only where every task it governs reaches it, including tasks that need local tools or consent.
+- **Routing:** Trace requests on both sides of each trigger through every section of the destination skill, including work that changes category because of existing state (B0022).
+- **Defaults and conflicts:** Check every outcome a tool default allows. Compare restrictions with required actions and name exceptions by heading so both remain possible (B0024). Resolve every overlap between precedence rules explicitly.
+- **Imported skill exceptions:** When a seed rule must hold inside an imported skill, record it at every statement of "imported skill wins" in `AGENTS.md`, the local skill's Conflict Policy and `docs/reference.md`'s Imported Engineering Skills. An unrecorded exception loses to the skill's trigger. Keep upstream files intact.
 - Record what a platform deliberately does not do, and why, when the other
   platform automates it, including a guarantee added to only one platform,
   such as keeping a tool on `PATH` for login shells. The macOS Software Update

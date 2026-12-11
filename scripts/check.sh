@@ -172,6 +172,24 @@ for claude_skill_copy in "$repo_root"/claude/skills/*; do
     fail "skills must stay client-neutral in skills/, not duplicated per client"
 done
 
+fits_seed_budget() {
+  local bytes
+  bytes="$(wc -c)" && [[ "$bytes" -le "$1" ]]
+}
+
+# Keep always-loaded instructions focused. A two-byte character fits exactly.
+printf 'é' | fits_seed_budget 2 || fail "seed at its byte budget was rejected"
+if printf 'éx' | fits_seed_budget 2; then
+  fail "seed one byte over its budget was accepted"
+fi
+
+check_seed_budget() {
+  fits_seed_budget "$2" < "$repo_root/$1" ||
+    fail "$1 exceeds $2 bytes; move task details out of the entry point"
+}
+check_seed_budget agents/config/AGENTS.md 16000
+check_seed_budget claude/config/CLAUDE.md 2000
+
 # The seed names the local tool and the search rule. The service guide
 # points back to that rule before reporting missing access (B0029).
 for local_tool_text in '## Local service tools' '`vercel-read-only`' \
