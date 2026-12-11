@@ -4,7 +4,6 @@
 - **Fixed in:** PR #13
 - **Area:** `hooks/project/check-on-stop.sh`
 - **Rule:** `.agents/skills/emi-dev-machines/rules/verification.md`, the bullet "A hook that blocks must exit `2`" (its last sentence, "Refresh the age of any recorded baseline at `Stop`")
-- **Guard:** `hooks/project/check-hooks.test.mjs`
 
 ## Symptom
 

@@ -35,8 +35,9 @@ machine brings it up to date without overwriting your own changes.
   starting a coding task you did not directly ask for. Full test suites take
   turns on a machine, through the `suite-slot` command. Where a repository
   keeps records, they record its decisions and non-obvious bugs, and they
-  guard every non-obvious bug with a check rather than prose where one fits,
-  through the `records` skill and its `agent-records` command.
+  use `agent-records` to find the relevant rules. Agents address recurring
+  causes in the design, retire redundant checks and report what they saw
+  working and what they could not verify.
 - **Guardrails**: Claude Code sessions start in auto mode on macOS and in
   bypass-permissions mode on Ubuntu. Agents use pnpm instead of npm, Claude
   Code is denied common reads of secret files and `~/.ssh`, along with git

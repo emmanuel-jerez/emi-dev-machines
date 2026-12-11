@@ -1,8 +1,8 @@
 # 0030. Keep this repository's records with the in-tree tool and the local rules as topics
 
-- **Status:** Proposed (not yet confirmed by the owner)
+- **Status:** Active, amended by [0043](0043-guard-bug-classes-at-their-source.md): use the in-tree tool for all commands and keep only the entry file budget
 - **Date:** 2026-11-24
-- **Decided by:** the implementer, not yet confirmed by the owner; the owner approved adopting records here and backfilling them
+- **Decided by:** the implementer, confirmed by the owner on 2026-12-04; the owner approved adopting records here and backfilling them
 - **Where:** PR #16; `AGENTS.md` "Decision And Bug Records"; `.agents/records.json`
 - **Area:** `.agents/records.json`, `scripts/check.sh`, `.agents/skills/emi-dev-machines/rules/`
 

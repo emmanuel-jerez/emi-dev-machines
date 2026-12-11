@@ -4,16 +4,16 @@ One file per decision: what was decided, why, and which alternatives were reject
 
 Read a record before proposing an alternative to anything the guidance states as decided. Do not propose an alternative a record lists as rejected unless its "Revisit when" condition has come true or the owner asks.
 
-Never rewrite an accepted record to say something new: set its Status to "Superseded by" with a link to the new record, and write the new one. Small corrections (a typo, a broken link, a PR number) can be edited in place.
+Never rewrite an accepted record to say something new: set its Status to "Superseded by" with a link to the new record, and write the new one. For a partial change, link the new decision with "amended by" and the old one with "amends" in the new record. Small corrections (a typo, a broken link, a PR number) can be edited in place.
 
 ## Format
 
-Create a record with `agent-records new decision <title>`, which numbers it and fills in this template:
+Use the [in-tree records tool](../../AGENTS.md#decision-and-bug-records) with `new decision <title>` to number the record and fill in this template:
 
 ```markdown
 # NNNN. Title in the imperative
 
-- **Status:** Active | Proposed (not yet confirmed by the owner) | Superseded by [NNNN](NNNN-slug.md)
+- **Status:** Active | Active, amends [NNNN](NNNN-slug.md) | Active, amended by [NNNN](NNNN-slug.md): what changed | Proposed (not yet confirmed by the owner) | Superseded by [NNNN](NNNN-slug.md)
 - **Date:** YYYY-MM-DD
 - **Decided by:** the owner | agreed in review | the implementer, accepted by the owner | the implementer, not yet confirmed by the owner
 - **Where:** PR #n; the guidance section that holds the rule
@@ -36,7 +36,7 @@ What was chosen, stated as a rule.
 The condition that would reopen the decision, or "No planned revisit."
 ```
 
-Then run `agent-records index`.
+Then run the same tool with `index`.
 
 ## Index
 
@@ -72,8 +72,8 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0026](0026-require-approval-before-unrequested-coding.md) | Require approval before starting a coding task the user did not directly request | Active |
 | [0027](0027-keep-record-ids-out-of-installed-files.md) | Keep record IDs out of installed files | Proposed |
 | [0028](0028-move-incident-stories-out-of-rules-by-deleting-only-the-narration.md) | Move incident stories out of rules by deleting only the narration | Proposed |
-| [0029](0029-keep-a-guard-line-only-where-its-check-is-shown-to-cover-the-whole-cause.md) | Keep a Guard line only where its check is shown to cover the whole cause | Proposed |
-| [0030](0030-keep-this-repository-s-records-with-the-in-tree-tool-and-the-local-rules.md) | Keep this repository's records with the in-tree tool and the local rules as topics | Proposed |
+| [0029](0029-keep-a-guard-line-only-where-its-check-is-shown-to-cover-the-whole-cause.md) | Keep a Guard line only where its check is shown to cover the whole cause | Superseded by [0043](0043-guard-bug-classes-at-their-source.md) |
+| [0030](0030-keep-this-repository-s-records-with-the-in-tree-tool-and-the-local-rules.md) | Keep this repository's records with the in-tree tool and the local rules as topics | Active |
 | [0031](0031-ship-agent-records-as-one-installed-command-inside-the-records-skill.md) | Ship agent-records as one installed command inside the records skill | Active |
 | [0032](0032-manage-node-with-fnm-on-both-platforms-on-the-newest-node-26-and-remove.md) | Manage Node with fnm on both platforms, on the newest Node 26, and remove nvm | Active |
 | [0033](0033-allow-fnm-to-install-node-without-a-checksum-on-both-platforms.md) | Allow fnm to install Node without a checksum on both platforms | Active |
@@ -86,3 +86,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0040](0040-make-integration-branches-the-default-for-pull-requests.md) | Make integration branches the default for pull requests | Active |
 | [0041](0041-run-integration-branches-through-one-tool-and-keep-their-state-on-github.md) | Run integration branches through one tool and keep their state on GitHub | Proposed |
 | [0042](0042-write-pull-requests-for-the-person-managing-agents.md) | Write pull requests for the person managing agents | Active |
+| [0043](0043-guard-bug-classes-at-their-source.md) | Guard bug classes at their source | Active |

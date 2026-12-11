@@ -5,7 +5,6 @@
 - **Area:** `shell/common.sh`
 - **Rule:** `docs/bugs/classes.md`, "PATH shadowing in the shared shell block"
 - **Class:** [PATH shadowing in the shared shell block](classes.md#path-shadowing-in-the-shared-shell-block)
-- **Guard:** `tests/test-install.sh`
 
 ## Symptom
 

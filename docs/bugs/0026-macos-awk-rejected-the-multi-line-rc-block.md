@@ -4,7 +4,6 @@
 - **Fixed in:** PR #19
 - **Area:** `scripts/lib/common.sh`
 - **Rule:** `AGENTS.md` "Safety Defaults" (installed and sourced code must stay portable across GNU, busybox, and BSD userland)
-- **Guard:** `tests/test-install.sh`
 
 ## Symptom
 
