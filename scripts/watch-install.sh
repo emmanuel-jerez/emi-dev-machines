@@ -35,11 +35,12 @@ set -uo pipefail
 repo="$HOME/projects/emi-dev-machines"
 install_and_check() {
   printf '\n== %s ==\n' "$1"
-  "$repo/scripts/install.sh" </dev/null
+  # A returning user's profile loads the Node installed on the first run.
+  bash -lc '"$HOME/projects/emi-dev-machines/scripts/install.sh"' </dev/null
   bash -lic 'set -e
     node --version
     pnpm --version
-    codex --version
+    command -v codex
     claude --version
     command -v agent-records
     command -v bws-secret-run
@@ -72,5 +73,7 @@ install_and_check 'User settings'
 grep -Fx 'model = "watch-user"' .codex/config.toml
 grep -Fx 'model_verbosity = "low"' .codex/config.toml
 jq -e '.env.WATCH_USER == "preserved" and (.hooks.PreToolUse | length > 0)' .claude/settings.json
+# Running Codex creates transient command links in its home. Do it after comparison.
+bash -lic 'codex --version'
 echo 'Ubuntu installer watch passed.'
 WATCH
