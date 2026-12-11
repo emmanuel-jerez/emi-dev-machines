@@ -6,7 +6,7 @@ Follow [Decision And Bug Records](../../AGENTS.md#decision-and-bug-records) for 
 
 ## Format
 
-Create a record with `agent-records new bug <title>`, which numbers it and fills in this template:
+Use the [in-tree records tool](../../AGENTS.md#decision-and-bug-records) with `new bug <title>` to number the record and fill in this template:
 
 ```markdown
 # NNNN. What went wrong, in a few words
@@ -30,7 +30,7 @@ The mechanism, precisely enough that someone could recognise it elsewhere.
 What changed, why it addresses the cause, and what remains to check.
 ```
 
-Then run `agent-records index`.
+Then run the same tool with `index`.
 
 ## Index
 

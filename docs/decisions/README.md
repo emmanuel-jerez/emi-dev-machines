@@ -8,7 +8,7 @@ Never rewrite an accepted record to say something new: set its Status to "Supers
 
 ## Format
 
-Create a record with `agent-records new decision <title>`, which numbers it and fills in this template:
+Use the [in-tree records tool](../../AGENTS.md#decision-and-bug-records) with `new decision <title>` to number the record and fill in this template:
 
 ```markdown
 # NNNN. Title in the imperative
@@ -36,7 +36,7 @@ What was chosen, stated as a rule.
 The condition that would reopen the decision, or "No planned revisit."
 ```
 
-Then run `agent-records index`.
+Then run the same tool with `index`.
 
 ## Index
 

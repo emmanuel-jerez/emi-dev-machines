@@ -1264,13 +1264,10 @@ agents read the project's context and the version it uses, look up each API
 and pattern the change relies on, and treat passing type checks and lint as
 proof the code compiles, not that it follows the docs. Their reports name the
 sources the work relied on and flag anything built without a lookup. When an
-agent fixes
-what an audit found, such as a performance or security sweep, or an issue a
-code review reported, it adds or sharpens the rule in the repository's agent
-guidance that would have prevented the mistake, in the same change. Unless the
-reason is self-evident, the rule says why the accepted fix won and which obvious
-alternative was rejected, so a later agent neither undoes the fix nor retries
-an approach that already failed. Lessons go in the repository's `AGENTS.md` or
+agent fixes an audit or review finding, it updates the guidance to point to
+the design that owns the decision, explains what still needs judgment and
+retires obsolete instructions. Unless the reason is self-evident, it explains
+why the fix won and what would justify reconsidering it. Lessons go in the repository's `AGENTS.md` or
 the files it points to, with `CLAUDE.md` kept for Claude Code-only lessons and
 a decision's rationale going into the repository's decision records when it
 keeps them. A repository without agent guidance gets an `AGENTS.md`; a
