@@ -173,7 +173,7 @@ done
 
 # Covers part of B0029: an agent that cannot name a local service tool works
 # around the service instead, so the always-loaded seed names it, says how to
-# look for others, and points there from the list of what is not available.
+# look for others, and points there from the "Not available" section.
 for local_tool_text in '## Local service tools' '`vercel-read-only build-logs`' \
   'search the folders on `PATH`' 'Follow "Local service tools" before'; do
   grep -Fq "$local_tool_text" "$repo_root/agents/config/AGENTS.md" ||
