@@ -8,8 +8,8 @@
   the `CLAUDE.md` and `AGENTS.md` instruction seeds, Codex rules, agent
   guidance, or docs. The repository has no CI.
 - When several installer steps locate the same tool, give them one shared
-  lookup, and test a case where separate lookups would disagree, such as a
-  non-executable file of that name on `PATH` (B0010).
+  lookup and test first use in the installing shell, before a profile reload.
+  Include missing directories and non-executable matches on `PATH` (B0010, B0035).
 - Exercise installer changes with temporary-home fixtures and follow
   [Installer watch](#installer-watch) for the real run.
 - Shell scripts must pass `bash -n`; checks must exercise the safe installer

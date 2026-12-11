@@ -95,11 +95,11 @@ install_homebrew_packages() {
   if ! brew list --formula jq >/dev/null 2>&1; then
     brew install jq
   fi
-  # uv manages Python versions and project environments. A uv already on PATH,
-  # such as a standalone install, is left alone rather than duplicated. Homebrew
+  # uv manages Python versions and project environments. Keep an existing
+  # executable on PATH or in the standalone install directory. Homebrew
   # is the source here, not uv's installer, because Homebrew verifies its
   # bottles and the installer would skip the Apple code-signature check.
-  if ! command -v uv >/dev/null 2>&1 && ! brew list --formula uv >/dev/null 2>&1; then
+  if [[ ! -x "$(installed_uv)" ]] && ! brew list --formula uv >/dev/null 2>&1; then
     brew install uv
   fi
   # fnm manages Node on both platforms (D0032). Homebrew is fnm's supported

@@ -599,7 +599,7 @@ EOF
     while [[ "$1" != --output ]]; do shift; done
     cat > "$2" <<'FIXTURE'
 printf 'dir=%s no-modify-path=%s args=%s\n' "$UV_INSTALL_DIR" "$UV_NO_MODIFY_PATH" "$*" >> "$UV_INSTALLER_LOG"
-printf '#!/bin/sh\necho uv-fixture\n' > "$UV_INSTALL_DIR/uv"
+printf '#!/bin/sh\necho uv-fixture "$@"\n' > "$UV_INSTALL_DIR/uv"
 chmod 755 "$UV_INSTALL_DIR/uv"
 FIXTURE
   }
@@ -625,6 +625,13 @@ FIXTURE
   [[ "$("$uv_bin")" == uv-fixture ]] || fail "uv was not installed into ~/.local/bin"
   assert_line "dir=$HOME/.local/bin no-modify-path=1 args=--quiet" "$UV_INSTALLER_LOG"
   assert_no_temp_left 'uv install'
+  # The installing shell has not reloaded its profile yet.
+  (
+    unset -f command
+    PATH="$temp_root/empty"
+    [[ "$(install_python_runtime)" == "uv-fixture python install $UV_PYTHON_VERSION" ]] ||
+      fail "Python setup could not run the uv just installed outside PATH"
+  )
 
   download_ok=false
   : > "$UV_INSTALLER_LOG"
@@ -660,7 +667,7 @@ FIXTURE
   printf '#!/bin/sh\n' > "$path_fnm"
   chmod 755 "$path_fnm"
   command() {
-    if [[ "${1:-}" == -v && "${2:-}" == uv ]]; then return 0; fi
+    if [[ "${1:-}" == -v && "${2:-}" == uv ]]; then printf "%s\n" /bin/sh; return 0; fi
     if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
       [[ "$fnm_state" == on-path ]] || return 1
       printf '%s\n' "$path_fnm"

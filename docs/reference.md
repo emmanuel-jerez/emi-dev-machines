@@ -722,8 +722,8 @@ The macOS installer also:
 - installs the Go toolchain with Homebrew when its formula is missing, and runs
   `brew upgrade go` otherwise, unless the formula is pinned with `brew pin go`;
 - installs `jq` with Homebrew when its formula is not already installed;
-- installs `uv` with Homebrew when neither a `uv` on `PATH` nor the formula is
-  present;
+- installs `uv` with Homebrew when the formula is absent and no executable
+  `uv` is on `PATH` or in `~/.local/bin`;
 - installs `fnm` with Homebrew when no executable `fnm` is on `PATH` or in
   fnm's data directory and the formula is absent; it no longer installs nvm and
   never removes an existing `~/.nvm` (see [Node Versions](#node-versions));
@@ -1084,8 +1084,9 @@ and jq. macOS deliberately installs no Homebrew `python`: the uv-managed
 Python covers development, and the Command Line Tools keep `/usr/bin/python3`
 for system use.
 
-Either installer leaves an existing `uv` alone, whether it came from uv's
-installer, Homebrew, or another source. Update a standalone uv with
+Both installers use an executable `uv` on `PATH` first, then look in
+`~/.local/bin`. Python setup uses the same lookup, so a fresh install works
+before the first shell reload. Update a standalone uv with
 `uv self update` and a Homebrew uv with `brew upgrade uv`.
 
 ### Codex CLI

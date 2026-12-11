@@ -264,13 +264,9 @@ install_go() (
 # shell integration owns PATH, so the installer must not edit rc files.
 install_uv() (
   set -e
-  local destination="$HOME/.local/bin/uv"
-  local existing actual temp_dir
-
-  # bash's `command -v` also reports a non-executable file on PATH.
-  existing="$(command -v uv 2>/dev/null)" || existing=""
-  if [[ "$existing" == /* && -f "$existing" && -x "$existing" ]] ||
-    [[ -f "$destination" && -x "$destination" ]]; then
+  local destination actual temp_dir
+  destination="$(installed_uv)"
+  if [[ -f "$destination" && -x "$destination" ]]; then
     return 0
   fi
   if [[ -e "$destination" || -L "$destination" ]]; then

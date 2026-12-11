@@ -72,3 +72,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0032](0032-a-class-at-the-start-of-the-file-went-unread.md) | A class at the start of the file went unread | PR #34 |
 | [0033](0033-a-comparison-counted-as-class-membership.md) | A comparison counted as class membership | PR #34 |
 | [0034](0034-migration-notices-made-unknown-keys-valid.md) | Migration notices made unknown keys valid | PR #34 |
+| [0035](0035-python-setup-could-not-find-a-freshly-installed-uv.md) | Python setup could not find a freshly installed uv | [Installer watch PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Atest%2Fwatch-ubuntu-install) |

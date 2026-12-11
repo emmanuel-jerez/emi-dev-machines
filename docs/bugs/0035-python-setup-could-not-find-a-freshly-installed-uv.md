@@ -1,0 +1,19 @@
+# 0035. Python setup could not find a freshly installed uv
+
+- **Found:** 2026-12-11, during the first Ubuntu installer watch
+- **Fixed in:** [Installer watch PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Atest%2Fwatch-ubuntu-install)
+- **Area:** `scripts/install.sh`, `scripts/install-macos.sh`, `scripts/lib/common.sh`, `tests/test-install.sh`
+- **Rule:** `.agents/skills/emi-dev-machines/rules/verification.md` (give installer steps that locate the same tool one shared lookup)
+- **Class:** none; the failure was inside the installer, before the shared shell block ran
+
+## Symptom
+
+On fresh Ubuntu the installer stopped after installing uv. Python setup reported that uv was missing.
+
+## Cause
+
+Installation accepted an executable on PATH or in the install directory. The next step searched only PATH. The fixture for that step put uv on PATH itself, hiding the mismatch until a fresh install ran both steps.
+
+## Fix
+
+The two steps now use the same executable lookup, shared with fnm. The fixture uses the binary it just installed with an empty search path. This works before a profile reload without changing which unrelated programs the installer runs.

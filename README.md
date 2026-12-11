@@ -19,7 +19,8 @@ machine brings it up to date without overwriting your own changes.
 
 - **Developer tools**: Node.js (the newest Node 26 through fnm on both
   platforms, moved forward on every run), pnpm, the latest stable Go, jq, uv
-  with Python 3.14, and the Claude Code and Codex CLIs. Downloads are pinned to
+  with Python 3.14, and the Claude Code and Codex CLIs. Python setup can use
+  a newly installed uv before you reload the shell. Downloads are pinned to
   a version, or for Go to its signing key, and checked before they are
   installed, except Node itself: fnm downloads it without checking a checksum
   (fnm itself is checked, by checksum on Ubuntu and by Homebrew on macOS).

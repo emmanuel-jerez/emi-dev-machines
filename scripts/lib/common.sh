@@ -805,14 +805,24 @@ install_pnpm() (
   remove_corepack_pnpm_shims
 )
 
-# The platform entrypoint installs uv first. `uv python install` leaves an
-# already-installed matching version alone, so re-running is cheap.
-install_python_runtime() {
-  if ! command -v uv >/dev/null 2>&1; then
-    printf 'uv is required to install Python %s but is not on PATH.\n' "$UV_PYTHON_VERSION" >&2
-    return 1
+# Installation and first use must agree before the shell reloads (B0010).
+# command -v can return a non-executable file. Otherwise use the install path.
+tool_path() {
+  local existing
+  existing="$(command -v "$1" 2>/dev/null)" || existing=""
+  if [[ "$existing" == /* && -f "$existing" && -x "$existing" ]]; then
+    printf '%s\n' "$existing"
+  else
+    printf '%s\n' "$2"
   fi
-  uv python install "$UV_PYTHON_VERSION"
+}
+
+installed_uv() {
+  tool_path uv "$HOME/.local/bin/uv"
+}
+
+install_python_runtime() {
+  "$(installed_uv)" python install "$UV_PYTHON_VERSION"
 }
 
 # fnm's data directory on Ubuntu, where install_fnm puts the binary and where
@@ -822,19 +832,8 @@ fnm_install_dir() {
   printf '%s\n' "${FNM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/fnm}"
 }
 
-# The fnm every installer step uses, on both platforms: an executable fnm on
-# PATH, otherwise the one in fnm_install_dir, whether or not it exists yet.
-# bash's `command -v` also reports a non-executable file on PATH, so that case
-# is checked here (B0010).
 installed_fnm() {
-  local existing
-
-  existing="$(command -v fnm 2>/dev/null)" || existing=""
-  if [[ "$existing" == /* && -f "$existing" && -x "$existing" ]]; then
-    printf '%s\n' "$existing"
-  else
-    printf '%s/fnm\n' "$(fnm_install_dir)"
-  fi
+  tool_path fnm "$(fnm_install_dir)/fnm"
 }
 
 # Node comes from fnm on both platforms (D0032). Every run installs the newest
