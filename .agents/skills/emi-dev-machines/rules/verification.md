@@ -36,7 +36,7 @@
   require that nothing allowed only by the exemption has an effect beyond it
   (D0035). Code that reports a guard as enabled matches the exact configuration
   that runs it, not a file that mentions its name.
-- **Command output:** Size output handling for the largest expected input and test beyond the default limit. Stream unbounded output. For large bounded lists in Node's synchronous child processes, set `maxBuffer` well above the default so normal growth cannot abort the command (B0036).
+- **Command output:** Size output handling for the largest expected input and test beyond the default limit. Stream unbounded output. A Node tool that reads a command's output with `execFileSync` or `spawnSync` sets `maxBuffer` well above Node's 1 MiB default so normal growth cannot abort the command (B0036).
 - When one part of a tool validates input that another part interprets, such
   as a check that accepts a record's Area and the lookup that matches files
   against it, validate by running the interpreting function itself on real
