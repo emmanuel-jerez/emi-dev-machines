@@ -551,8 +551,7 @@ install_instructions_seed() {
   fi
 }
 
-# The instructions every agent shares live in ~/.agents/AGENTS.md. The Codex
-# link and the Claude Code import both read this file, so install it first.
+# Both clients read the shared entry file and follow its topic pointers.
 install_agents_instructions() {
   local seed
   for seed in "${shared_instruction_files[@]}"; do

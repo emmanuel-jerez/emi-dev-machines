@@ -72,9 +72,9 @@ prints a pointer instead of invoking the wrong package manager.
   `~/.codex/AGENTS.md` symlink and Claude Code imports it.
 - `claude/config/CLAUDE.md`: seed for `~/.claude/CLAUDE.md`, which imports
   `~/.agents/AGENTS.md` first and then adds only Claude Code workflows.
-- Both instruction seeds are installed on a fresh machine and refreshed on every
-  full installer run. A differing file is backed up next to it as
-  `AGENTS.md.backup-<timestamp>` or `CLAUDE.md.backup-<timestamp>` before
+- Both instruction seeds and the shared topics are installed on a fresh machine
+  and refreshed on every full run. A differing file is backed up next to it
+  as `<name>.backup-<timestamp>` before
   replacement, with a notice naming the backup; identical files and symlinks
   are left alone.
 - `shell/common.sh`: shell commands shared by bash and zsh, including
@@ -628,7 +628,7 @@ Both installers:
   inventory (connected services, local service tools, Codex local tools, how to
   check availability, and confirming before any write to an external service
   except a merge the merging rule allows and integration branch upkeep); back up a differing file next
-  to it as `AGENTS.md.backup-<timestamp>` before replacement, leaving identical
+  to it as `<name>.backup-<timestamp>` before replacement, leaving identical
   files and symlinks alone;
 - make `~/.codex/AGENTS.md` a symlink to `~/.agents/AGENTS.md`, so Codex reads
   the shared instructions; back up a regular file there as

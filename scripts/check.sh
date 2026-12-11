@@ -172,9 +172,8 @@ for claude_skill_copy in "$repo_root"/claude/skills/*; do
     fail "skills must stay client-neutral in skills/, not duplicated per client"
 done
 
-# Covers part of B0029: an agent that cannot name a local service tool works
-# around the service instead, so the always-loaded seed names it, says how to
-# look for others, and points there from the "Not available" section.
+# The seed names the local tool and the search rule. The service guide
+# points back to that rule before reporting missing access (B0029).
 for local_tool_text in '## Local service tools' '`vercel-read-only`' \
   'search the folders on `PATH`' '~/.agents/tools.md'; do
   grep -Fq "$local_tool_text" "$repo_root/agents/config/AGENTS.md" ||
