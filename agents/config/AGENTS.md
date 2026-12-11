@@ -22,7 +22,7 @@ Keep this entry point for shared rules. Move growing topics to `~/.agents/` and 
 # Pull request work
 
 - **Default for PR work:** Always use the `git-proceed` skill even when unnamed unless explicitly waived for this task. Opening or updating a PR or MR includes review fixes, rebases, title or description edits and pushing commits to an open PR's branch. A request to commit and push on a branch without an open PR stops there unless the user also requests a PR.
-- **Merging pull requests:** Use only `gh-agent pr merge`. Leave default branches, other bases under "Never a merge base" in `gh-agent policy` and repositories allowing only merge commits to a human via the `git-proceed` skill's "Merge Handoff". Never use `--method merge`. Decide when an allowed merge serves the approved task without further confirmation. Read `gh-agent pr checks` first when results matter because merging does not wait for CI. Never work around exit code 3.
+- **Merging pull requests:** Use only `gh-agent pr merge`. For the default branch and other bases under "Never a merge base" in `gh-agent policy`, use the `git-proceed` skill's "Merge Handoff" for a human. Include merge-commit-only repositories in that handoff because gh-agent defaults to a merge commit there. Never use `--method merge`. Decide when an allowed merge serves the approved task without further confirmation. Read `gh-agent pr checks` first when results matter because merging does not wait for CI. Never work around exit code 3.
 - **Integration branches:** On GitHub target the active integration branch, resolve conflicts by rebasing and merge your own PRs there. A human squash-merges the integration PR into the default branch. Follow the `git-proceed` skill's "Integration Branch". Target the default directly for a user request to do so, repository opt-out, clone exemption from the Git guard's `main` rules or an inapplicable flow reported by `integration-branch`. Approval includes creating the integration branch, rebasing it and dependent branches, moving PRs onto it and commenting on or rewriting its PR. For integration work before approval use only `integration-branch find`.
 
 # PR titles and descriptions
@@ -36,7 +36,7 @@ Keep this entry point for shared rules. Move growing topics to `~/.agents/` and 
 - **Before starting work:** In a Git repository run `git fetch origin` then fast-forward the default branch. Report a missing origin and skip this update.
 - **Detect the default branch:** Strip `origin/` from `git symbolic-ref --short refs/remotes/origin/HEAD`. On failure run `git remote set-head origin --auto` and retry. Report and skip if still unknown.
 - **On the default branch:** Run `git pull --ff-only origin <default>`.
-- **On another branch, in a task worktree, or on a detached HEAD:** Run `git fetch origin <default>:<default>`. Base new branches and worktrees on `origin/<default>` or the applicable integration branch.
+- **On another branch, in a task worktree, or on a detached HEAD:** Run `git fetch origin <default>:<default>`. Base new branches and worktrees on `origin/<default>` or the applicable integration branch because the local default can be stale.
 - **Failures:** On fetch or fast-forward failure leave the branch intact, report it and continue from current state unless directed otherwise. Never discard changes, reset or force updates except under "Pushing rewritten history".
 - **Rebase, never merge:** Use `git pull --rebase` for integration. Never use `git merge`, merge commits or `--no-rebase`.
 - **When to rebase:** Rebase onto `origin/<default>` or the integration branch for conflicts, needed base changes, rejection due to remote movement or a user request. Preserve both sides and rerun project checks before pushing.
@@ -52,7 +52,7 @@ Keep this entry point for shared rules. Move growing topics to `~/.agents/` and 
 
 # Full test suites
 
-- **One at a time on a machine:** Run full test suites and whole-project checks through the project script if it takes the machine's slot, otherwise `suite-slot <command>`, or run directly if unavailable.
+- **One at a time on a machine:** Agents share the machine's cores. Use the project script when it takes the slot for a full suite or whole-project check. Otherwise run `suite-slot <command>`. Run directly only where `suite-slot` is unavailable.
 - **While it waits:** Allow a long timeout or background the run. Waiting is normal. Never start a duplicate.
 - **Focused tests are free:** During development run only relevant tests with two workers where supported. They need no slot.
 - **Don't repeat a suite:** Share exact-commit results with reviewers. Reviewers and other agents who changed nothing read the result and use focused tests only. Run the suite if results are missing, doubtful or the user asks.
@@ -97,7 +97,7 @@ Before discovering or using local tools, checking capabilities, running JavaScri
 
 ## Local service tools
 
-- **Look before you go without:** Before claiming missing access, requesting sign-in or working around it, search the folders on `PATH`, including `~/.local/bin`, for every command containing the service name. Read its `--help` before use. Inferring logs or data from behavior counts as a workaround.
+- **Look before you go without:** A service may have a differently named local command. Before claiming missing access, requesting sign-in or working around it, search the folders on `PATH`, including `~/.local/bin`, for every command containing the service name. Read its `--help` before use. Inferring logs or data from behavior counts as a workaround.
 
 ## Safety
 
