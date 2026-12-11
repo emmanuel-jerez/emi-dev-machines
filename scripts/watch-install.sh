@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Exercise only committed files. Never mount the caller's checkout or home.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+image=ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+bws="$HOME/projects/bws-agent"
+printf 'Watching %s with bws-agent %s\n' "$(git rev-parse HEAD)" "$(git -C "$bws" rev-parse HEAD)"
+
+# An empty Docker config prevents automatic injection of the host's proxy credentials.
+config="$(mktemp -d)"
+container=
+cleanup() {
+  if [[ -n "${container:-}" ]]; then docker rm -f "$container" >/dev/null; fi
+  rmdir "$config"
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM HUP
+container="$(docker --config "$config" run -d --rm "$image" sleep 1h)"
+docker exec "$container" bash -ec '
+  apt-get update -qq
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sudo git
+  echo "ubuntu ALL=(ALL) NOPASSWD: ALL" >/etc/sudoers.d/ubuntu
+  mkdir /home/ubuntu/projects
+'
+for project in emi-dev-machines bws-agent; do
+  source_dir=.
+  if [[ "$project" == bws-agent ]]; then source_dir="$bws"; fi
+  git -C "$source_dir" archive --prefix="$project/" HEAD |
+    docker cp - "$container:/home/ubuntu/projects/"
+done
+docker exec "$container" chown -R ubuntu:ubuntu /home/ubuntu/projects
+
+docker exec -i -e USER=ubuntu -u ubuntu -w /home/ubuntu "$container" bash -se <<'WATCH'
+set -uo pipefail
+repo="$HOME/projects/emi-dev-machines"
+install_and_check() {
+  printf '\n== %s ==\n' "$1"
+  "$repo/scripts/install.sh" </dev/null
+  bash -lic 'set -e
+    node --version
+    pnpm --version
+    codex --version
+    claude --version
+    command -v agent-records
+    command -v bws-secret-run
+    type -t git-sync'
+  cmp "$repo/agents/config/AGENTS.md" .agents/AGENTS.md
+  test -L .codex/AGENTS.md
+  test .codex/AGENTS.md -ef .agents/AGENTS.md
+  cmp "$repo/claude/config/CLAUDE.md" .claude/CLAUDE.md
+  for client in .claude .codex; do
+    diff -r "$repo/skills/records" "$client/skills/records"
+  done
+}
+
+# Compare managed state by content, modes and link targets, ignoring cache churn.
+snapshot() {
+  local paths=(.agents .codex .claude .config/emi-dev-machines .config/pnpm .local/bin .bashrc .profile .gitconfig)
+  find "${paths[@]}" -printf '%m %p %l\n' | sort
+  find "${paths[@]}" -type f -exec sha256sum {} + | sort
+  find . -name '*.backup-*' | sort
+}
+
+install_and_check 'Fresh install'
+snapshot >/tmp/first
+install_and_check 'Unchanged reinstall'
+snapshot >/tmp/second
+diff -u /tmp/first /tmp/second
+printf 'model = "watch-user"\n' >.codex/config.toml
+printf '{"env":{"WATCH_USER":"preserved"}}\n' >.claude/settings.json
+install_and_check 'User settings'
+grep -Fx 'model = "watch-user"' .codex/config.toml
+grep -Fx 'model_verbosity = "low"' .codex/config.toml
+jq -e '.env.WATCH_USER == "preserved" and (.hooks.PreToolUse | length > 0)' .claude/settings.json
+echo 'Ubuntu installer watch passed.'
+WATCH

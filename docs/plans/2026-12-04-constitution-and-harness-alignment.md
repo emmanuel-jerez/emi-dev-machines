@@ -277,8 +277,8 @@ The owner requested the design-first review across both projects on 2026-12-11. 
 |---|---|---|
 | Plan | merged | #30 |
 | 1.0 Record the owner's confirmations | All four confirmations recorded. D0043 already superseded D0029 and amended D0030. | #34, #36 |
-| 1.1 Fix the drift | Local checks and live service discovery documented. Next is 5.2. | #37 |
-| 5.2 Installer watch (lands here, before 1.2) | not started | |
+| 1.1 Fix the drift | Local checks and live service discovery documented. | #37 |
+| 5.2 Installer watch | Ubuntu installer exercised in a disposable container. Next is 1.2. | [watch](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Atest%2Fwatch-ubuntu-install) |
 | 1.2 Move reference material out | not started | |
 | 1.3 Copies become pointers | not started | |
 | 1.4 Rules about classes | not started | |

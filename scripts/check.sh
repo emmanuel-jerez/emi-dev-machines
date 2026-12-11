@@ -17,6 +17,7 @@ fail() {
 
 shell_files=(
   scripts/check.sh
+  scripts/watch-install.sh
   scripts/install.sh
   scripts/install-macos.sh
   scripts/prerequisites.sh

@@ -153,6 +153,9 @@ This only validates the files and never changes the machine:
 ./scripts/check.sh
 ```
 
+For installer development, the separate [Ubuntu watch](docs/reference.md#step-5-validate-the-checkout)
+runs the installer in a disposable Docker container.
+
 ### 6. Run the installer
 
 ```sh
