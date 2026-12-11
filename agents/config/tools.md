@@ -1,5 +1,7 @@
 # Tools and data sources
 
+- **Applies to:** `*.js`, `*.mjs`, `*.cjs`, `vercel.json`, `.github/workflows/`
+
 ## Connected services
 
 Discover tools in the current session before choosing a service. Codex can defer `codex_apps` tools until you search by name. A listed connector can still need sign-in. Check access with a read-only lookup when the task needs it.

@@ -37,7 +37,7 @@ machine brings it up to date without overwriting your own changes.
   starting a coding task you did not directly ask for. Full test suites take
   turns on a machine, through the `suite-slot` command. Where a repository
   keeps records, they record its decisions and non-obvious bugs, and they
-  use `agent-records` to find the relevant rules. Agents address recurring
+  use `agent-records` to read current rules and find project and shared guides. Agents address recurring
   causes in the design, retire redundant checks and report what they saw
   working and what they could not verify.
 - **Guardrails**: Claude Code sessions start in auto mode on macOS and in

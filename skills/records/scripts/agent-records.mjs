@@ -4,9 +4,9 @@
 //
 //   agent-records <paths...>        For these files: the topic files whose rules cover them, the
 //                                   active decisions that govern them, and the bug records that
-//                                   name them, each bug with its rule and class if known.
+//                                   name them. Includes ~/.agents/ topics and live rule text.
 //   agent-records check             Fail when a record, class, index, link, anchor, cited ID or
-//                                   budget is wrong. For the project's check command.
+//                                   budget is wrong. Also checks configured labels and tags.
 //   agent-records index             Write the generated index tables and bug-class lists.
 //   agent-records new bug|decision <title...>
 //                                   Create the next numbered record from its template.
@@ -18,6 +18,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 
 const CONFIG_FILE = '.agents/records.json';
@@ -29,6 +30,9 @@ const DEFAULTS = {
   bugs: 'docs/bugs',
   classes: 'docs/bugs/classes.md',
   documents: [],
+  tagged: {},
+  ruleRecords: [],
+  codeReferences: [],
   citers: [],
   budgets: {},
   checkAreas: true,
@@ -220,16 +224,21 @@ function readRecords(repo, folder) {
     });
 }
 
-function readTopics(repo) {
-  const dir = repo.config.topics;
-  if (!dir || !repo.exists(dir)) return [];
-  return readdirSync(repo.abs(dir))
-    .filter((name) => name.endsWith('.md') && name !== 'README.md')
+function readTopics(repo, shared = false) {
+  const dir = shared ? '~/.agents' : repo.config.topics;
+  if (!dir) return [];
+  const folder = shared ? path.join(homedir(), '.agents') : repo.abs(dir);
+  if (!existsSync(folder) || !statSync(folder).isDirectory()) return [];
+  return readdirSync(folder)
+    .filter((name) => name.endsWith('.md') && name !== 'README.md' && (!shared || name !== 'AGENTS.md'))
+    .filter((name) => {
+      const file = path.join(folder, name);
+      return existsSync(file) && statSync(file).isFile();
+    })
     .sort()
     .map((name) => {
-      const file = `${dir}/${name}`;
-      const doc = parseDoc(repo.read(file));
-      return { file, title: doc.title ?? name, doc, areas: backticked(doc.fields.get('Applies to')) };
+      const doc = parseDoc(readFileSync(path.join(folder, name), 'utf8'));
+      return { file: `${dir}/${name}`, title: doc.title ?? name, doc, areas: backticked(doc.fields.get('Applies to')) };
     });
 }
 
@@ -304,14 +313,131 @@ function which(named) {
   return named.length > 3 ? `${shown} and ${named.length - 3} more` : shown;
 }
 
-function printRecords(found) {
+const PRINCIPLES = ['less', 'one-truth', 'know', 'watch', 'true', 'cause'];
+
+function checkTags(repo, problems) {
+  for (const [file, { except = [], only }] of Object.entries(repo.config.tagged)) {
+    if (!repo.isFile(file)) {
+      problems.push(`${file}: tagged guidance is not a file`);
+      continue;
+    }
+    const headings = new Set();
+    let section = '';
+    let fenced = false;
+    for (const [index, raw] of repo.read(file).split('\n').entries()) {
+      const line = raw.trimEnd();
+      if (line.startsWith('```')) fenced = !fenced;
+      if (fenced) continue;
+      const heading = /^#{1,2} (.+)$/.exec(line);
+      if (heading) {
+        section = heading[1];
+        headings.add(section);
+      }
+      if (only ? !only.includes(section) : except.includes(section)) continue;
+      if (!line.startsWith('- **') || line.startsWith('- **Applies to:**')) continue;
+      if (file === repo.config.entry && line.startsWith('- **[')) continue;
+      const tag = /\(Principle: ([^)]+)\)$/.exec(line);
+      if (!PRINCIPLES.includes(tag?.[1]) || line.split('(Principle:').length !== 2)
+        problems.push(`${file}:${index + 1}: end the rule with exactly one (Principle: <slug>) from ${PRINCIPLES.join(', ')}`);
+    }
+    for (const name of [...except, ...(only ?? [])])
+      if (!headings.has(name)) problems.push(`${file}: tagged guidance lacks heading "${name}"`);
+  }
+}
+
+// Only check references to guidance. A quoted path on its own is a program constant.
+function checkCodeReferences(repo, file, guidance, problems) {
+  const names = new Set([...guidance.keys()].map((target) => path.posix.basename(target)));
+  const topics = repo.config.topics;
+  const reference = /(?<![\w./-])([\w./-]+\.md)\b(?: "([^"\n]+)"|(?:'s|[:,])?\s?\(?['"‘“])?/g;
+  for (const [index, line] of repo.read(file).split('\n').entries()) {
+    for (const match of line.matchAll(reference)) {
+      const [whole, target, label] = match;
+      const before = line[match.index - 1];
+      if (/^['"]$/.test(before) && before === line[match.index + target.length]) continue;
+      const at = file + ':' + (index + 1) + ': ';
+      if (!guidance.has(target)) {
+        if (names.has(path.posix.basename(target)) || (topics && path.posix.dirname(target) === topics))
+          problems.push(at + 'use the full guidance path and label for ' + target);
+      } else if (label !== undefined) {
+        const { problem } = resolveLabel(guidance, target, label);
+        if (problem) problems.push(at + problem);
+      } else if (target !== repo.config.entry || whole !== target) {
+        problems.push(at + 'write ' + target + ' "<bold label or heading>"');
+      }
+    }
+  }
+}
+
+function labels(text) {
+  return [...prose(text).matchAll(/^(?:- \*\*(.+?)\*\*.*|#{1,6} (.+))$/gm)]
+    .map(([line, bold, heading]) => ({ line, key: labelKey(bold ?? heading) }));
+}
+
+function guidanceFiles(repo, topics) {
+  const { entry, tagged } = repo.config;
+  const paths = new Set([entry, ...topics.map((topic) => topic.file), ...Object.keys(tagged)]);
+  return new Map([...paths].map((file) => [file, repo.isFile(file) ? labels(repo.read(file)) : null]));
+}
+
+function labelKey(label) {
+  return label.replace(/[‘’“”'"]/g, '"').trim().replace(/[\s\p{P}]+$/u, '');
+}
+
+// A complete label wins over another rule that starts with the same words.
+function resolveLabel(guidance, file, label) {
+  const candidates = guidance.get(file);
+  if (!candidates) return { problem: `${file} is not a file` };
+  const key = labelKey(label);
+  const exact = candidates.filter((item) => item.key === key);
+  const hits = exact.length ? exact : candidates.filter((item) =>
+    item.key.startsWith(key) && /^[\s\p{P}]/u.test(item.key.slice(key.length)));
+  if (!key || !hits.length) return { problem: '"' + label + '" names no bold label or heading in ' + file };
+  if (hits.length !== 1) return { problem: '"' + label + '" names ' + hits.length + ' labels in ' + file + '. Quote more of one.' };
+  return { line: hits[0].line.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replaceAll('**', '') };
+}
+
+// Parenthetical history may quote an old rule or describe a rejected option.
+function quoted(text) {
+  const labels = [];
+  let depth = 0;
+  for (const match of text.matchAll(/"([^"]*)"|“([^”]*)”|[()]/g)) {
+    if (match[0] === '(') depth++;
+    else if (match[0] === ')') depth = Math.max(0, depth - 1);
+    else if (!depth) labels.push(match[1] ?? match[2]);
+  }
+  return labels;
+}
+
+function ruleTargets(record, guidance) {
+  const rule = field(record, 'Rule') ?? '';
+  const links = [...rule.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)];
+  const targets = [];
+  for (const [index, link] of links.entries()) {
+    const file = linkTarget(record.file, link[1].split('#')[0]);
+    if (!guidance.has(file)) continue;
+    const labels = quoted(rule.slice(link.index + link[0].length, links[index + 1]?.index));
+    if (!labels.length) targets.push({ problem: 'quotes no label after its link to ' + file });
+    for (const label of labels) targets.push({ file, ...resolveLabel(guidance, file, label) });
+  }
+  return targets.length ? targets : [{ problem: 'links no guidance file' }];
+}
+
+function linkTarget(document, target) {
+  return target === '' ? document : target.startsWith('/') ? target.slice(1) : path.posix.join(path.posix.dirname(document), target);
+}
+
+function printRecords(found, guidance) {
   for (const { item, named } of found) {
     console.log(`  ${item.id} ${item.title} (${which(named)})`);
     console.log(`        ${item.file}`);
     if (item.folder === 'bugs') {
       console.log(`        Rule: ${field(item, 'Rule') ?? 'missing'}`);
+      const targets = ruleTargets(item, guidance);
+      for (const { file, line } of targets)
+        if (line) console.log(`        ${file}: ${line}`);
       const lesson = item.doc.sections.get('How to avoid it');
-      if (lesson) console.log(`        Lesson: ${lesson.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')}`);
+      if (lesson && targets.some((target) => target.problem)) console.log(`        Lesson: ${lesson.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')}`);
       if (field(item, 'Class')) console.log(`        Class: ${field(item, 'Class')}`);
     }
   }
@@ -319,7 +445,8 @@ function printRecords(found) {
 
 function lookup(repo, args) {
   const files = typedFiles(repo, args);
-  const topics = matching(readTopics(repo), (topic) => topic.areas, files);
+  const local = readTopics(repo);
+  const topics = matching([...local, ...readTopics(repo, true)], (topic) => topic.areas, files);
   const decisions = matching(
     readRecords(repo, 'decisions').filter((record) => !superseded(record)),
     areas,
@@ -336,7 +463,7 @@ function lookup(repo, args) {
   }
   if (bugs.length > 0) {
     console.log('Bug records for them. Read their rules and class guards. Open the record when those leave a question:');
-    printRecords(bugs);
+    printRecords(bugs, guidanceFiles(repo, local));
   } else console.log('No bug record names these files.');
 }
 
@@ -451,7 +578,7 @@ function checkLinks(repo, document, text, problems) {
   for (const match of linkText.matchAll(/\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g)) {
     const [target = '', anchor] = match[1].split('#');
     if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
-    const resolved = target === '' ? document : target.startsWith('/') ? target.slice(1) : path.posix.join(path.posix.dirname(document), target);
+    const resolved = linkTarget(document, target);
     if (!repo.exists(resolved)) {
       problems.push(`${document}: links to ${target}, which does not exist`);
       continue;
@@ -511,15 +638,26 @@ function check(repo) {
   for (const [file, text] of generated(repo))
     if (repo.read(file) !== text) problems.push(`${file}: out of date; run agent-records index`);
 
-  // Every topic file says what it covers, and the router links it.
   const router = config.router ?? config.entry;
   const routerText = repo.exists(router) ? repo.read(router) : '';
-  for (const topic of readTopics(repo)) {
+  const topics = readTopics(repo);
+  const guidance = guidanceFiles(repo, topics);
+  for (const record of records.values()) {
+    if (record.folder !== 'bugs' || !matchesPatterns(record.file, config.ruleRecords)) continue;
+    for (const { problem } of ruleTargets(record, guidance))
+      if (problem) problems.push(`${record.file}: its Rule line ${problem}`);
+  }
+  // Every topic file says what it covers, and the router links it.
+  for (const topic of topics) {
     documents.add(topic.file);
     if (!topic.doc.fields.has('Applies to')) problems.push(`${topic.file}: missing the "Applies to" line`);
     if (!routerText.includes(path.posix.relative(path.posix.dirname(router), topic.file)))
       problems.push(`${router}: does not name ${topic.file}, so no agent is routed to it`);
   }
+  checkTags(repo, problems);
+  for (const file of repoFiles)
+    if (matchesPatterns(file, config.codeReferences) && repo.isFile(file))
+      checkCodeReferences(repo, file, guidance, problems);
   const limit = config.budgets.entry?.file;
   if (limit && repo.isFile(config.entry)) {
     const size = Buffer.byteLength(repo.read(config.entry));
@@ -578,7 +716,7 @@ The condition that would reopen the decision, or "No planned revisit."
 - **Found:** YYYY-MM-DD, in PR #n (review, audit, deployment, or the owner)
 - **Fixed in:** PR #n
 - **Area:** the files or folders involved, each in backticks
-- **Rule:** the guidance section that now prevents it
+- **Rule:** link the guidance file, then quote each rule label there in double quotes
 - **Class:** optional, a link to the class heading or "none; no class fits" after checking
 
 ## Symptom

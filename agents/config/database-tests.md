@@ -1,5 +1,7 @@
 # Database tests
 
+- **Applies to:** `tests/`, `*.test.*`, `*.spec.*`, `test_*.py`, `*_test.py`
+
 - **When:** You write tests that use a real database, or set up or change how a project runs them.
 - **Use a local, throwaway database:** Run database tests against a database on this machine that the test run creates and deletes, not a shared or remote one. A local run needs no secrets or network round trips, so it can run after every change.
 - **Where the database comes from:** Keep a project's existing local setup. A new setup can bring its own database, such as PGlite in process or PostgreSQL in a container, or use a PostgreSQL server installed on the machine. Use PGlite only for tests that need no concurrent connections.

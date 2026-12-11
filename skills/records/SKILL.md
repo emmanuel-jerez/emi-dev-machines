@@ -20,8 +20,11 @@ names its own records commands, such as `pnpm records`, use those instead:
 ## Before the first edit
 
 Run `agent-records <files or folders>` for what the change touches. It prints
-the topic files that cover them, the active decisions that govern them, and
-the bug records that name them, each bug with its Rule and any Class pointer.
+matching project topics and installed topics from `~/.agents/*.md` with an
+`Applies to` header, active decisions and bug records. Each bug shows its Rule
+and any Class pointer. A resolved Rule prints the current guidance. An older
+lesson appears only when resolution is incomplete. Project checks use only
+repository guidance so they work the same without installed topics.
 
 - Read every topic file it names.
 - Read a decision before proposing an alternative to it. Do not propose an
@@ -60,6 +63,12 @@ or a partial change with "amended by" and a matching "amends" link back.
 Keep rules and their reasons in the guidance. Cite the record there
 (`D0007`, `B0016`) and point the bug's Rule line back to the guidance.
 Keep the incident and rejected alternatives in the record.
+
+On a bug's Rule line link the project guidance file, then quote each bold
+bullet label or heading there, for example `[Shell](../agents/shell.md) "Install"`.
+Use another link for the next file. Exact labels win, then unique opening
+words. Keep historical quotes in parentheses. Once every rule resolves and
+covers the lesson, remove the old "How to avoid it" section.
 
 ## Choose the strongest guardrail
 
@@ -116,6 +125,18 @@ the design.
     `classes` (default `docs/bugs/classes.md`): the record locations.
   - `documents`: more Markdown files whose links and cited IDs are checked.
   - `citers`: globs of other files whose cited IDs are checked.
+  - `tagged`: map project paths to `{}` for every top-level bold rule bullet,
+    or restrict a file with `{"only":["Rules"]}` or `{"except":["Examples"]}`
+    by level-one or level-two heading. End each rule with one
+    `(Principle: <slug>)` from the constitution. Fenced examples,
+    `Applies to` and entry bullets labelled with links are exempt.
+  - `ruleRecords`: globs of bug records whose Rule lines must resolve as in
+    "When to write a record". Targets are the entry, project topics and
+    files in `tagged`.
+  - `codeReferences`: globs of source files to check for references to those
+    targets. Use the full project path and a quoted label, for example
+    `docs/agents/shell.md "Install"`. A bare entry path and paths that
+    are complete quoted string constants are plain mentions.
   - `budgets.entry.file`: optional byte limit for the always-loaded entry.
   - `checkAreas` (default `true`): whether every Area entry must match a file.
 

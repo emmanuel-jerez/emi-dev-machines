@@ -15,6 +15,9 @@
     ".agents/skills/emi-dev-machines/workflows/mr-review-loop.md",
     ".agents/skills/emi-dev-machines/workflows/system-mr-review.md"
   ],
+  "tagged": {},
+  "ruleRecords": [],
+  "codeReferences": [],
   "citers": [
     "scripts/**/*.sh",
     "tests/test-install.sh",

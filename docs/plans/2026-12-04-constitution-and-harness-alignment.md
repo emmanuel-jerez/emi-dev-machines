@@ -281,10 +281,10 @@ The owner requested the design-first review across both projects on 2026-12-11. 
 | 5.2 Installer watch | Ubuntu installer exercised in a disposable container. | #38 |
 | 1.2 Move reference material out | Service access and database test guides installed beside the shared instructions. | #39 |
 | 1.3 Copies become pointers | Shared rules linked from their callers and the installer reference. | #40 |
-| 1.4 Rules about classes | Generalized recurring failure modes and capped the two entry files. Next is 2.3. | [PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Arefactor%2Fgeneralize-agent-rules) |
+| 1.4 Rules about classes | Generalized recurring failure modes and capped the two entry files. | #41 |
 | 2.1 Cut the Guard machinery | implemented in D0043, migration notices retained | #34 |
 | 2.2 Classes name their guard | implemented in D0043 | #34 |
-| 2.3 Rules instead of lessons | D0043 makes lessons optional and prints Rule pointers. Resolution, tags and topic routing remain. | #34 |
+| 2.3 Rules instead of lessons | D0043 made lessons optional. Lookups now resolve labels and route shared topics. The new checks are ready for file-by-file adoption. Next is 3.1. | [PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Afeat%2Fresolve-record-rules) |
 | 3.1 Constitution and floor | not started | |
 | 4.1 Global writing and checks | not started | |
 | 4.2 This repository's structure | not started | |

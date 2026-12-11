@@ -14,7 +14,7 @@ Use the [in-tree records tool](../../AGENTS.md#decision-and-bug-records) with `n
 - **Found:** YYYY-MM-DD, in PR #n (review, audit, deployment, or the owner)
 - **Fixed in:** PR #n
 - **Area:** the files or folders involved, each in backticks
-- **Rule:** the guidance section that now prevents it
+- **Rule:** link the guidance file, then quote each rule label there in double quotes
 - **Class:** optional, a link to the class heading or "none; no class fits" after checking
 
 ## Symptom

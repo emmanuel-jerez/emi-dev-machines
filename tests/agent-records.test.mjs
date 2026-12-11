@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 function run(cwd, ...args) {
-  const env = { ...process.env };
+  const env = { ...process.env, HOME: path.join(cwd, 'home') };
   delete env.INIT_CWD;
   const result = spawnSync(process.execPath, [tool, ...args], { cwd, encoding: 'utf8', env });
   return { code: result.status, out: result.stdout, err: result.stderr };
@@ -404,4 +404,77 @@ test('lookup keeps a symlink under its own name, and skips links out of the repo
   assert.match(run(root, 'scripts/link.sh').out, /B0003 Linked/);
   const out = run(root, 'scripts/out');
   assert.equal(out.code, 0, out.err);
+});
+
+test('lookup adds matching home topics without importing them into project checks', () => {
+  const root = repo();
+  const home = path.join(root, 'home');
+  write(home, '.agents/shell.md', '# Shared shell\n\n- **Applies to:** `*.sh`\n\n[missing](missing.md)\n');
+  write(home, '.agents/db.md', '# Shared database\n\n- **Applies to:** `*.sql`\n');
+  mkdirSync(path.join(home, '.agents/not-a-file.md'));
+  const lookup = run(root, 'scripts/install.sh');
+  assert.equal(lookup.code, 0, lookup.err);
+  assert.match(lookup.out, /docs\/agents\/shell\.md/);
+  assert.match(lookup.out, /~\/\.agents\/shell\.md  Shared shell/);
+  assert.doesNotMatch(lookup.out, /Shared database/);
+  assert.equal(run(root, 'check').code, 0);
+});
+
+function labeledRepo(config = {}) {
+  const root = repo(config);
+  addRecords(root);
+  write(root, 'docs/agents/shell.md', '# Shell rules\n\n- **Applies to:** `scripts/`\n\n## Install\n\n' +
+    '- **Use tools:** Read [the manual](../../AGENTS.md). (Principle: know)\n' +
+    '- **Use tools safely:** Keep backups. (Principle: cause)\n' +
+    '- **Report errors:** Show failures. (Principle: true)\n');
+  return root;
+}
+
+test('lookup and check resolve linked rules by exact label or unambiguous opening words', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  const point = (line) => write(root, 'docs/bugs/0001-shell-error.md',
+    BUG('0001', 'Shell error', '`scripts/install.sh`').replace('Rule:** AGENTS.md', 'Rule:** ' + line));
+  const link = '[Shell](../agents/shell.md#install)';
+  point(link + ' "Use tools" and “Report” (formerly "Old").');
+  const result = run(root, 'scripts/install.sh');
+  assert.match(result.out, /Use tools: Read the manual\./);
+  assert.match(result.out, /Report errors: Show failures/);
+  assert.doesNotMatch(result.out, /Keep backups/);
+  assert.equal(run(root, 'check').code, 0);
+  point(link + ' "Use"');
+  assert.match(run(root, 'check').err, /names 2 labels/);
+  point(link + ' "Us"');
+  assert.match(run(root, 'check').err, /names no bold label/);
+  point(link);
+  assert.match(run(root, 'check').err, /quotes no label/);
+  point('See the docs');
+  assert.match(run(root, 'check').err, /links no guidance file/);
+});
+
+test('principle tags are checked only on rule bullets in configured sections outside fences', () => {
+  const root = repo({ tagged: { 'docs/agents/shell.md': { except: ['Examples'] } } });
+  const mark = (end) => write(root, 'docs/agents/shell.md', '# Shell\n- **Applies to:** `*.sh`\n' +
+    '## Rules\n```md\n- **Example:** No tag\n```\n- **Watch:** Run it.' + end + '\n## Examples\n- **Example:** No tag\n');
+  mark(' (Principle: watch)');
+  assert.equal(run(root, 'check').code, 0);
+  for (const end of ['', ' (Principle: wrong)', ' (Principle: watch) twice', ' (Principle: less) (Principle: watch)']) {
+    mark(end);
+    assert.match(run(root, 'check').err, /shell\.md:7:.*one .*Principle/);
+  }
+  write(root, 'docs/agents/shell.md', '# Shell\n- **Applies to:** `*.sh`\n');
+  assert.match(run(root, 'check').err, /lacks.*Examples/);
+});
+
+test('code names the full guidance path and a single resolvable label, except for string constants', () => {
+  const root = labeledRepo({ codeReferences: ['scripts/*.sh'] });
+  const check = (text) => {
+    write(root, 'scripts/install.sh', text + '\n');
+    return run(root, 'check');
+  };
+  const valid = check('# docs/agents/shell.md "Install"\n# AGENTS.md\nrule="docs/agents/shell.md"\n# docs/agents/shell.md "Report"');
+  assert.equal(valid.code, 0, valid.err);
+  for (const invalid of ['shell.md "Report"', 'docs/agents/shell.md', 'docs/agents/shell.md: "Report"',
+    'docs/agents/shell.md "Use"', 'docs/agents/shell.md "Wrong"', 'docs/agents/missing.md "Rule"', 'AGENTS.md “Rule”']) {
+    assert.match(check('# ' + invalid).err, /scripts\/install\.sh:1:/, invalid);
+  }
 });
