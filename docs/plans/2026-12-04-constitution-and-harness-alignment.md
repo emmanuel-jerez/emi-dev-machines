@@ -276,19 +276,19 @@ The owner requested the design-first review across both projects on 2026-12-11. 
 | Step | State | PR |
 |---|---|---|
 | Plan | merged | #30 |
-| 1.0 Record the owner's confirmations | D0029 and D0030 confirmed. D0027 and D0028 remain. | |
+| 1.0 Record the owner's confirmations | D0029 and D0030 confirmed. D0027 and D0028 remain. | #34 |
 | 1.1 Fix the drift | not started | |
 | 5.2 Installer watch (lands here, before 1.2) | not started | |
 | 1.2 Move reference material out | not started | |
 | 1.3 Copies become pointers | not started | |
 | 1.4 Rules about classes | not started | |
-| 2.1 Cut the Guard machinery | implemented in D0043, migration notices retained | |
-| 2.2 Classes name their guard | implemented in D0043 | |
-| 2.3 Rules instead of lessons | D0043 makes lessons optional and prints Rule pointers. Resolution, tags and topic routing remain. | |
+| 2.1 Cut the Guard machinery | implemented in D0043, migration notices retained | #34 |
+| 2.2 Classes name their guard | implemented in D0043 | #34 |
+| 2.3 Rules instead of lessons | D0043 makes lessons optional and prints Rule pointers. Resolution, tags and topic routing remain. | #34 |
 | 3.1 Constitution and floor | not started | |
 | 4.1 Global writing and checks | not started | |
 | 4.2 This repository's structure | not started | |
 | 4.3 One rule per bullet, tagged | not started | |
-| 5.1 Verification is watching | D0043 adds the working-results rule and PR evidence. Repoint it when the constitution moves. | |
+| 5.1 Verification is watching | D0043 adds the working-results rule and PR evidence. Repoint it when the constitution moves. | #34 |
 | 6 Check cases | not started | |
 | 7 Fantasy app alignment | not started | |
