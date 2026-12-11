@@ -72,12 +72,13 @@ function loadConfig(root, configPath) {
     throw new UsageError(`agent-records: ${file} is not valid JSON: ${error.message}`);
   }
   // Older projects can migrate their class descriptions and settings in the same change.
-  const retired = ['guards', 'guardRequirements'].filter((key) => key in parsed);
+  const oldKeys = ['guards', 'guardRequirements'];
+  const unknown = Object.keys(parsed).filter((key) => !Object.hasOwn(DEFAULTS, key) && !oldKeys.includes(key) && !key.startsWith('$'));
+  if (unknown.length > 0) throw new UsageError(`agent-records: ${file} has unknown keys: ${unknown.join(', ')}`);
+  const retired = oldKeys.filter((key) => Object.hasOwn(parsed, key));
   if (parsed.budgets?.topic !== undefined) retired.push('budgets.topic');
   if (parsed.budgets?.entry?.bullet !== undefined) retired.push('budgets.entry.bullet');
   if (retired.length) console.error(`agent-records: remove unused settings from ${file}: ${retired.join(', ')}`);
-  const unknown = Object.keys(parsed).filter((key) => !(key in DEFAULTS) && !retired.includes(key) && !key.startsWith('$'));
-  if (unknown.length > 0) throw new UsageError(`agent-records: ${file} has unknown keys: ${unknown.join(', ')}`);
   return { ...DEFAULTS, ...parsed, configFile: file, legacy: retired.length > 0 };
 }
 

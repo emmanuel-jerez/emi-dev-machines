@@ -63,6 +63,8 @@
   Parse a structured file, such as a record's header, once into one shape
   that every reader uses, and have the check fail on any part the parser
   could not read, rather than letting each reader match its own regex.
+  Keep accepted keys separate from diagnostic text, so formatting a
+  path for a notice cannot change what the tool accepts (B0034).
   Test an unusual accepted value, such as a glob or an untracked file, from
   validation through to use. Include an explicit opt-out whose explanation
   mentions the thing it excludes (B0033). Check that the first section is read even when

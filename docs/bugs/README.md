@@ -71,3 +71,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0031](0031-a-nested-suite-slot-call-freed-the-slot-for-a-moment.md) | A nested suite-slot call freed the slot for a moment | PR #25 |
 | [0032](0032-a-class-at-the-start-of-the-file-went-unread.md) | A class at the start of the file went unread | PR #34 |
 | [0033](0033-a-comparison-counted-as-class-membership.md) | A comparison counted as class membership | PR #34 |
+| [0034](0034-migration-notices-made-unknown-keys-valid.md) | Migration notices made unknown keys valid | PR #34 |

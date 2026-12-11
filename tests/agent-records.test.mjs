@@ -171,8 +171,9 @@ test('existing projects can drop retired options and hooks without losing their 
   assert.match(hook.err, /remove .*staged/i);
   assert.equal(hook.out, '');
   assert.match(run(root, 'scripts/install.sh').out, /B0003 Old[\s\S]*Lesson: Never do the thing\./);
-  write(root, '.agents/records.json', '{"guards":[],"typo":true}');
-  assert.match(run(root, 'check').err, /unknown keys: typo/);
+  const budgets = { topic: {}, entry: { bullet: 1 } };
+  write(root, '.agents/records.json', JSON.stringify({ guards: [], budgets, typo: true, 'budgets.topic': true, 'budgets.entry.bullet': 1 }));
+  assert.match(run(root, 'check').err, /unknown keys: typo, budgets\.topic, budgets\.entry\.bullet/);
 });
 
 test('index writes the tables and class lists, and check fails until it runs', () => {
