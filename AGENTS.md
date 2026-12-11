@@ -14,15 +14,14 @@ which adds only Claude-specific workflow notes.
 
 ## Safety Defaults
 
-- Never test an installer or prerequisites script on the host. Only the
-  [Installer watch](.agents/skills/emi-dev-machines/rules/verification.md#installer-watch)
-  may run the real Ubuntu installer in its disposable container (D0045).
+- Follow [Installer watch](.agents/skills/emi-dev-machines/rules/verification.md#installer-watch) for the container-only exception (D0045).
 - Never read, print, commit, or pass `BWS_ACCESS_TOKEN` as a command argument,
   and never read, print, or commit secret values or BWS environment files. Use
   the documented BWS environment workflow and only trusted, bounded child
   commands.
-- Do not pipe downloaded content into a shell, especially a privileged shell.
-  Remote artifacts need an intentional source, version, and integrity check.
+- Never pipe downloads into a shell, another interpreter or `sudo`. Choose the
+  source, pin the version and check integrity. Extend pinning exceptions
+  only at the owner's request.
   One allowed exception is Homebrew on macOS: it self-updates on first use,
   so no artifact can be pinned or checksummed, and its official installer is the
   only supported path. Download that installer to a file and run it
@@ -33,8 +32,7 @@ which adds only Claude-specific workflow notes.
   macOS, and document the gap rather than hiding it (D0032, D0033).
   Separately, Go follows the latest stable release instead of a pinned version,
   at the owner's request; `rules/security-env.md` says how it is verified (D0005).
-- Preserve user-owned configuration. Installer migrations must back up or leave
-  existing files alone unless the user explicitly requests replacement.
+- **User configuration:** Back up user files before replacement or leave them intact and document manual migration, unless the user explicitly requests replacement.
 - Do not reintroduce Cursor assets. Cursor is not supported by this bootstrap (D0001).
 - Keep skills in `skills/` client-neutral and installed to every supported
   client. Only genuinely client-specific assets, such as Claude Code hooks and
@@ -60,21 +58,11 @@ which adds only Claude-specific workflow notes.
   in the platform entrypoint. Do not duplicate shared behavior per platform.
   Shared shell code that puts one platform's install location on `PATH` must
   guard it to that platform, so it cannot shadow the other platform's tools (B0003).
-- Installed and sourced code must stay portable across GNU, busybox, and BSD
-  userland. `stat -c`, `sed -i`, `sha256sum`, and a multi-line `awk -v` value
-  are not portable; use the `file_mode` helper, rewrite through a temporary
-  file, use the platform's checksum tool, and pass multi-line awk input through
-  `ENVIRON` (B0026).
+- Follow [Portability](.agents/skills/emi-dev-machines/rules/verification.md#portability) for installed and sourced code (B0026).
 - Do not add a macOS step that takes over machine-wide Apple settings such as
   Software Update policy. Verify and document those instead.
-- Never commit directly on `main`, push to `origin/main`, force-push `main`, or
-  bypass Git hooks. Rebase as the shared seed's "Rebase, never merge" rules
-  describe.
-- Keep the user-global instruction seeds split by audience.
-  `agents/config/AGENTS.md` holds instructions every agent shares; it installs
-  to `~/.agents/AGENTS.md`, which Codex reads through a `~/.codex/AGENTS.md`
-  symlink and Claude Code imports. `claude/config/CLAUDE.md` holds only Claude
-  Code workflows, such as monitoring updates.
+- Follow [Git and pull-request rules](.agents/skills/emi-dev-machines/rules/git.md#git-and-pull-request-rules) for protected branches, hooks and rebasing.
+- Keep the shared and Claude-only instructions separate as "Repository Layout For Agents" describes.
 
 ## Repository Layout For Agents
 
@@ -140,9 +128,7 @@ rule and the `records` skill describe; `.agents/records.json` sets the layout.
 
 Follow [Watch it work](skills/git-proceed/SKILL.md#watch-it-work)
 (D0043). The user is the owner on a fresh or existing machine, or the agent
-running a tool. For installer work follow
-[Installer watch](.agents/skills/emi-dev-machines/rules/verification.md#installer-watch).
-Name any behavior the watch and fixtures cannot show.
+running a tool. Follow "Safety Defaults" for installer verification.
 
 Run `./scripts/check.sh` for repository changes. Update the README and `docs/reference.md` whenever
 installation behavior, safety defaults, or managed commands change.

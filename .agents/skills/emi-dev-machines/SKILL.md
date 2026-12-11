@@ -75,16 +75,12 @@ Spec sub-agents are the independent reviewers.
 
 ## Conflict Policy
 
-- User-owned machine state and direct user instructions beat installer
-  convenience.
+- Give direct user instructions and user-owned machine state priority over installer convenience. For files follow "User configuration" in [Safety Defaults](../../../AGENTS.md#safety-defaults).
 - Least privilege, explicit confirmation, and recoverable behavior beat
   automation that silently makes broad changes. The maintainer explicitly
   authorized the pull-request review iterator's automatic fixes, redesigns,
   narrowings, and decisions, and the iterator records each one, so it is
-  neither unconfirmed nor silent. Agents merge only as the shared seed's
-  "Merging pull requests" rule allows, and gh-agent refuses `main`, so a
-  human merges every pull request into `main`, including the integration
-  pull request that collects the rest (D0038, D0040).
+  neither unconfirmed nor silent. For merging follow [Merge handoff](rules/git.md#merge-handoff).
 - Bootstrap-specific policies beat analytics-app conventions that depend on
   application routes, data, or project-local allowlists.
 - The imported engineering skills (`code-review`, `codebase-design`,
@@ -98,5 +94,5 @@ Spec sub-agents are the independent reviewers.
 Before finishing:
 
 1. Confirm the changed files follow the relevant rules.
-2. Run `./scripts/check.sh`.
+2. Follow [Verification](../../../AGENTS.md#verification).
 3. Verify README examples and pull-request guidance match the changed behavior.

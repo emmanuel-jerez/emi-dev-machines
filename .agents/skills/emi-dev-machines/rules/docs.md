@@ -32,8 +32,13 @@
   produced it, such as "git proceed with this". A rule that would block the
   owner's own phrasing is wrong as written (B0025).
 - When a skill, workflow, or seed depends on a rule defined elsewhere, name
-  that rule by its exact heading and add only what is specific to the
-  dependent file. Do not restate the rule, including its commands, flags, or
+  that rule by its exact heading. Identify policy once at the start of a
+  procedure and keep only local operations and recovery in its steps.
+  Check the whole task across skills, from activation through revisions
+  and any combined output.
+  Match each citation to the decision text for that platform.
+  Before cutting a copy, check that its destination covers
+  every constraint and fallback, or retain the local difference. Do not restate the rule, including its commands, flags, or
   trigger list: restated copies drift apart, while a heading reference stays
   searchable and keeps one definition. In a seed, write a pointer to a
   bootstrap skill's section as `` `name` skill's "Heading" ``:
@@ -48,8 +53,8 @@
   bullet names another file's section, cut any clause that paraphrases that
   section's steps, including reporting steps, because an always-loaded seed that summarizes a skill
   becomes a second copy that drifts. When you change a rule's content, grep
-  for every file that names it, and for the words it defines, such as its
-  audience, and reduce each one to a pointer that names the exact heading,
+  for every file that names it and for the words it defines, including
+  skill descriptions and numbered steps, and reduce each one to a pointer that names the exact heading,
   in the same change; fixing paraphrases one review at a
   time leaves the rest drifting (B0020).
   The user-facing contract in

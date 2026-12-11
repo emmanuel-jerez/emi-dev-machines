@@ -15,5 +15,4 @@ instruction seeds and topics (`agents/config/`, `claude/config/CLAUDE.md`), or
    same change.
 3. Confirm each new rule has a clear trigger and does not import analytics-only
    assumptions into this bootstrap repository.
-4. Run `./scripts/check.sh` and make the README match any user-visible
-   behavior change.
+4. Follow [Verification](../../../../AGENTS.md#verification) and check the README against user-visible behavior.

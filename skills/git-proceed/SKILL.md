@@ -1,6 +1,6 @@
 ---
 name: git-proceed
-description: "Use by default for all pull request work, opening a PR or updating an open one, unless the user explicitly opts out. Also use when the user invokes git-proceed, requests complete branch-to-PR delivery, or asks for bounded commit or push steps that still need isolated-worktree, verification, and hook-safety rules without authorizing unrequested publication."
+description: 'Use for pull requests as the shared "Default for PR work" rule directs, explicit git-proceed requests, and bounded commit or push work.'
 ---
 
 # Git Proceed
@@ -11,23 +11,17 @@ branch or a merge-ready handoff.
 
 ## Activation
 
-When the user explicitly says `git-proceed` — as `$git-proceed`, `/git-proceed`,
-or plain prose — treat that as a request to run this workflow, even if this skill
-was not listed in the session's available skills. Start by inspecting repository
-state. Once the shared instructions' "Approval before coding" rule is met,
-prepare an isolated task worktree before making implementation edits.
+Use the shared instructions' "Default for PR work" for activation. Explicit
+`git-proceed`, `$git-proceed`, `/git-proceed` and plain-language invocations
+select this workflow even if the session did not list the skill.
 
-Also run this workflow, without being asked by name, for all PR work, as the
-shared instructions' "Default for PR work" rule describes. For Git work that
-rule leaves out, apply the relevant preparation, verification, commit, and push
-rules but stop there. Do not infer permission to create a PR, launch review, or perform
-other external actions the user did not request. Agents merge only as the
-shared instructions' "Merging pull requests" rule allows; step 15 covers the
-handoff.
+For bounded Git work, use the relevant preparation, verification, commit and
+push steps. Stop at the requested boundary. Do not infer permission to open
+a PR, launch review or take other external actions.
 
-Before step 3 creates a branch or worktree, apply the shared instructions'
-"Approval before coding" rule. Steps 1 and 2 are read-only and need no
-approval.
+Begin with read-only steps 1 and 2. Apply the shared instructions' "Approval
+before coding" before step 3 and follow [Ground Rules](#ground-rules) for
+isolation before editing.
 
 If `git-proceed` is on `PATH` in `~/.local/bin`, it is only a discovery shim for
 this skill. Do not treat it as an autonomous implementation command.
@@ -94,10 +88,9 @@ Correct stale plan facts instead of bending the implementation to match them.
 The shared instructions' "Full test suites" section applies to every check and
 review in this workflow.
 
-Run independent work in parallel by default when it is safe, within the
-runner's concurrency limits. Two steps are independent when neither needs the
-other's output and neither writes anything the other reads or writes, such as
-files, caches, ports, databases, or Git state.
+Follow "Parallel work" in the shared instructions within the runner's
+concurrency limits. Check for shared files, caches, ports, databases and Git state.
+Run steps in sequence if you cannot establish their independence.
 
 - Safe to run in parallel:
   - read-only inspection after `git fetch` finishes, such as the step 1 queries
@@ -119,8 +112,6 @@ files, caches, ports, databases, or Git state.
   - any step that needs an earlier step's result
 - Implement the change in one sequence. Do not split the implementation across
   parallel agents or worktrees unless the user asks for it.
-- When it is unclear whether steps are independent, or the runner cannot run
-  steps in parallel, run them in sequence.
 - Collect every parallel result before acting on any of them. A failed parallel
   check fails its step exactly as a sequential one would.
 
@@ -192,8 +183,8 @@ Never count an unwatched result as verified.
      files, secrets, generated artifacts, migrations, and user-facing
      documentation
    - finish deterministic validation and capture the commands actually run
-   - load and follow `mr-pr-description`, then draft the complete PR
-     title and description from the stable diff
+   - draft the complete title and description from the stable diff using
+     [PR Record](#pr-record)
    - prepare the smallest coherent publication batch; do not create
      approval-only, review-request, or review-result commits
 9. Make logical commits:
@@ -209,21 +200,13 @@ Never count an unwatched result as verified.
 11. Push with upstream tracking:
    - `git push -u origin HEAD`
 12. Create or update the PR:
-   - load and follow `mr-pr-description` before drafting the title or
-     description (see PR Record), whichever forge path you use
+   - follow "PR Record" for every forge
    - follow the relevant forge skill and repository authentication guidance
    - when credentials come from Bitwarden Secrets Manager, read and follow the
      `bws-env` skill rather than reproducing an incomplete credential command
      here
-   - GitHub: use the `github-pr` skill, which runs `gh-agent pr create` and
-     `gh-agent pr edit`; do not use `gh` or a GitHub token directly
-   - derive the title from the complete final description, so it covers the
-     full reader-relevant scope rather than only the latest change
-   - include summary and verification in the description
-   - into an integration branch, follow Integration Branch for the base and
-     the description's closing line
-   - if commits change the scope of an existing PR, sync both the title and
-     description
+   - for GitHub follow the `github-pr` skill's "Safe Workflow". Follow "Integration Branch" here for the base and closing line.
+
 13. Finish any unavoidable post-creation self-link or provenance update in one
     coherent batch. Start independent review only after the source tip and
     PR description are stable.
@@ -260,14 +243,13 @@ Never count an unwatched result as verified.
     - use `git worktree remove --force <path>` only when intentionally dropping
       uncommitted work in that worktree
     - optionally run `git worktree prune` if anything was removed manually
-17. Hand the PR back with explicit `Before merge:` and `After merge:`
-    instructions as described below.
+17. Follow [Merge Handoff](#merge-handoff).
 
 ## Integration Branch
 
-The shared instructions' "Integration branches" rule decides when this
-applies. The `integration-branch` command does the steps every agent must do
-the same way; where it is not on `PATH`, run
+Use the shared instructions' "Integration branches" for applicability and
+merge ownership and "Merging pull requests" for authorization and refusals.
+This section covers running `integration-branch`. Where it is not on `PATH`, run
 `node <skills folder>/git-proceed/scripts/integration-branch.mjs` from the
 installed skill. A repository whose guidance names its own integration
 process uses that instead.
@@ -277,8 +259,7 @@ process uses that instead.
   and cut the task branch from `origin/<integration branch>`. Exit code 4
   means the flow does not apply here; use the default branch. Exit code 3
   means gh-agent refused to move a stranded pull request: use the printed
-  branch, and report the refusal in the handoff rather than working around
-  it. Exit code 6
+  branch and report the refusal in the handoff. Exit code 6
   means the integration pull request conflicts with the default branch: run
   `integration-branch sync` first, which rebases it.
 - **Step 12:** open the pull request with `--base <integration branch>`, and
@@ -315,30 +296,19 @@ process uses that instead.
 - **The integration pull request:** `integration-branch` writes its title and
   description, and summaries and notes reach it only through
   `integration-branch summary` and `integration-branch note`;
-  never edit them by hand. A person merges it, never an agent.
-- **Handoff:** for a task merged into the integration branch, say so first,
-  write `Before merge: None: merged by the agent.`, and link the integration
-  pull request the person merges into the default branch.
+  never edit them by hand.
+- **Handoff:** follow "Merge Handoff" and link the integration pull request.
 
 ## PR Record
 
-The title and description are the durable explanation for the reader the
-`mr-pr-description` skill's "Who reads it" names.
+Follow "PR titles and descriptions" in the shared instructions. For every
+draft and update, use the `mr-pr-description` skill's "Who reads it",
+"Target Format", "Workflow", "Title" and "Pre-publish Self-check". See
+[Existing PR Follow-ups](#existing-pr-follow-ups) for when to revise it.
 
-- Let the repository's required template or description skill define the exact
-  headings and format. You must load and follow the `mr-pr-description`
-  skill before drafting or updating any title or description; this bootstrap
-  installs it.
-- Make the title cover the complete reader-relevant scope, not merely the
-  latest commit.
-- Describe the requested outcome, why it matters, what is observably different,
-  who or what is affected, and the relevant failure behavior or limits.
-- Describe behavior and decisions rather than narrating files, symbols, or
-  commit history.
 - Put the evidence from [Watch it work](#watch-it-work) under
   `## How we know it works` in the pull request description.
-- Record material risks, migrations, configuration changes, manual rollout
-  steps, deferred work, and judgment calls where the reader will see them.
+- Include deferred work and judgment calls that affect the reader.
 - Name the agent guidance added or changed under the shared
   `Lessons from audits and reviews` instructions.
 - Explain material scope decisions and corrections to stale plan assumptions so
@@ -378,22 +348,12 @@ review.
 
 ## Existing PR Follow-ups
 
-If the branch already has an open PR, treat any additional
-requested work on that branch as an update to the existing PR.
+Use the existing PR for the branch unless the user explicitly requests a
+second PR. After pushing follow-up changes:
 
-After implementing, verifying, committing, and pushing follow-up changes:
-
-- Re-read the existing PR title and description.
-- Update the description when the new commits change scope, behavior,
-  verification, risks, screenshots, migration notes, or user-facing details.
-- Re-check the title against the full revised description and update it when it
-  no longer encompasses the complete scope.
-- Preserve useful existing description content; revise it instead of replacing it
-  blindly.
-- Add or update the verification/test plan to include commands run for the
-  follow-up changes.
-- Do not create a second PR for the same branch unless the user explicitly
-  asks for one.
+- Revise the description through [PR Record](#pr-record) when commits change
+  scope, behavior, verification, risks, screenshots, rollout, migration notes
+  or user-facing details. Include commands run for the follow-up.
 - Mention in the final response whether the existing PR description was
   updated or why no description update was needed.
 

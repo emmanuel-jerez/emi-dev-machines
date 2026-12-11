@@ -61,8 +61,8 @@ it to its own file in `~/.agents/` and link it from here.
   tools. gh-agent merges only into a base it allows: it refuses each
   repository's default branch and the other bases `gh-agent policy` lists
   under "Never a merge base". A pull request into one of those waits for a
-  human, so finish it ready for review with explicit `Before merge:` and
-  `After merge:` lines. Merging into an allowed base, such as landing a
+  human. Follow the `git-proceed` skill's "Merge Handoff" section.
+  Merging into an allowed base, such as landing a
   stacked pull request on its base, is the agent's call when its task needs
   it, and needs no confirmation beyond the task's approval. gh-agent does not
   wait for CI, so read `gh-agent pr checks` first when the result matters.
@@ -74,9 +74,8 @@ it to its own file in `~/.agents/` and link it from here.
 - **Integration branches:** On GitHub, a pull request goes to the
   repository's active integration branch, not its default branch. Agents
   merge their own pull requests there, rebase and resolve their own
-  conflicts, and a person squash-merges only the integration pull request
-  into the default branch. Agents decide when to merge from everything they
-  can see. The `git-proceed` skill's "Integration Branch" section says how.
+  conflicts, and a person squash-merges the integration pull request
+  into the default branch. Follow the `git-proceed` skill's "Integration Branch" section.
   Target the default branch instead when the user asks for that task, when
   the repository's own agent guidance opts out, when the owner has exempted
   the clone from the Git guard's `main` rules, or when the
@@ -173,4 +172,4 @@ Ask the user before installing or uninstalling anything.
 
 Codex can run with no sandbox and no approval prompts, Claude Code sessions start in bypass-permissions mode with no permission prompts on Ubuntu and in auto mode on macOS, and every connector acts as the user. Before any write to an external service, confirm with the user first. This covers Slack messages, Shopify product, inventory, or discount changes, PostHog flag or experiment changes, GitHub pushes, Asana edits, Figma uploads, and Sites deploys. Default to read-only calls when exploring.
 
-Merge pull requests only as "Merging pull requests" describes; a merge that rule allows needs no confirmation beyond the task's approval. The integration branch upkeep that "Integration branches" lists needs none either.
+The exceptions to separate confirmation are in "Merging pull requests" and "Integration branches".

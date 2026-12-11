@@ -2,17 +2,12 @@
 
 - **Applies to:** `scripts/check.sh`, `tests/`, `hooks/`, `bin/`, `*.sh`, `*.mjs`
 
-- Run `./scripts/check.sh` for changes to installers, shell commands, shared
-  skills, agent hooks under `hooks/`, Claude
-  Code settings, this repository's `.claude/settings.json` and `.codex/hooks.json`,
-  the `CLAUDE.md` and `AGENTS.md` instruction seeds, Codex rules, agent
-  guidance, or docs. The repository has no CI.
+- Follow [Verification](../../../../AGENTS.md#verification) for every change. The repository has no CI.
 - When several installer steps locate the same tool, give them one shared
   lookup and test first use in the installing shell, before a profile reload.
   Require a regular executable in the installer and the shell. Exercise a
   relative path from either source before assuming it is absolute (B0010, B0035).
-- Exercise installer changes with temporary-home fixtures and follow
-  [Installer watch](#installer-watch) for the real run.
+- Use temporary-home fixtures alongside [Installer watch](#installer-watch).
 - Shell scripts must pass `bash -n`; checks must exercise the safe installer
   validation path, preserve user keys while merging managed keys into existing
   Codex config and Claude settings fixtures, preserve existing Codex hooks while
@@ -22,16 +17,6 @@
   replacing it with the link to `~/.agents/AGENTS.md`, and preserve dangling
   `~/.agents/AGENTS.md`, `~/.claude/CLAUDE.md`, and `~/.codex/AGENTS.md`
   symlinks.
-- `./scripts/check.sh` and `tests/test-install.sh` must pass on Ubuntu, on
-  Alpine, and on macOS. Anything installed or sourced onto a machine
-  must therefore avoid GNU-only tooling: no `stat -c` outside the `file_mode`
-  helper, no `sed -i`, no `sha256sum` on macOS, and no multi-line `awk -v`
-  value, which macOS awk rejects (B0026). Platform-specific checks
-  belong behind a capability guard that prints a skip message rather than
-  failing on a platform that lacks the tool.
-- `shell/zshrc.custom` needs `zsh -n`, not `bash -n`, and
-  `scripts/prerequisites-macos.sh` needs both because it is pasted into the
-  macOS default shell.
 - Agent hook changes, including this repository's own `hooks/project/`, need
   `node --test hooks/*.test.mjs hooks/project/*.test.mjs`, and changes to the
   `records` skill's tool need `node --test tests/agent-records.test.mjs`, and
@@ -118,7 +103,23 @@
   failing baseline that skips the check, so an active session keeps its
   original result (B0023).
 
+## Portability
+
+- `./scripts/check.sh` and `tests/test-install.sh` must pass on Ubuntu, on
+  Alpine, and on macOS. Anything installed or sourced onto a machine
+  must therefore avoid GNU-only tooling: no `stat -c` outside the `file_mode`
+  helper, no `sed -i`, no `sha256sum` on macOS, and no multi-line `awk -v`
+  value, which macOS awk rejects (B0026). Use temporary files, the platform
+  checksum tool and awk’s `ENVIRON` for multiline input. Platform-specific checks
+  belong behind a capability guard that prints a skip message rather than
+  failing on a platform that lacks the tool.
+- `shell/zshrc.custom` needs `zsh -n`, not `bash -n`, and
+  `scripts/prerequisites-macos.sh` needs both because it is pasted into the
+  macOS default shell.
+
 ## Installer watch
+
+Never test an installer or prerequisites script on the host.
 
 - **When:** Before publishing a PR or update that changes installer behavior or which files are installed, watch the committed tip (D0045). This includes installers and prerequisites, shared helpers, shell files, hooks, commands, Codex rules, Claude settings, executable code shipped with skills and adding, removing or renaming an installed file. Wording alone in an existing seed or skill needs no watch.
 - **Where:** In the owner's session, run `./scripts/watch-install.sh` in the background as [Step 5: Validate the checkout](../../../../docs/reference.md#step-5-validate-the-checkout) describes. Never delegate it. Only that disposable container may run the real Ubuntu installer for verification. Pin the inputs and local engine for the whole run. Never pass credentials or mount host files.

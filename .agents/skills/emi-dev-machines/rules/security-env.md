@@ -2,10 +2,7 @@
 
 - **Applies to:** `scripts/`, `shell/`, `hooks/`, `bin/`, `skills/git-proceed/scripts/`, `skills/records/scripts/`, `codex/`, `agents/config/`, `claude/config/`, `.claude/settings.json`, `.codex/hooks.json`
 
-- Do not read or print BWS environment files, secret values, or access tokens.
-  Agents run BWS-backed commands only through `bws-secret-run`, as the
-  `bws-env` skill describes, and never call `bws run` or `bws secret`
-  directly.
+- Follow [Safety Defaults](../../../../AGENTS.md#safety-defaults) for secrets. For secret-backed commands follow the `bws-env` skill's "Running a command that needs secrets" and "Why agents never call `bws` directly".
 - The BWS workflow code lives in the bws-agent project: the `bws` CLI install,
   `bws-secret-run`, the bws guard hook, and the `bws-env` skill. Change them there. This repository only references
   bws-agent through `install_bws_agent` and must not carry copies.
@@ -14,20 +11,7 @@
   this repository neither installs nor updates it. `docs/reference.md` and
   the `github-pr` skill document how it is used; change gh-agent itself in its own
   project, and never add a `gh` login or a GitHub token file here.
-- Do not pipe downloaded content into `sh`, `bash`, `sudo`, or another
-  interpreter. Download version-pinned artifacts to a temporary location and
-  verify a checked-in checksum or signature before installing them.
-- Besides Homebrew, which the AGENTS.md safety defaults cover, two tools are
-  exceptions to version pinning, each at the owner's request. Node on both
-  platforms comes from fnm's newest Node 26, unverified, as those safety
-  defaults record; fnm itself stays verified, pinned by checksum on Ubuntu and
-  from Homebrew on macOS (D0033). Go follows the
-  latest stable release: the owner asked for the latest stable Go on every
-  run (D0005). Ubuntu reads the version from go.dev and accepts the archive only when
-  its detached signature verifies with the checked-in primary fingerprint of
-  Google's Linux package signing key; macOS upgrades Homebrew's `go` (D0006). Do not
-  extend either exception to other tools without the owner's request, and do
-  not replace the Go signer check with a checksum fetched from the same site.
+- Follow [Safety Defaults](../../../../AGENTS.md#safety-defaults) for downloads and pinning exceptions. Verify artifacts in a temporary location against a checked-in checksum or signer before installation. For Go, Ubuntu verifies the detached signature against the pinned fingerprint of Google's Linux package signing key (D0006). A checksum from the download site cannot replace it. Homebrew upgrades the formula on macOS (D0005).
 - Treat package repositories and signing keys as security boundaries: document
   the source, scope it to the needed package, and verify the expected key before
   adding it. On macOS that includes verifying a downloaded binary's Apple code
@@ -55,8 +39,7 @@
   included (B0002). A privileged staging directory must be readable by the code that
   checks it (B0002). A pasted prerequisites copy of such an install keeps the same
   staging, cleanup trap, and verification steps as the installer (B0004).
-- Existing user configuration is user-owned. Back it up before replacing it, or
-  preserve it and document the manual migration path.
+- Follow "User configuration" in [Safety Defaults](../../../../AGENTS.md#safety-defaults) for existing files.
 - Write a tool's user configuration where the tool reports reading it, such as
   `pnpm config get globalconfig`, not at a path built from Linux or XDG
   defaults: on macOS many tools read `~/Library/Preferences` or
