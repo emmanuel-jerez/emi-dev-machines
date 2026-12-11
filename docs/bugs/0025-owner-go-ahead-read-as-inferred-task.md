@@ -29,6 +29,4 @@ a request or approval against the owner's own words.
 
 ## How to avoid it
 
-Before finishing a rule that decides what counts as a request or approval,
-test it against the owner's own phrasing from the conversation that produced
-it.
+Test the owner's words and equivalent instructions against the approval rule.
