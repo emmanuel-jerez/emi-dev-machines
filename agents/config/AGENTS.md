@@ -159,7 +159,7 @@ Before writing database tests or changing how they run, read `~/.agents/database
 
 # Tools and data sources
 
-Before using a service, read `~/.agents/tools.md` for discovery, access and instructions for `vercel-read-only`.
+Before discovering or using local tools, checking capabilities, running JavaScript or assessing or using a service, read `~/.agents/tools.md` (includes `vercel-read-only`).
 
 ## Local service tools
 

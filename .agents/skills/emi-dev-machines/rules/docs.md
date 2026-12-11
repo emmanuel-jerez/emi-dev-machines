@@ -69,7 +69,7 @@
   source, qualify that item in every other list in the skill that names it;
   an agent satisfies whichever list it reads first (B0019). The same holds across
   files. Move a rule out of the seed only if every task it governs will
-  reach the destination. Consent can apply even on a local task that never
+  reach the destination. Local tools and consent can apply on a task that never
   opens a service guide. When a seed routes work to a skill or excludes it,
   check each boundary case against every section of that skill, such as a
   bounded push to a branch that already has an open pull request (B0022). When a
