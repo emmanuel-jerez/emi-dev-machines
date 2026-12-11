@@ -6,7 +6,7 @@ image=ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d15
 bws="$HOME/projects/bws-agent"
 tip="$(git rev-parse HEAD)"
 bws_tip="$(git -C "$bws" rev-parse HEAD)"
-printf 'Watching %s with bws-agent %s\n' "$tip" "$bws_tip"
+printf 'Watching %s with bws-agent %s\n' "$tip" "$bws_tip" || true
 
 # An empty Docker config prevents automatic injection of the host's proxy credentials.
 config="$(mktemp -d)"
@@ -34,7 +34,7 @@ docker exec -i -e USER=ubuntu -u ubuntu -w /home/ubuntu "$container" bash -se <<
 set -uo pipefail
 repo="$HOME/projects/emi-dev-machines"
 install_and_check() {
-  printf '\n== %s ==\n' "$1"
+  printf '\n== %s ==\n' "$1" || true
   # A returning user's profile loads the Node installed on the first run.
   bash -lc '"$HOME/projects/emi-dev-machines/scripts/install.sh"' </dev/null
   bash -lic 'set -e
@@ -80,5 +80,5 @@ grep -Fx 'model_verbosity = "low"' .codex/config.toml
 jq -e '.env.WATCH_USER == "preserved" and (.hooks.PreToolUse | length > 0)' .claude/settings.json
 # Running Codex creates transient command links in its home. Do it after comparison.
 bash -lic 'codex --version'
-echo 'Ubuntu installer watch passed.'
+echo 'Ubuntu installer watch passed.' || true
 WATCH

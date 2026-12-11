@@ -340,13 +340,7 @@ EOF
   : > "$FNM_DOWNLOAD_LOG"
   fnm_bin="$FNM_DIR/fnm"
   # Do not depend on whether the host already has fnm installed.
-  command() {
-    if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
-      PATH="${test_fnm_path:+$test_fnm_path:}$FNM_DIR" builtin command "$@"
-      return "$?"
-    fi
-    builtin command "$@"
-  }
+  type() { PATH="${test_fnm_path:+$test_fnm_path:}$FNM_DIR" builtin type "$@"; }
   uname() {
     if [[ "${1:-}" == -m ]]; then printf '%s\n' "$test_arch"; else "$real_uname" "$@"; fi
   }
@@ -453,13 +447,7 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
   export FNM_NODE_BIN="$FNM_DIR/node-versions/v26.13.1/installation/bin"
   export FNM_FAIL=""
   mkdir -p "$FNM_DIR" "$FNM_NODE_BIN"
-  command() {
-    if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
-      PATH="$FNM_DIR" builtin command "$@"
-      return "$?"
-    fi
-    builtin command "$@"
-  }
+  type() { PATH="$FNM_DIR" builtin type "$@"; }
   cat > "$FNM_DIR/fnm" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$FNM_LOG"
@@ -497,13 +485,7 @@ EOF
   mkdir -p "$broken_fnm_dir"
   printf 'not a program\n' > "$broken_fnm_dir/fnm"
   chmod 644 "$broken_fnm_dir/fnm"
-  command() {
-    if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
-      PATH="$broken_fnm_dir" builtin command "$@"
-      return "$?"
-    fi
-    builtin command "$@"
-  }
+  type() { PATH="$broken_fnm_dir" builtin type "$@"; }
   : > "$FNM_LOG"
   # Covers part of B0010: install_node_runtime skips a non-executable fnm; no
   # test runs install_fnm with one on PATH.
@@ -593,13 +575,7 @@ EOF
   : > "$UV_INSTALLER_LOG"
   uv_bin="$HOME/.local/bin/uv"
   # Do not depend on whether the host already has uv installed.
-  command() {
-    if [[ "${1:-}" == -v && "${2:-}" == uv ]]; then
-      PATH="${test_uv_path:+$test_uv_path:}$HOME/.local/bin" builtin command "$@"
-      return "$?"
-    fi
-    builtin command "$@"
-  }
+  type() { PATH="${test_uv_path:+$test_uv_path:}$HOME/.local/bin" builtin type "$@"; }
   curl() {
     [[ "$*" == *"https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-installer.sh" ]] || return 1
     [[ "$download_ok" == true ]] || return 1
@@ -624,6 +600,13 @@ FIXTURE
   download_ok=false
   install_uv || fail "did not preserve uv on PATH"
   [[ ! -e "$uv_bin" ]] || fail "shadowed existing uv on PATH"
+  (
+    cd "$temp_root"
+    unset -f type
+    PATH=uv-existing
+    install_uv
+    [[ "$(install_python_runtime)" == existing-uv ]] || fail "lost uv on a relative PATH"
+  )
   test_uv_path=""
 
   download_ok=true
@@ -634,7 +617,7 @@ FIXTURE
   assert_no_temp_left 'uv install'
   # The installing shell has not reloaded its profile yet.
   (
-    unset -f command
+    unset -f type
     PATH="$temp_root/empty"
     [[ "$(install_python_runtime)" == "uv-fixture python install $UV_PYTHON_VERSION" ]] ||
       fail "Python setup could not run the uv just installed outside PATH"
@@ -675,18 +658,11 @@ FIXTURE
   mkdir -p "$(dirname "$path_fnm")"
   printf '#!/bin/sh\n' > "$path_fnm"
   chmod 755 "$path_fnm"
-  command() {
-    if [[ "${1:-}" == -v && "${2:-}" == uv ]]; then
-      [[ "$uv_state" == on-path ]] || return 1
-      printf '%s\n' /bin/sh
-      return 0
-    fi
-    if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
-      [[ "$fnm_state" == on-path ]] || return 1
-      printf '%s\n' "$path_fnm"
-      return 0
-    fi
-    builtin command "$@"
+  type() {
+    case "$2" in
+      uv) [[ "$uv_state" == on-path ]] && printf '%s\n' /bin/sh ;;
+      fnm) [[ "$fnm_state" == on-path ]] && printf '%s\n' "$path_fnm" ;;
+    esac
   }
   brew() {
     case "$*" in

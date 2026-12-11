@@ -16,4 +16,4 @@ Installation accepted an executable on PATH or in the install directory. The nex
 
 ## Fix
 
-The two steps now use the same executable lookup, shared with fnm. Both platforms require a regular executable because a directory can also pass an execute-permission test. The shell loader skips directories too. Fixtures exercise first use without a profile reload, including a relative fnm install directory. This works before a profile reload without changing which unrelated programs the installer runs.
+The two steps now use the same executable lookup, shared with fnm. Both platforms require a regular executable because a directory can also pass an execute-permission test. The shell loader skips directories too. Fixtures exercise first use without a profile reload, including relative search and install paths. Bash searches for a file with `type -P` so both paths can use the same regular-file check. This works before a profile reload without changing which unrelated programs the installer runs.

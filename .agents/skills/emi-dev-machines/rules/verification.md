@@ -10,7 +10,7 @@
 - When several installer steps locate the same tool, give them one shared
   lookup and test first use in the installing shell, before a profile reload.
   Require a regular executable in the installer and the shell. Exercise a
-  relative install directory before relying on an absolute path (B0010, B0035).
+  relative path from either source before assuming it is absolute (B0010, B0035).
 - Exercise installer changes with temporary-home fixtures and follow
   [Installer watch](#installer-watch) for the real run.
 - Shell scripts must pass `bash -n`; checks must exercise the safe installer

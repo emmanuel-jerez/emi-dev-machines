@@ -806,12 +806,13 @@ install_pnpm() (
 )
 
 # Installation and first use must agree before the shell reloads (B0010, B0035).
-# command -v can return a non-executable file and -x accepts a directory.
+# Let Bash search PATH for a disk file, ignoring functions. Treat that result
+# and the install location alike, including when either path is relative.
 installed_tool() {
-  local candidate fallback="$2"
-  [[ "$fallback" == /* ]] || fallback="$PWD/$fallback"
-  for candidate in "$(command -v "$1" 2>/dev/null)" "$fallback"; do
-    if [[ "$candidate" == /* && -f "$candidate" && -x "$candidate" ]]; then
+  local candidate
+  for candidate in "$(type -P "$1")" "$2"; do
+    if [[ -f "$candidate" && -x "$candidate" ]]; then
+      [[ "$candidate" == /* ]] || candidate="$PWD/$candidate"
       printf '%s\n' "$candidate"
       return 0
     fi
