@@ -1,6 +1,6 @@
 ---
 name: git-proceed
-description: "Use by default for all pull request work, opening a PR or updating an open one, unless the user explicitly opts out. Also use when the user invokes git-proceed, requests complete branch-to-PR delivery, or asks for bounded commit or push steps that still need isolated-worktree, verification, and hook-safety rules without authorizing unrequested publication."
+description: 'Use for pull requests as the shared "Default for PR work" rule directs, explicit git-proceed requests, and bounded commit or push work.'
 ---
 
 # Git Proceed
@@ -11,23 +11,17 @@ branch or a merge-ready handoff.
 
 ## Activation
 
-When the user explicitly says `git-proceed` — as `$git-proceed`, `/git-proceed`,
-or plain prose — treat that as a request to run this workflow, even if this skill
-was not listed in the session's available skills. Start by inspecting repository
-state. Once the shared instructions' "Approval before coding" rule is met,
-prepare an isolated task worktree before making implementation edits.
+Use the shared instructions' "Default for PR work" for activation. Explicit
+`git-proceed`, `$git-proceed`, `/git-proceed` and plain-language invocations
+select this workflow even if the session did not list the skill.
 
-Also run this workflow, without being asked by name, for all PR work, as the
-shared instructions' "Default for PR work" rule describes. For Git work that
-rule leaves out, apply the relevant preparation, verification, commit, and push
-rules but stop there. Do not infer permission to create a PR, launch review, or perform
-other external actions the user did not request. Agents merge only as the
-shared instructions' "Merging pull requests" rule allows; step 15 covers the
-handoff.
+For bounded Git work, use the relevant preparation, verification, commit and
+push steps. Stop at the requested boundary. Do not infer permission to open
+a PR, launch review or take other external actions.
 
-Before step 3 creates a branch or worktree, apply the shared instructions'
-"Approval before coding" rule. Steps 1 and 2 are read-only and need no
-approval.
+Begin with read-only steps 1 and 2. Apply the shared instructions' "Approval
+before coding" before step 3 and follow [Ground Rules](#ground-rules) for
+isolation before editing.
 
 If `git-proceed` is on `PATH` in `~/.local/bin`, it is only a discovery shim for
 this skill. Do not treat it as an autonomous implementation command.

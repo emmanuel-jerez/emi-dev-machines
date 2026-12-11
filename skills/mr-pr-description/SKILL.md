@@ -137,13 +137,10 @@ there is none, keep the line and say `No additional action required.` Write
 each step so a non-developer can follow it: a command to copy and paste with
 what it does, or "ask an agent to …".
 
-A pull request into an integration branch also carries the line
-`Integration branch: <branch>` just above `Before merge:`, as the
-`git-proceed` skill's "Integration Branch" section describes. The integration
-pull request itself is the one exception to this skill: the
-`integration-branch` command writes its title and description from the pull
-requests merged into it, using each one's `## The short version` and
-`## What needs your decision`, so write those to stand on their own.
+For the task PR's marker and the integration PR's separate publishing
+procedure, follow the `git-proceed` skill's "Integration Branch".
+Write each task's `## The short version` and `## What needs your decision`
+to stand alone because they also appear in the combined description.
 
 Keep the body optimized for the rendered review page. GitHub renders it in the
 pull request's initial Conversation entry. Wrap commands, file names, config keys, package names, and
