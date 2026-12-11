@@ -1,6 +1,6 @@
 ---
 name: github-pr
-description: Use when creating, updating, or inspecting GitHub pull requests. Agents use the local gh-agent CLI, which fetches its own token from Bitwarden Secrets Manager. Load and follow mr-pr-description before drafting or updating any title or body.
+description: Use when creating, updating, or inspecting GitHub pull requests. Agents use the local gh-agent CLI, which fetches its own token from Bitwarden Secrets Manager.
 ---
 
 # GitHub Pull Requests With gh-agent

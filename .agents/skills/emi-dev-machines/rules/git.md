@@ -24,8 +24,7 @@
 ## Pull-request descriptions
 
 Copy `.github/pull_request_template.md` to a draft outside the repository, such
-as `/tmp/pr-description.md`, fill it in there, and follow the shared
-`mr-pr-description` skill. Never edit the checked-in template to write a
+as `/tmp/pr-description.md`, and fill it in there. Never edit the checked-in template to write a
 description. The description is the record for everyone who will not read the
 diff.
 

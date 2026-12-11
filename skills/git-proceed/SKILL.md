@@ -189,8 +189,8 @@ Never count an unwatched result as verified.
      files, secrets, generated artifacts, migrations, and user-facing
      documentation
    - finish deterministic validation and capture the commands actually run
-   - load and follow `mr-pr-description`, then draft the complete PR
-     title and description from the stable diff
+   - draft the complete title and description from the stable diff using
+     [PR Record](#pr-record)
    - prepare the smallest coherent publication batch; do not create
      approval-only, review-request, or review-result commits
 9. Make logical commits:
@@ -249,8 +249,7 @@ Never count an unwatched result as verified.
     - use `git worktree remove --force <path>` only when intentionally dropping
       uncommitted work in that worktree
     - optionally run `git worktree prune` if anything was removed manually
-17. Hand the PR back with explicit `Before merge:` and `After merge:`
-    instructions as described below.
+17. Follow [Merge Handoff](#merge-handoff).
 
 ## Integration Branch
 

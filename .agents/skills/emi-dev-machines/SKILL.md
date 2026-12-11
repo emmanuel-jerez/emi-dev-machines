@@ -75,7 +75,7 @@ Spec sub-agents are the independent reviewers.
 
 ## Conflict Policy
 
-- Apply "User configuration" in [Safety Defaults](../../../AGENTS.md#safety-defaults) before considering installer convenience.
+- Give direct user instructions and user-owned machine state priority over installer convenience. For files follow "User configuration" in [Safety Defaults](../../../AGENTS.md#safety-defaults).
 - Least privilege, explicit confirmation, and recoverable behavior beat
   automation that silently makes broad changes. The maintainer explicitly
   authorized the pull-request review iterator's automatic fixes, redesigns,
