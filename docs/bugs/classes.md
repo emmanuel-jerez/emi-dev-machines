@@ -43,3 +43,11 @@ One step accepts or installs a tool, but a later step cannot use it. A fresh she
 Its guard: `installed_tool` in `scripts/lib/common.sh` selects a regular executable for both installation and first use. The fixtures cover uv and fnm. Review new tool lookups for the same assumptions.
 
 Records: [B0010](0010-two-fnm-lookups-disagreed-on-a-non-executable-fnm.md), [B0035](0035-python-setup-could-not-find-a-freshly-installed-uv.md).
+
+## Partial reads of structured guidance
+
+A reader accepts part of a document and silently drops live guidance or mistakes an example for a rule. Check the user-visible result alongside validation, including a valid item beside an incomplete one.
+
+Its guard: The records tool shares its class, prose and rule readers between callers. The command tests exercise those boundaries. Only the documented Markdown forms are supported.
+
+Records: [B0032](0032-a-class-at-the-start-of-the-file-went-unread.md), [B0033](0033-a-comparison-counted-as-class-membership.md), [B0038](0038-examples-and-titles-masked-current-rule-text.md), [B0039](0039-partial-references-hid-older-bug-guidance.md).

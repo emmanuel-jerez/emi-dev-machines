@@ -65,7 +65,7 @@ Keep rules and their reasons in the guidance. Cite the record there
 Keep the incident and rejected alternatives in the record.
 
 On a bug's Rule line link the project guidance file, then quote each bold
-bullet label or heading there, for example `[Shell](../agents/shell.md) "Install"`.
+bullet label or section heading there (the document title is excluded), for example `[Shell](../agents/shell.md) "Install"`.
 Use another link for the next file. Exact labels win, then unique opening
 words. Keep historical quotes in parentheses. Once every rule resolves and
 covers the lesson, remove the old "How to avoid it" section.

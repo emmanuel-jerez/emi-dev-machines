@@ -186,7 +186,17 @@ function matchesPatterns(file, patterns) {
 
 /** Markdown outside fenced code blocks, where templates keep placeholder links and IDs. */
 function prose(text) {
-  return text.replace(/^```[\s\S]*?^```/gm, '');
+  let fence;
+  return text.split('\n').map((line) => {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = undefined;
+      return '';
+    }
+    if (!marker || (marker[1][0] === '`' && marker[2].includes('`'))) return line;
+    fence = marker[1];
+    return '';
+  }).join('\n');
 }
 
 /** GitHub's anchor for a heading: lower case, punctuation dropped, spaces to hyphens. */
@@ -323,11 +333,8 @@ function checkTags(repo, problems) {
     }
     const headings = new Set();
     let section = '';
-    let fenced = false;
-    for (const [index, raw] of repo.read(file).split('\n').entries()) {
+    for (const [index, raw] of prose(repo.read(file)).split('\n').entries()) {
       const line = raw.trimEnd();
-      if (line.startsWith('```')) fenced = !fenced;
-      if (fenced) continue;
       const heading = /^#{1,2} (.+)$/.exec(line);
       if (heading) {
         section = heading[1];
@@ -370,7 +377,7 @@ function checkCodeReferences(repo, file, guidance, problems) {
 }
 
 function labels(text) {
-  return [...prose(text).matchAll(/^(?:- \*\*(.+?)\*\*.*|#{1,6} (.+))$/gm)]
+  return [...prose(text).replace(/^# .*$/m, '').matchAll(/^(?:- \*\*(.+?)\*\*.*|#{1,6} (.+))$/gm)]
     .map(([line, bold, heading]) => ({ line, key: labelKey(bold ?? heading) }));
 }
 
@@ -401,12 +408,18 @@ function resolveLabel(guidance, file, label) {
 function quoted(text) {
   const labels = [];
   let depth = 0;
-  for (const match of text.matchAll(/"([^"]*)"|“([^”]*)”|[()]/g)) {
-    if (match[0] === '(') depth++;
-    else if (match[0] === ')') depth = Math.max(0, depth - 1);
-    else if (!depth) labels.push(match[1] ?? match[2]);
+  for (let i = 0; i < text.length; i++) {
+    const mark = text[i];
+    if (mark === '(') depth++;
+    else if (mark === ')') depth = Math.max(0, depth - 1);
+    else if (!depth && '"“”'.includes(mark)) {
+      const end = text.indexOf(mark === '“' ? '”' : '"', i + 1);
+      if (mark === '”' || end < 0) return { labels, problem: 'has an unmatched quote' };
+      labels.push(text.slice(i + 1, end));
+      i = end;
+    }
   }
-  return labels;
+  return { labels };
 }
 
 function ruleTargets(record, guidance) {
@@ -416,8 +429,9 @@ function ruleTargets(record, guidance) {
   for (const [index, link] of links.entries()) {
     const file = linkTarget(record.file, link[1].split('#')[0]);
     if (!guidance.has(file)) continue;
-    const labels = quoted(rule.slice(link.index + link[0].length, links[index + 1]?.index));
-    if (!labels.length) targets.push({ problem: 'quotes no label after its link to ' + file });
+    const { labels, problem } = quoted(rule.slice(link.index + link[0].length, links[index + 1]?.index));
+    if (problem) targets.push({ problem });
+    else if (!labels.length) targets.push({ problem: 'quotes no label after its link to ' + file });
     for (const label of labels) targets.push({ file, ...resolveLabel(guidance, file, label) });
   }
   return targets.length ? targets : [{ problem: 'links no guidance file' }];

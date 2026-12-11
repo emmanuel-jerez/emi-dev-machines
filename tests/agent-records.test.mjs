@@ -478,3 +478,35 @@ test('code names the full guidance path and a single resolvable label, except fo
     assert.match(check('# ' + invalid).err, /scripts\/install\.sh:1:/, invalid);
   }
 });
+
+test('a document title cannot displace a rule beginning with the same words', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  write(root, 'docs/agents/shell.md', '# Releases\n- **Applies to:** `scripts/`\n\n- **Releases are manual:** Ask the owner.\n');
+  write(root, 'docs/bugs/0001-shell-error.md',
+    BUG('0001', 'Shell error', '`scripts/install.sh`').replace('Rule:** AGENTS.md', 'Rule:** [Shell](../agents/shell.md) "Releases"'));
+  assert.match(run(root, 'scripts/install.sh').out, /Releases are manual: Ask the owner/);
+  assert.equal(run(root, 'check').code, 0);
+});
+
+test('tag and reference checks agree on examples inside fences of different lengths', () => {
+  const root = labeledRepo({ tagged: { 'docs/agents/shell.md': {} }, codeReferences: ['scripts/*.sh'] });
+  const example = '- **Example:** Fake.\n';
+  write(root, 'docs/agents/shell.md', '# Shell\n- **Applies to:** `scripts/`\n\n' +
+    '  ~~~md\n' + example + '  ~~~~\n````md\n```\n' + example + '````\n- **Example:** Real. (Principle: know)\n');
+  write(root, 'scripts/install.sh', '# docs/agents/shell.md "Example"\n');
+  const result = run(root, 'check');
+  assert.equal(result.code, 0, result.err);
+});
+
+test('an unfinished second rule quote fails the check and retains the fallback lesson', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  const point = (suffix) => write(root, 'docs/bugs/0001-shell-error.md',
+    BUG('0001', 'Shell error', '`scripts/install.sh`').replace('Rule:** AGENTS.md',
+      'Rule:** [Shell](../agents/shell.md) "Report" ' + suffix) + '\n## How to avoid it\n\nEarlier lesson.\n');
+  point('and "Missing');
+  assert.match(run(root, 'check').err, /unmatched quote/);
+  assert.match(run(root, 'scripts/install.sh').out, /Lesson: Earlier lesson/);
+  point('and “Use tools”');
+  assert.equal(run(root, 'check').code, 0);
+  assert.doesNotMatch(run(root, 'scripts/install.sh').out, /Earlier lesson/);
+});
