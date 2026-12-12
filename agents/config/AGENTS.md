@@ -121,7 +121,8 @@ All coding agents use `~/.agents/AGENTS.md` through Codex's `~/.codex/AGENTS.md`
 
 # Tools and data sources
 
-- **Service access:** Before discovering or using local tools, checking capabilities, running JavaScript or assessing or using a service, read `~/.agents/tools.md` (includes `vercel-read-only`). (Principle: know)
+- **Service access:** Before checking capabilities, finding a service's local command, or assessing or using a service, read `~/.agents/tools.md` (includes `vercel-read-only`). (Principle: know)
+- **JavaScript:** Run JavaScript with `node` from the shell when needed. (Principle: know)
 
 ## Local service tools
 
@@ -129,6 +130,6 @@ All coding agents use `~/.agents/AGENTS.md` through Codex's `~/.codex/AGENTS.md`
 
 ## Safety
 
-- **Installation:** Ask before installing or uninstalling anything. (Principle: cause)
+- **Installation:** Ask before installing or removing plugins or machine-wide software. An approved task covers its project dependencies. (Principle: cause)
 
 - **External writes:** Confirm with the user before any external write, including GitHub pushes, messages, deployments and changes to shared data. Explore read-only because both clients can run without approval prompts and connectors act as the user. See "Merging pull requests" and "Integration branches" for exceptions to separate confirmation. (Principle: cause)

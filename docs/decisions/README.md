@@ -102,3 +102,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0056](0056-require-examples-where-shell-patterns-run.md) | Require examples where shell patterns run | Proposed |
 | [0057](0057-exercise-both-sides-of-each-pattern-check.md) | Exercise both sides of each pattern check | Active |
 | [0058](0058-respect-the-owner-s-standing-delegation.md) | Respect the owner’s standing delegation | Active |
+| [0059](0059-keep-installation-consent-specific-to-what-changes.md) | Keep installation consent specific to what changes | Active |

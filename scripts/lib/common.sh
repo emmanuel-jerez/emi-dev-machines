@@ -55,8 +55,6 @@ file_mode() {
   esac
 }
 
-shared_instruction_files=("$repo_root"/agents/config/{AGENTS,database-tests,tools,writing,checks}.md)
-
 validate_repository() {
   local required_path
   local required_paths=(
@@ -71,7 +69,7 @@ validate_repository() {
     "$repo_root/claude/config/settings.json"
     "$repo_root/claude/config/settings.macos.json"
     "$repo_root/claude/config/CLAUDE.md"
-    "${shared_instruction_files[@]}"
+    "$repo_root/agents/config/AGENTS.md"
     "$repo_root/hooks/git-guard.mjs"
     "$repo_root/hooks/npm-guard.mjs"
     "$repo_root/codex/rules/pnpm-only.rules"
@@ -86,6 +84,12 @@ validate_repository() {
     "$repo_root/shell/zshrc.custom"
     "$repo_root/shell/profile.custom"
   )
+
+  # Check the entry's pointers too. A missing topic is invisible to the install glob.
+  local guide
+  while IFS= read -r guide; do
+    required_paths+=("$repo_root/agents/config/${guide##*/}")
+  done < <(grep -oE '~/\.agents/[[:alnum:]_.-]+\.md' "$repo_root/agents/config/AGENTS.md")
 
   for required_path in "${required_paths[@]}"; do
     if [[ ! -f "$required_path" ]]; then
@@ -554,7 +558,7 @@ install_instructions_seed() {
 # Both clients read the shared entry file and follow its topic pointers.
 install_agents_instructions() {
   local seed
-  for seed in "${shared_instruction_files[@]}"; do
+  for seed in "$repo_root"/agents/config/*.md; do
     install_instructions_seed "$seed" "$HOME/.agents/${seed##*/}" || return 1
   done
 }
@@ -816,7 +820,6 @@ installed_tool() {
   local candidate
   for candidate in "$(type -P "$1")" "$2"; do
     if [[ -f "$candidate" && -x "$candidate" ]]; then
-      [[ "$candidate" == /* ]] || candidate="$PWD/$candidate"
       printf '%s\n' "$candidate"
       return 0
     fi

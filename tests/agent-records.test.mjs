@@ -455,6 +455,15 @@ test('lookup and check resolve linked rules by exact label or unambiguous openin
   assert.match(run(root, 'check').err, /links no guidance file/);
 });
 
+test('a new guide inherits the tag check while an exact path keeps its section exception', () => {
+  const root = repo({ tagged: { 'shared/entry.md': { except: ['Intro'] }, 'shared/*.md': {} } });
+  write(root, 'shared/entry.md', '# Intro\n- **Start:** Welcome.\n');
+  write(root, 'shared/new.md', '# Guide\n- **Read:** Start here.\n');
+  assert.match(run(root, 'check').err, /shared\/new\.md:2:.*Principle/);
+  write(root, 'shared/new.md', '# Guide\n- **Read:** Start here. (Principle: know)\n');
+  assert.equal(run(root, 'check').code, 0);
+});
+
 test('principle tags are checked only on rule bullets in configured sections outside fences', () => {
   const root = repo({ tagged: { 'docs/agents/shell.md': { except: ['Examples'] } } });
   const mark = (end) => write(root, 'docs/agents/shell.md', '# Shell\n- **Applies to:** `*.sh`\n' +
@@ -525,16 +534,23 @@ test('CRLF examples cannot supply a live rule or hide the lesson', () => {
 });
 
 test('lookup and check distinguish live and missing rules from linked history', () => {
-  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  const root = labeledRepo({
+    ruleRecords: ['docs/bugs/0001-*.md'], tagged: { 'shared/*.md': {} }, codeReferences: ['scripts/*.sh']
+  });
   const reference = '[Shell](../agents/shell.md) "Report"';
   const record = (rule) => setRule(root, rule);
   record(reference + ' (formerly [Shell](../agents/shell.md) "Old rule")');
   const check = run(root, 'check');
   assert.equal(check.code, 0, check.err);
   assert.doesNotMatch(run(root, 'scripts/install.sh').out, /Lesson:/);
-  record(reference + ' and [Other](../agents/deleted.md) "Missing"');
-  assert.match(run(root, 'check').err, /Rule line.*deleted\.md/);
-  assert.match(run(root, 'scripts/install.sh').out, /Lesson: Earlier lesson/);
+  for (const guide of ['docs/agents/deleted.md', 'shared/deleted.md']) {
+    record(reference + ` and [Other](../../${guide}) "Missing"`);
+    write(root, 'scripts/install.sh', `# ${guide} "Missing"\n`);
+    const errors = run(root, 'check').err;
+    assert.match(errors, /Rule line.*deleted\.md/);
+    assert.match(errors, /install\.sh:1:.*deleted\.md/);
+    assert.match(run(root, 'scripts/install.sh').out, /Lesson: Earlier lesson/);
+  }
 });
 
 test('equivalent configuration paths resolve the same rule in lookup and check', () => {

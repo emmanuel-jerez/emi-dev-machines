@@ -31,7 +31,7 @@ All agents start here. `CLAUDE.md` imports this file with `@AGENTS.md` and adds 
 
 ## Safety Defaults
 
-- **Installer verification:** Follow [Installer watch](.agents/skills/emi-dev-machines/rules/verification.md#installer-watch) for the container-only exception (D0045). (Principle: watch)
+- **Installer verification:** Never test installers or prerequisites scripts on the host because they change machine settings. Follow [Installer watch](.agents/skills/emi-dev-machines/rules/verification.md#installer-watch) for the disposable container (D0045). (Principle: watch)
 - **Secrets:** Use the documented BWS environment workflow and only trusted, bounded child commands. Never read, print, commit or pass `BWS_ACCESS_TOKEN` as a command argument. Never read, print or commit secret values or BWS environment files. (Principle: cause)
 - **Downloads:** Choose the source, pin the version and check integrity. Never pipe downloads to a shell, interpreter or `sudo`. Extend pinning exceptions only at the owner's request. See "Homebrew", "Node" and "Go" below. (Principle: cause)
 - **Homebrew:** On macOS only when Homebrew is absent, download its official installer to a file and run it non-interactively. This is the only supported route. It self-updates on first use so it cannot be pinned or checksummed (D0002). (Principle: cause)
