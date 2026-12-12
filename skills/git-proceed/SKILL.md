@@ -64,7 +64,7 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 
 ## Watch it work
 
-- **Working results:** Run the project checks and exercise the change as its user meets it, including a relevant failure. For a tool, use it as the agent or person running it would. (Principle: watch)
+- **Working results:** Run the project checks and exercise the change as its user meets it, including a relevant failure. For tooling, act as the person or agent using it. Passing checks alone cannot show what the user experienced. (Principle: watch)
 - **Reporting:** Report what you saw, what remains unverified and what you traded. Never count an unwatched result as verified. (Principle: true)
 
 ## Workflow
@@ -82,7 +82,7 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 - **Step 5 · Implementation:** Use the repository's existing patterns and "Scope Contract". Record useful out-of-scope work separately. (Principle: less)
 - **Before editing:** Follow the shared "Software documentation lookups" rule for the libraries, frameworks and tools the change uses. (Principle: know)
 - **Sources:** Put the sources the `find-docs` skill's "Before writing code" asks you to name under `## What to watch` in the PR description. (Principle: true)
-- **Step 6 · Verification:** Follow [Watch it work](#watch-it-work) before review using the repository's verification workflow for the changed behavior. (Principle: watch)
+- **Step 6 · Verification:** Before review use the repository’s verification workflow for the changed behavior. Follow both "Working results" and "Reporting" in [Watch it work](#watch-it-work). (Principle: watch)
 - **Step 7 · Plan update:** For a saved execution plan update it after implementation and verification, before publication. Record verified facts, mark the delivered item complete and identify the next item without starting it. Keep post-merge or human-owned work explicit. Follow the `docs-maintenance` skill's "Saved plans" for the lifecycle. (Principle: true)
 - **Step 8 · Final checks:** Before committing inspect the working diff and existing branch commits for scope, accidental files, secrets, generated artifacts, migrations and user-facing docs. Finish deterministic validation and record the commands actually run. (Principle: true)
 - **Draft:** Draft the complete title and description from the stable diff using [PR Record](#pr-record). (Principle: true)
@@ -125,7 +125,7 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 
 - **Description:** Follow "PR titles and descriptions" in the shared instructions. For every draft and update, use the `mr-pr-description` skill's "Who reads it", "Target Format", "Workflow", "Title" and "Pre-publish Self-check". See [Existing PR Follow-ups](#existing-pr-follow-ups) for when to revise it. (Principle: one-truth)
 
-- **Evidence:** Put the evidence from [Watch it work](#watch-it-work) under `## How we know it works` in the pull request description. (Principle: watch)
+- **Evidence:** Under `## How we know it works`, follow "Reporting" in [Watch it work](#watch-it-work) so readers can judge the limits of the evidence. (Principle: watch)
 - **Deferred work:** Include deferred work and judgment calls that affect the reader. (Principle: true)
 - **Guidance lessons:** Name the agent guidance added or changed under the shared `Lessons from audits and reviews` instructions. (Principle: cause)
 - **Scope decisions:** Explain material scope decisions and corrections to stale plan assumptions so the reader can tell why adjacent work is deliberately absent. (Principle: true)
