@@ -16,4 +16,4 @@ Joining a configured directory and a name with a literal slash could introduce a
 
 ## Fix
 
-The first fix normalized individual fields but missed selectors and rooted links, which could silently skip checks or hide a fallback lesson. Project paths now share one conversion at input. Selector compilation separates the exclusion marker first. Tests cover both commands, ordered exclusions, duplicate tag keys and rooted links.
+The first fix normalized individual fields but missed selectors and rooted links, which could silently skip checks or hide a fallback lesson. Project paths now share one conversion at input. Selector compilation separates the exclusion marker first. The command tests check equivalent directory spellings in lookup and validation, and ordered exclusions for records and source files.
