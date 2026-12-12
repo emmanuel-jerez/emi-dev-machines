@@ -3,7 +3,7 @@
 - **Found:** 2026-12-01, in PR #25 (review)
 - **Fixed in:** PR #25
 - **Area:** `bin/suite-slot`
-- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Informational commands"
+- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Informational commands" and "Lock lifetime"
 
 ## Symptom
 

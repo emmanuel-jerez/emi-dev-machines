@@ -3,7 +3,7 @@
 - **Found:** 2026-12-01, in PR #25 (review)
 - **Fixed in:** PR #25
 - **Area:** `bin/suite-slot`
-- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Lock ownership"
+- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Descriptor ownership" and "Nested lock test"
 
 ## Symptom
 
