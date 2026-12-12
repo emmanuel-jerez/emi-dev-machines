@@ -288,8 +288,8 @@ The owner requested the design-first review across both projects on 2026-12-11. 
 | 3.1 Constitution and floor | Added the agreed constitution to the shared instructions and compared its slugs with the records tool. | #43 |
 | 4.1 Global writing and checks | The installer now ships writing and check guides for agents to read on demand. Saved plan guidance now covers evidence and progress. | #44 |
 | 4.2 This repository's structure | The entry point routes topics. A tracked pre-commit hook checks the working tree when enabled in a clone. | #45 |
-| 4.3a Shared instructions and topics | Tagged both seeds and the installed topics. Enabled source citations and resolved the first record group. Next is the project entry. | [PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Afeat%2Ftag-shared-guidance) |
-| 4.3b Project entry | not started | |
+| 4.3a Shared instructions and topics | Tagged both seeds and the installed topics. Enabled source citations and resolved the first record group. | #46 |
+| 4.3b Project entry | Tagged the project entry and linked the PATH and portability records to live guidance. Next is 4.3c. | [PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Adocs%2Ftag-project-entry) |
 | 4.3c Project rules | not started | |
 | 4.3d Bootstrap skills | not started | |
 | 5.1 Verification is watching | D0043 adds the working-results rule and PR evidence. Repoint it when the constitution moves. | #34 |

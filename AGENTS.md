@@ -4,14 +4,13 @@ All agents start here. `CLAUDE.md` imports this file with `@AGENTS.md` and adds 
 
 ## Required Context
 
-1. Apply the repository-local skill at
-   `.agents/skills/emi-dev-machines/SKILL.md`.
-2. Follow [Decision And Bug Records](#decision-and-bug-records) for lookup and read the relevant topics below.
-3. Use `README.md` for setup and `docs/reference.md` for the full installer contract.
+- **Local skill:** Apply [emi-dev-machines](.agents/skills/emi-dev-machines/SKILL.md) and follow [Decision And Bug Records](#decision-and-bug-records) for lookup. (Principle: know)
+- **Installer contract:** Use `README.md` for setup and `docs/reference.md` for full behavior. (Principle: one-truth)
 
 ## Where the rules live
 
-Keep shared policy in the [global instructions](agents/config/AGENTS.md) and their topics, installed procedures in `skills/`, repository-wide rules here and task rules below (D0054). Keep incident history, choices and rejected options in the records. The local skill routes workflows. See [Verification](#verification) for the checks and who uses the result.
+- **Ownership:** Keep shared policy in the [global instructions](agents/config/AGENTS.md) and topics, installed procedures in `skills/`, repository-wide rules here, task rules below, workflow routing in the local skill and history, choices and rejected options in records (D0054). (Principle: one-truth)
+- **Topic selection:** Read the relevant rows before working on a topic. (Principle: know)
 
 | Read | Before changing or using |
 |---|---|
@@ -22,99 +21,58 @@ Keep shared policy in the [global instructions](agents/config/AGENTS.md) and the
 
 ## Glossary
 
-- **Bootstrap** means this repository and the machine setup it installs.
-- **Seed** means the tracked starting content for an installed configuration or instruction file.
-- **Topic** means a guide loaded for the files or task it covers.
-- **Full install** includes machine setup. A **skills-only update** refreshes the shared skills and their bundled code.
+| Term | Meaning |
+|---|---|
+| Bootstrap | This repository and the machine setup it installs |
+| Seed | Tracked starting content for a configuration or instruction file |
+| Topic | Guide loaded for the files or task it covers |
+| Full install | Includes machine setup |
+| Skills-only update | Refreshes shared skills and their bundled code |
 
 ## Safety Defaults
 
-- Follow [Installer watch](.agents/skills/emi-dev-machines/rules/verification.md#installer-watch) for the container-only exception (D0045).
-- Never read, print, commit, or pass `BWS_ACCESS_TOKEN` as a command argument,
-  and never read, print, or commit secret values or BWS environment files. Use
-  the documented BWS environment workflow and only trusted, bounded child
-  commands.
-- Never pipe downloads into a shell, another interpreter or `sudo`. Choose the
-  source, pin the version and check integrity. Extend pinning exceptions
-  only at the owner's request.
-  One allowed exception is Homebrew on macOS: it self-updates on first use,
-  so no artifact can be pinned or checksummed, and its official installer is the
-  only supported path. Download that installer to a file and run it
-  non-interactively -- never pipe it -- and gate the step on Homebrew's absence (D0002).
-  A second exception is Node on both platforms: fnm, the owner's chosen Node
-  manager, installs the newest Node 26 and does not checksum the archive it
-  downloads. Verify fnm itself, by checksum on Ubuntu and through Homebrew on
-  macOS, and document the gap rather than hiding it (D0032, D0033).
-  Separately, Go follows the latest stable release instead of a pinned version,
-  at the owner's request; `rules/security-env.md` says how it is verified (D0005).
-- **User configuration:** Back up user files before replacement or leave them intact and document manual migration, unless the user explicitly requests replacement.
-- Do not reintroduce Cursor assets. Cursor is not supported by this bootstrap (D0001).
-- Keep skills in `skills/` client-neutral and installed to every supported
-  client. Only genuinely client-specific assets, such as Claude Code hooks and
-  settings, belong in a client directory.
-- The imported engineering skills listed in `docs/reference.md` stay as upstream wrote
-  them, even where they use client-specific wording, apart from the edits the
-  reference names. Resolve overlaps through the shared constitution's
-  [Specificity](agents/config/AGENTS.md#constitution) rule (D0051).
-- Do not enable agent hooks in user-global configuration. Ship them disabled and
-  document the per-project opt-in. The exceptions are `hooks/npm-guard.mjs` and
-  `hooks/git-guard.mjs`, which the Claude Code settings seed and the Codex hooks
-  seed enable because they only refuse commands. Nothing in the seeds may deny
-  pushes to `main` outright: the owner exempts single clones from the Git
-  guard's `main` rules (D0035). Keep pnpm enforcement scoped
-  to agents and interactive shells; never put an npm blocker on `PATH`, where it
-  breaks programs that run npm themselves. This repository's own checked-in
-  `.claude/settings.json` is a per-project opt-in, not user-global
-  configuration.
-- This bootstrap supports Ubuntu and macOS. Keep platform-neutral installer
-  logic in `scripts/lib/common.sh` and put only genuinely platform-specific work
-  in the platform entrypoint. Do not duplicate shared behavior per platform.
-  Shared shell code that puts one platform's install location on `PATH` must
-  guard it to that platform, so it cannot shadow the other platform's tools (B0003).
-- Follow [Portability](.agents/skills/emi-dev-machines/rules/verification.md#portability) for installed and sourced code (B0026).
-- Do not add a macOS step that takes over machine-wide Apple settings such as
-  Software Update policy. Verify and document those instead.
-- Follow [Git and pull-request rules](.agents/skills/emi-dev-machines/rules/git.md#git-and-pull-request-rules) for protected branches, hooks and rebasing.
-- Keep the shared and Claude-only instructions separate as "Repository Layout For Agents" describes.
+- **Installer verification:** Follow [Installer watch](.agents/skills/emi-dev-machines/rules/verification.md#installer-watch) for the container-only exception (D0045). (Principle: watch)
+- **Secrets:** Use the documented BWS environment workflow and only trusted, bounded child commands. Never read, print, commit or pass `BWS_ACCESS_TOKEN` as a command argument. Never read, print or commit secret values or BWS environment files. (Principle: cause)
+- **Downloads:** Choose the source, pin the version and check integrity. Never pipe downloads to a shell, interpreter or `sudo`. Extend pinning exceptions only at the owner's request. See "Homebrew", "Node" and "Go" below. (Principle: cause)
+- **Homebrew:** On macOS only when Homebrew is absent, download its official installer to a file and run it non-interactively. This is the only supported route. It self-updates on first use so it cannot be pinned or checksummed (D0002). (Principle: cause)
+- **Node:** Use the owner's chosen fnm on both platforms for the newest Node 26. Verify fnm by checksum on Ubuntu and through Homebrew on macOS. Document that fnm does not checksum the Node archive (D0032, D0033). (Principle: true)
+- **Go:** Follow the latest stable release at the owner's request. See [Security and environment](.agents/skills/emi-dev-machines/rules/security-env.md) for verification (D0005). (Principle: know)
+- **User configuration:** Back up user files before replacement or leave them intact and document manual migration, unless the user explicitly requests replacement. (Principle: cause)
+- **Cursor:** Keep unsupported Cursor assets out of the bootstrap (D0001). (Principle: less)
+- **Shared skills:** Keep `skills/` client-neutral and install to all supported clients. Reserve client directories for client-specific hooks and settings. See "Imported skills" for the exception. (Principle: one-truth)
+- **Imported skills:** Keep the imported engineering skills as upstream wrote them, including client-specific wording, apart from the edits in [Imported Engineering Skills](docs/reference.md#imported-engineering-skills). Follow [Specificity](agents/config/AGENTS.md#constitution) for overlaps (D0051). (Principle: one-truth)
+- **Agent hooks:** Ship disabled globally and document per-project opt-in, as in this repository's `.claude/settings.json`. Only `hooks/npm-guard.mjs` and `hooks/git-guard.mjs` are enabled in both clients' global seeds because they only refuse commands (D0035). (Principle: cause)
+- **Push policy:** Never deny pushes to `main` outright in a seed because the owner exempts individual clones from the Git guard's `main` rules (D0035). (Principle: cause)
+- **pnpm:** Limit enforcement to agents and interactive shells. Never put an npm blocker on `PATH` because it breaks programs that run npm themselves. (Principle: cause)
+- **Platform boundaries:** Keep shared Ubuntu and macOS installer code in `scripts/lib/common.sh`. Put only platform differences in the entrypoints to avoid duplicate behavior. (Principle: one-truth)
+- **Shared PATH:** Guard each platform-specific entry to its platform. Check what that directory holds and displaces on the other platform, and test with both managers loaded (B0003, B0008). (Principle: cause)
+- **Portable shell:** Follow [Portability](.agents/skills/emi-dev-machines/rules/verification.md#portability) for installed and sourced code (B0026). (Principle: cause)
+- **Apple settings:** Verify and document machine-wide settings such as Software Update policy. Leave control to the owner. (Principle: cause)
+- **Git:** Follow [Git and pull-request rules](.agents/skills/emi-dev-machines/rules/git.md) for protected branches, hooks and rebasing. (Principle: one-truth)
+- **Instruction scope:** Keep shared and Claude-only instructions separate as "Repository Layout For Agents" describes. (Principle: one-truth)
 
 ## Repository Layout For Agents
 
-- `skills/` - client-neutral skills installed to both `~/.codex/skills` and
-  `~/.claude/skills`.
-- `hooks/` holds both clients' guards. See `claude/hooks/README.md` for setup and [Project Hooks](docs/reference.md#project-hooks) for the local Git guard, session checks in `hooks/project/` and pre-commit.
-- The Bitwarden Secrets Manager workflow is not in this repository. The
-  bws-agent project owns it, and `install_bws_agent` in `scripts/lib/common.sh`
-  runs that project's installer.
-- gh-agent, the GitHub CLI agents use, is a separate project too. A new machine
-  installs bws-agent and gh-agent from zips before it clones this repository;
-  the README's install section owns that order.
-- `claude/config/settings.json` and `claude/config/settings.macos.json` set Claude defaults (D0034). See [Claude Code](docs/reference.md#claude-code) for merging and backups.
-- The shared seed `agents/config/AGENTS.md` and its topics install under `~/.agents/`. `~/.codex/AGENTS.md` links to the shared instructions. `claude/config/CLAUDE.md` imports them first and adds Claude-only workflows. For refresh, symlinks and backups see [Codex CLI](docs/reference.md#codex-cli).
-- `codex/rules/` - Codex execpolicy rules installed to `~/.codex/rules`.
-- `scripts/lib/common.sh` - platform-neutral installer functions shared by
-  `scripts/install.sh` (Ubuntu) and `scripts/install-macos.sh` (macOS).
-- `shell/common.sh` - shell commands shared by `shell/bashrc.custom` and
-  `shell/zshrc.custom`.
+| Path or project | Responsibility |
+|---|---|
+| `skills/` | Installed in `~/.codex/skills` and `~/.claude/skills` |
+| `hooks/` | Both clients' guards. Setup in `claude/hooks/README.md`. [Project Hooks](docs/reference.md#project-hooks) covers the local Git guard, session checks in `hooks/project/` and pre-commit |
+| bws-agent and gh-agent | Separate projects for BWS and GitHub. [README](README.md) installs both from zips before cloning. `install_bws_agent` in `scripts/lib/common.sh` runs bws-agent's installer |
+| `claude/config/settings.json` and `claude/config/settings.macos.json` | [Claude Code](docs/reference.md#claude-code) defaults, merging and backups (D0034) |
+| `agents/config/` | Shared instructions and topics under `~/.agents/`. `~/.codex/AGENTS.md` links to the shared entry. `claude/config/CLAUDE.md` imports it first and adds Claude-only workflows. [Codex CLI](docs/reference.md#codex-cli) explains upgrades and backups |
+| `codex/rules/` | Codex execpolicy under `~/.codex/rules` |
+| `scripts/lib/common.sh` | Shared functions for `scripts/install.sh` (Ubuntu) and `scripts/install-macos.sh` (macOS) |
+| `shell/common.sh` | Shared commands for `shell/bashrc.custom` and `shell/zshrc.custom` |
 
 ## Decision And Bug Records
 
-This repository keeps `docs/decisions/` and `docs/bugs/` as the shared seed's "Decision and bug records"
-rule and the `records` skill describe; `.agents/records.json` sets the layout.
-
-- Before the first edit, run `node skills/records/scripts/agent-records.mjs <files>`
-  and read what it names. Use that in-tree tool for all record commands here,
-  since an installed copy can predate this checkout (D0030, D0043).
-- Rules here and in `.agents/skills/emi-dev-machines/rules/` cite their
-  records as the `records` skill's "When to write a record" section says.
-- Files the installer copies onto a machine, such as the seeds, `skills/`,
-  `hooks/*.mjs`, and `shell/`, never cite a record ID, because the records do
-  not travel with them. The `records` skill is the exception: its IDs are
-  format examples (D0027).
+- **Local lookup:** Before editing, run `node skills/records/scripts/agent-records.mjs <files>` and read what it names. Use the in-tree tool for every records command because installed copies can lag (D0030, D0043). (Principle: know)
+- **Records:** Follow the shared "Decision and bug records" rule for `docs/decisions/` and `docs/bugs/`. See `.agents/records.json` for layout. (Principle: true)
+- **Citations:** Cite records here and in the project rules per the `records` skill's "When to write a record". (Principle: one-truth)
+- **Installed files:** Omit record IDs because records do not travel with the files. The `records` skill's format examples are the exception (D0027). (Principle: one-truth)
 
 ## Verification
 
-Follow [Watch it work](skills/git-proceed/SKILL.md#watch-it-work)
-(D0043). For `watch`, the user is the owner on a freshly installed or reinstalled machine, or the agent running a tool. Follow "Safety Defaults" for installer verification.
-
-Run `./scripts/check.sh` for repository changes. For the tracked pre-commit hook see [Project Hooks](docs/reference.md#project-hooks) (D0054, D0053). Update the README and `docs/reference.md` whenever
-installation behavior, safety defaults, or managed commands change.
+- **Watch:** Follow [Watch it work](skills/git-proceed/SKILL.md#watch-it-work) for the owner on a freshly installed or reinstalled machine, or the agent running a tool. For installers see "Safety Defaults" (D0043). (Principle: watch)
+- **Checks:** Run `./scripts/check.sh` for repository changes. See [Project Hooks](docs/reference.md#project-hooks) for pre-commit (D0054, D0053). (Principle: true)
+- **User docs:** Update README and `docs/reference.md` when installation behavior, safety defaults or managed commands change. (Principle: one-truth)

@@ -25,11 +25,15 @@
     "agents/config/database-tests.md": {},
     "agents/config/tools.md": {},
     "agents/config/writing.md": {},
-    "claude/config/CLAUDE.md": {}
+    "claude/config/CLAUDE.md": {},
+    "AGENTS.md": {}
   },
   "ruleRecords": [
+    "docs/bugs/0003-*.md",
+    "docs/bugs/0008-*.md",
     "docs/bugs/0017-*.md",
     "docs/bugs/0018-*.md",
+    "docs/bugs/0026-*.md",
     "docs/bugs/0029-*.md",
     "docs/bugs/0042-*.md"
   ],

@@ -3,7 +3,7 @@
 - **Found:** 2026-11-11, in PR #2 (review)
 - **Fixed in:** PR #2
 - **Area:** `shell/common.sh`
-- **Rule:** `AGENTS.md` "Safety Defaults" (shared shell code that puts one platform's install location on `PATH` must guard it to that platform)
+- **Rule:** [Safety defaults](../../AGENTS.md) "Shared PATH"
 - **Class:** [PATH shadowing in the shared shell block](classes.md#path-shadowing-in-the-shared-shell-block)
 
 ## Symptom
@@ -17,7 +17,3 @@ To stop an old apt `golang-go` in `/usr/bin` from shadowing the go.dev toolchain
 ## Fix
 
 The block adds `/usr/local/go/bin` only when `OSTYPE` is `linux*`. Checking `OSTYPE`, which bash and zsh both set, avoids running `uname` on every shell start.
-
-## How to avoid it
-
-Guard every platform-specific `PATH` entry in shared shell code to its platform, and check what the same directory holds on the other platform.
