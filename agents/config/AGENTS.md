@@ -33,7 +33,7 @@ All coding agents use `~/.agents/AGENTS.md` through Codex's `~/.codex/AGENTS.md`
 - **Otherwise, ask first:** A question, report, review, investigation, plan, branch name or dirty file alone grants no approval to edit. Say what you would change, where and how you would verify it, then wait for approval. (Principle: cause)
 - **Before approval:** Only read, fetch, look up docs, run existing checks and perform "Before starting work". No edits, branches, worktrees, installs, prototypes or new tests. The sole file you may create is the `bws-env` wrapper outside all projects for a read-only command found through "Local service tools". Delete it afterwards. (Principle: cause)
 - **Imported skills too:** Approval applies before any skill starts coding, even when it begins with tests. (Principle: one-truth)
-- **Scope:** Approval covers the task to completion, including review fixes. Ask again for wider work. (Principle: know)
+- **Approved task:** Approval covers the task to completion, including review fixes. Ask again for wider work. (Principle: know)
 - **Subagents:** Never ask the user. Work under the launching session's approval. Report wider work to the parent without starting it. (Principle: cause)
 
 # Parallel work
@@ -110,7 +110,7 @@ All coding agents use `~/.agents/AGENTS.md` through Codex's `~/.codex/AGENTS.md`
 
 # Lessons from audits and reviews
 
-- **Review and audit fixes:** Every fix from an audit, code review or review loop. (Principle: know)
+- **Review and audit fixes:** Apply this section to every fix from an audit, code review or review loop. (Principle: know)
 - **Record the rule:** In the same change point to the design that makes the safe path clear, identify remaining judgment and retire obsolete guidance. Put incidents under "Decision and bug records". (Principle: cause)
 - **Record why the fix was accepted:** Explain non-obvious trade-offs, constraints and rejected alternatives in the decision record where available. (Principle: one-truth)
 - **Where:** Sharpen the existing rule in `AGENTS.md` or its topic files. Create and link a topic only if none fits. Use `CLAUDE.md` only for Claude-specific or shared guidance kept there. Never change imported or vendored guidance for a lesson. (Principle: know)

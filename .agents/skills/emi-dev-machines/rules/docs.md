@@ -62,6 +62,7 @@
   that conflicts with its base, make the command the agent already runs at
   that step report the condition, with a distinct exit code or message. A
   trigger nothing surfaces never fires.
+- **Rule labels:** Give independently triggered duties separate labels that are unique across the file, including its constitution, so a citation retrieves just the duty it names. (Principle: know)
 - **Rule boundaries:** Carry exclusions through every list that names the item. A reader may follow the first list alone (B0019). Move a rule only where every task it governs reaches it, including tasks that need local tools or consent.
 - **Required work:** State mandatory tasks in always-loaded guidance by the work involved, including borderline cases. Identify insufficient evidence in the relevant procedure, since wording alone can miss an entire kind of request (B0017, B0018). (Principle: know)
 - **Routing:** Trace requests on both sides of each trigger through every section of the destination skill, including work that changes category because of existing state (B0022).
