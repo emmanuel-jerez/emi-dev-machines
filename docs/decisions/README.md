@@ -101,3 +101,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0055](0055-distinguish-program-paths-from-citations.md) | Distinguish program paths from citations | Proposed |
 | [0056](0056-require-examples-where-shell-patterns-run.md) | Require examples where shell patterns run | Proposed |
 | [0057](0057-exercise-both-sides-of-each-pattern-check.md) | Exercise both sides of each pattern check | Active |
+| [0058](0058-respect-the-owner-s-standing-delegation.md) | Respect the owner’s standing delegation | Active |

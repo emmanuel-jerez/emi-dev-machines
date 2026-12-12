@@ -100,7 +100,7 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 - **Step 15 · Merge decision:** Merge or hand off only after step 14 has fully finished, including cleanup commits. Run every required pre-merge check you can, such as `gh-agent pr checks`. Record failures and checks you cannot run in `Before merge:`. (Principle: true)
 - **Draft PRs:** When work on a draft is complete, mark it ready with `gh-agent pr ready`. (Principle: true)
 - **Merge conditions:** Merge only after required checks pass and the shared "Merging pull requests" rule allows it. Follow "Integration Branch" for an integration base. (Principle: one-truth)
-- **Step 16 · Cleanup:** Remove the temporary worktree only once the PR exists, review finished or reached a workflow limit and the step 15 handoff is ready. From the primary clone use `git worktree remove <path>`. Use `git worktree remove --force <path>` only when intentionally dropping uncommitted work there. After manual removal you may run `git worktree prune`. (Principle: cause)
+- **Step 16 · Cleanup:** Once the PR exists, review has finished or reached its limit and the step 15 handoff is ready, run `git worktree remove <path>` from the primary clone. If Git refuses, leave the worktree intact and report why so no work is lost. After manual removal you may run `git worktree prune`. (Principle: cause)
 - **Step 17 · Final handoff:** Follow [Merge Handoff](#merge-handoff). (Principle: true)
 
 ## Integration Branch
