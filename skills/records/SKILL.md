@@ -70,9 +70,13 @@ Use another link for the next file. Exact labels win, then unique opening
 words. Keep historical quotes in parentheses. Once every rule resolves and
 covers the lesson, remove the old "How to avoid it" section.
 
+## Assume good faith
+
+When building or reviewing tools and guardrails, ask what an agent following the instructions could reasonably get wrong and what would break. Make the safe path easy. Leave contrived edge cases and deliberate workarounds out of patches and review findings. Keep real security boundaries and explicit requirements intact.
+
 ## Choose the strongest guardrail
 
-Apply "Assume good faith" under "Working results" in the shared instructions.
+Apply "Assume good faith" when choosing a guardrail.
 
 For every non-obvious bug and every decision ruling something out, identify
 what would let another caller make the same mistake. Use the first approach

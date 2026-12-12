@@ -86,7 +86,7 @@ Spec sub-agents are the independent reviewers.
 - The imported engineering skills (`code-review`, `codebase-design`,
   `diagnosing-bugs`, `improve-codebase-architecture`, `prototype`, `research`,
   and `tdd`) beat bootstrap skills and rules for the tasks they cover, except
-  the shared seed's "Approval before coding" rule. Pull
+  the shared seed's "Approval before coding" and "Assume good faith" rules. Pull
   request review runs `code-review` through `workflows/system-mr-review.md`.
 
 ## Verification

@@ -23,8 +23,8 @@ them.
 
 Every finding is an issue, stale documentation, or a note.
 
-Apply [Working results](../../../../agents/config/AGENTS.md#working-results)
-"Assume good faith" when deciding what to report and fix.
+Apply [Assume good faith](../../../../skills/records/SKILL.md#assume-good-faith)
+when deciding what to report and fix.
 
 - An **issue** is a bug (something that breaks or behaves wrongly), a complete
   contradiction (two instructions that cannot both be followed, or text that

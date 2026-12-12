@@ -71,7 +71,7 @@ Before writing database tests or changing how they run, read `~/.agents/database
 # Working results
 
 - **Design for the next change:** Remove duplicate choices and put safe behavior where callers already go. Retire redundant instructions, exceptions and checks. Judge simplicity by what can fail and what the next agent must remember.
-- **Assume good faith:** When building or reviewing tools and guardrails, ask what an agent following the instructions could reasonably get wrong and what would break. Make the safe path easy. Leave contrived edge cases and deliberate workarounds out of patches and review findings. Keep real security boundaries and explicit requirements intact. This applies inside skills too.
+- **Assume good faith:** When building or reviewing tools and guardrails, follow the `records` skill's "Assume good faith". This applies inside skills too.
 - **Verification:** For every change follow the `git-proceed` skill's "Watch it work". Reading it authorizes no Git or PR action.
 
 # Decision and bug records

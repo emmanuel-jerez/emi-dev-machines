@@ -184,7 +184,7 @@ When the current agent runner can launch internal reviewers, it repeats fresh,
 independent, read-only reviews, each running the imported `code-review` skill
 against the target branch with the originating request as the spec, until the
 newest review reports no issues. Both reviewers and the implementer use
-[Working results](../agents/config/AGENTS.md#working-results) "Assume good faith"
+[Assume good faith](../skills/records/SKILL.md#assume-good-faith)
 when considering guardrails. An issue is a bug, a complete contradiction,
 or a failure of a requirement, including a request carried out only partly.
 Documentation that still describes behavior from before the pull request is
@@ -287,8 +287,9 @@ imported skill wins, and the bootstrap guidance defers to it:
   `improve-codebase-architecture`, and `prototype` define, and for the
   decision and bug records the bootstrap's `records` skill writes.
 
-The one exception is the shared instructions' "Approval before coding" rule.
-It applies before any imported skill starts a coding task. For example, when
+The shared instructions' "Approval before coding" and "Assume good faith"
+rules apply inside imported skills. The first applies before any imported
+skill starts a coding task. For example, when
 you report a bug without asking for a fix, `diagnosing-bugs` waits for your
 go-ahead before it writes its first failing test.
 
