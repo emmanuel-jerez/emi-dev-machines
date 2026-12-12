@@ -83,11 +83,9 @@ Spec sub-agents are the independent reviewers.
   neither unconfirmed nor silent. For merging follow [Merge handoff](rules/git.md#merge-handoff).
 - Bootstrap-specific policies beat analytics-app conventions that depend on
   application routes, data, or project-local allowlists.
-- The imported engineering skills (`code-review`, `codebase-design`,
-  `diagnosing-bugs`, `improve-codebase-architecture`, `prototype`, `research`,
-  and `tdd`) beat bootstrap skills and rules for the tasks they cover, except
-  the shared seed's "Approval before coding" and "Assume good faith" rules. Pull
-  request review runs `code-review` through `workflows/system-mr-review.md`.
+- For overlapping instructions follow "Specificity" in the
+  [shared constitution](../../../agents/config/AGENTS.md#constitution).
+  Pull request review runs `code-review` through `workflows/system-mr-review.md`.
 
 ## Verification
 

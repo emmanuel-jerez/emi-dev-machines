@@ -13,8 +13,8 @@ code. Campaign mode prunes the whole test surface of one subsystem. When
 authorized to publish, deliver broad audits as separate coherent follow-up
 PRs; optimize for confidence, not deletion count.
 
-Read the repository's `AGENTS.md` and other agent guidance first. Where this
-skill and the `tdd` skill cover the same step of writing a test, `tdd` wins.
+Read the repository's `AGENTS.md` and other agent guidance first. Where the
+shared constitution is installed, follow "Specificity" for overlaps with `tdd`.
 
 ## Terms
 

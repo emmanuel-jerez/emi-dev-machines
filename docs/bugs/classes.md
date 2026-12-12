@@ -14,7 +14,7 @@ Records: [B0011](0011-skills-restated-the-rebase-rule-and-drifted.md), [B0020](0
 
 ## Guidance that disagrees on a boundary case
 
-Two pieces of guidance settle the same case differently: two sections of one skill, a seed rule and a skill section, a limiting rule and a rule that requires an action, or a seed rule and the "imported skill wins" precedence. An agent follows whichever it reads first, or cannot follow both. When a rule includes, excludes, forbids, or overrides something, settle the case once in the defining rule, make every other place agree by qualifying the item or allowing the action by heading, and record an override everywhere the precedence it overrides is stated.
+Two pieces of guidance settle the same case differently. A reader follows the first rule they see or cannot follow both. Define the boundary once and check every caller against it. Use "Specificity" in the shared constitution for overlaps.
 
 Its guard: Review the boundary cases under the documentation rule "Rule boundaries". No check settles contradictions in meaning.
 

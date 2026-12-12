@@ -160,8 +160,8 @@ stable branch into a record for the person who manages agents and merges
 their work, who is assumed not to be a developer: plain language above an
 optional, collapsed `## Technical details` section, a
 `## What needs your decision` section for the choices that person makes, and
-`Before merge:` and `After merge:` steps they can follow. A repository's own
-pull request rules or template win over that audience and format, and a
+`Before merge:` and `After merge:` steps they can follow. The shared writing skill delegates
+audience and format to repository pull request rules or templates. A
 repository without one gets this bootstrap's own pull request template, so
 every machine produces the same headings and closing `Before merge:` and
 `After merge:` lines. `./scripts/check.sh` fails if
@@ -272,8 +272,8 @@ apart from four kinds of edit:
 - `research` finds software sources through `find-docs`'s source order:
   first-party docs first, Context7 only as a last resort.
 
-Where an imported skill covers the same task as a bootstrap skill or rule, the
-imported skill wins, and the bootstrap guidance defers to it:
+Use "Specificity" in the [shared constitution](../agents/config/AGENTS.md#constitution)
+to resolve overlaps. Here is how it applies to these workflows.
 
 - Pull request review, in both `git-proceed` and the repository's review
   iterator, runs `code-review`. Its Standards and Spec report replaces the
@@ -288,10 +288,8 @@ imported skill wins, and the bootstrap guidance defers to it:
   decision and bug records the bootstrap's `records` skill writes.
 
 The shared instructions' "Approval before coding" and "Assume good faith"
-rules apply inside imported skills. The first applies before any imported
-skill starts a coding task. For example, when
-you report a bug without asking for a fix, `diagnosing-bugs` waits for your
-go-ahead before it writes its first failing test.
+explicitly apply inside skills. For example, when you report a bug without
+asking for a fix, `diagnosing-bugs` waits for your go-ahead before writing a test.
 
 The bootstrap's own `find-docs` skill stays the inline documentation lookup.
 It reads the vendor's first-party sources directly: the official docs site
@@ -1160,6 +1158,15 @@ Identical files create no backup, and symlinks, including dangling ones, are
 left alone. To keep custom shared instructions across full installer runs,
 keep them in a separate file and make `~/.agents/AGENTS.md` a symlink to it.
 
+The [shared constitution](../agents/config/AGENTS.md#constitution) governs
+projects and skills on both clients. A project adds its commands and names
+the users whose experience verifies a change. Use a full installer run on
+each machine to adopt the constitution. The repository tests compare its
+principle slugs with the list used by the records tool. A skills-only refresh can leave
+new skills referring to "Specificity" while the old entry is still installed.
+If you maintain your own symlink, update its target to include the approved
+shared instructions.
+
 Full installs refresh the shared topics in `agents/config/` under `~/.agents/`
 with the same backup and symlink behavior. The entry file points to
 `database-tests.md` for database fixtures and `tools.md` for service access.
@@ -1331,9 +1338,9 @@ does not have it. The skill
 has projects skip the records check there with a message rather than fail on
 the missing command.
 
-Imported engineering skills that mention ADRs, such as
-`improve-codebase-architecture`, still write them where they say
-(`docs/adr/`), because imported skills win for the tasks they cover.
+For architecture decision records requested by a skill, follow
+"Specificity" in the [shared constitution](../agents/config/AGENTS.md#constitution).
+For example, `improve-codebase-architecture` names `docs/adr/` for its own output.
 
 ### Skill Backup Cleanup On An Upgraded Machine
 

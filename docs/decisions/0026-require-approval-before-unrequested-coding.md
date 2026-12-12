@@ -1,6 +1,6 @@
 # 0026. Require approval before starting a coding task the user did not directly request
 
-- **Status:** Active, amended by [0050](0050-design-and-review-guardrails-for-ordinary-mistakes.md): good faith also applies inside skills
+- **Status:** Active, amended by [0050](0050-design-and-review-guardrails-for-ordinary-mistakes.md) and [0051](0051-use-one-constitution-across-projects-and-skills.md): the constitution now governs shared rules inside skills
 - **Date:** 2026-11-20
 - **Decided by:** the owner
 - **Where:** PR #14; `agents/config/AGENTS.md` "Approval before coding"; recorded as the exception in `AGENTS.md` "Safety Defaults", the local skill's "Conflict Policy", and `docs/reference.md` "Imported Engineering Skills"; [0036](0036-let-an-unapproved-agent-write-a-read-only-tools-script.md) adds an exception; [0041](0041-run-integration-branches-through-one-tool-and-keep-their-state-on-github.md) counts integration branch upkeep as part of an approved pull request task

@@ -3,7 +3,7 @@
 - **Found:** 2026-11-20, in PR #14 (review)
 - **Fixed in:** PR #14
 - **Area:** `agents/config/AGENTS.md`, `skills/git-proceed/SKILL.md`, `AGENTS.md`, `.agents/skills/emi-dev-machines/SKILL.md`
-- **Rule:** [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Defaults and conflicts" and "Imported skill exceptions"
+- **Rule:** [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Defaults and conflicts" and "Rules inside skills"
 - **Class:** [Guidance that disagrees on a boundary case](classes.md#guidance-that-disagrees-on-a-boundary-case)
 
 ## Symptom
@@ -37,6 +37,4 @@ worktree step.
 
 ## How to avoid it
 
-Check a rule that limits what an agent may do against every rule that
-requires an action or claims precedence, and resolve each meeting point by
-heading, including every place an override must be recorded.
+Check a restriction against the actions other rules require. Name each exception where the rule applies, including its scope inside skills.

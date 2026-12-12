@@ -502,7 +502,8 @@ if command -v node >/dev/null 2>&1; then
     fail "the Codex project hooks must be valid JSON"
   # The repository's own decision and bug records (AGENTS.md, "Decision And
   # Bug Records"). This repository holds the tool's source, so it runs that
-  # copy rather than the installed command (D0030).
+  # copy rather than the installed command (D0030). The tests below compare
+  # the shared constitution with the tool's principle list (D0051).
   (cd "$repo_root" && INIT_CWD="$repo_root" node skills/records/scripts/agent-records.mjs check) ||
     fail "the decision and bug records check failed"
   node --test "$repo_root"/hooks/*.test.mjs "$repo_root"/tests/*.test.mjs \

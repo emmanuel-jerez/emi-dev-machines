@@ -35,7 +35,10 @@ just because the request was terse.
 
 ## Ground Rules
 
-- Follow the repo's `AGENTS.md` and local project instructions first.
+- Follow "Specificity" in the shared instructions' "Constitution". Read the
+  repository's `AGENTS.md` for its commands and project-specific rules.
+  If a skills-only refresh left the older seed installed, report the missing
+  constitution and use the installed instructions until the full update.
 - Keep the workflow language- and framework-agnostic; choose verification from
   the project itself.
 - Do not use `git commit --no-verify`, `git commit -n`, or any equivalent that
