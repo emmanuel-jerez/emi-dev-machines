@@ -69,7 +69,8 @@ rather than inventing a rejected option.
 
 ## How we know it works
 
-- [ ] What was proven, in plain words (`command`)
+- [ ] What you saw when you tried the change and what remains unverified
+- [ ] What the checks proved, in plain words (`command`)
 
 Lead each line with what the check proved for the reader, then name the
 command in backticks. Include meaningful manual checks. A command nobody ran
@@ -157,21 +158,21 @@ After merge: No additional action required.
 ```markdown
 ## The short version
 
-Both agents, Codex and Claude, now follow the same instructions for writing
-pull requests, so they no longer describe their work in different ways.
+Looking up a bug in this project now shows the current instructions for avoiding it.
+An agent can read the rule first and open the incident for more context.
 
 ## What prompted it
 
-Each agent had its own copy of the instructions, so an improvement made for
-one never reached the other.
+Keeping another copy of the instructions in every bug report meant older
+reports could send an agent to an outdated fix.
 
 ## How we know it works
 
-- [ ] Both agents receive identical instructions on a freshly set-up machine (`tests/test-install.sh`)
-- [ ] The repository's own checks pass (`./scripts/check.sh`)
+- [ ] Looking up the shared shell file showed the same current rule for two bugs about tool order. I did not try the lookup on macOS.
+- [ ] All 42 project bug records linked to existing rules (`node skills/records/scripts/agent-records.mjs check`).
+- [ ] In a temporary copy, removing a referenced label made the check name the broken reference.
 
 Before merge: No additional action required.
 
-After merge: On each machine, ask an agent to re-run the installer, or run
-`scripts/install.sh` yourself, so both agents get the new instructions.
+After merge: From the updated project root on each machine, run `./scripts/install.sh` on Ubuntu or `./scripts/install-macos.sh` on macOS to update the records tool.
 ```
