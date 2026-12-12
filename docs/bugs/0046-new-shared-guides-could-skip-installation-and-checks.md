@@ -3,7 +3,7 @@
 - **Found:** 2026-12-12, review of PR #35
 - **Fixed in:** PR #53
 - **Area:** `agents/config/`, `.agents/records.json`, `scripts/lib/common.sh`, `tests/test-install.sh`, `skills/records/`, `tests/agent-records.test.mjs`
-- **Rule:** [Documentation](../../.agents/skills/emi-dev-machines/rules/docs.md) "Shared guides" and [Verification](../../.agents/skills/emi-dev-machines/rules/verification.md) "Records lookup"
+- **Rule:** [Documentation](../../.agents/skills/emi-dev-machines/rules/docs.md) "Shared guides" and [Verification](../../.agents/skills/emi-dev-machines/rules/verification.md) "Records lookup" and "Instruction fixtures"
 - **Class:** [Restated rule in a dependent file](classes.md#restated-rule-in-a-dependent-file)
 
 ## Symptom

@@ -51,6 +51,21 @@ assert_mode() {
   [[ "$actual" == "$expected" ]] || fail "expected mode $expected on $path, got $actual"
 }
 
+# Validate a guide named by the entry before it exists in the install glob.
+(
+  checkout="$temp_root/checkout"
+  mkdir -p "$checkout/agents/config"
+  for asset in "$repo_root"/* "$repo_root/.agents"; do
+    [[ "$asset" == "$repo_root/agents" ]] || ln -s "$asset" "$checkout/"
+  done
+  repo_root="$checkout"
+  printf 'Read `~/.agents/new-guide.md`.\n' > "$repo_root/agents/config/AGENTS.md"
+  if validate_repository 2>"$temp_root/error"; then fail "accepted a missing shared guide"; fi
+  assert_line "Required bootstrap asset is missing: $repo_root/agents/config/new-guide.md" "$temp_root/error"
+  touch "$repo_root/agents/config/new-guide.md"
+  validate_repository
+)
+
 # --- narrow skill-refresh entrypoints ---------------------------------------
 
 for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-macos.sh"; do
