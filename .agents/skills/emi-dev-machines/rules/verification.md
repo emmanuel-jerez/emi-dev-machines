@@ -101,14 +101,9 @@
 
 ## Portability
 
-- `./scripts/check.sh` and `tests/test-install.sh` must pass on Ubuntu, on
-  Alpine, and on macOS. Anything installed or sourced onto a machine
-  must therefore avoid GNU-only tooling: no `stat -c` outside the `file_mode`
-  helper, no `sed -i`, no `sha256sum` on macOS, and no multi-line `awk -v`
-  value, which macOS awk rejects (B0026). Use temporary files, the platform
-  checksum tool and awk’s `ENVIRON` for multiline input. Platform-specific checks
-  belong behind a capability guard that prints a skip message rather than
-  failing on a platform that lacks the tool.
+- **Portable scripts:** Keep `./scripts/check.sh` and `tests/test-install.sh` passing on Ubuntu, Alpine and macOS. Keep installed and sourced code portable across GNU, busybox and BSD. Avoid GNU-only tools. Use temporary files instead of `sed -i`, keep `stat -c` inside `file_mode` and use the platform checksum tool instead of `sha256sum` on macOS. Pass multiline values to awk through `ENVIRON` because macOS awk rejects multiline `-v` values (B0026). (Principle: cause)
+- **Platform verification:** Run installer tests on macOS before calling a portability change done because Linux alone misses macOS tool differences (B0026). (Principle: watch)
+- **Missing tools:** Guard platform-specific checks by capability so the check prints a skip instead of failing when a tool is unavailable. (Principle: true)
 - `shell/zshrc.custom` needs `zsh -n`, not `bash -n`, and
   `scripts/prerequisites-macos.sh` needs both because it is pasted into the
   macOS default shell.
