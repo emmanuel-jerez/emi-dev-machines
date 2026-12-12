@@ -292,6 +292,6 @@ The owner requested the design-first review across both projects on 2026-12-11. 
 | 4.3b Project entry | Tagged the project entry and linked the PATH and portability records to live guidance. | #47 |
 | 4.3c Project rules | Linked all bug records to current guidance and converted the four project rule files. | #48 |
 | 4.3d Bootstrap skills | Converted and enabled checks for all ten bootstrap skills. The seven imported skills are unchanged. | #49 |
-| 5.1 Verification is watching | D0043 established the verification rule in #34. Step 6, the PR record and both templates now ask for observations and gaps. Next is 6. | [PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Adocs%2Fshow-watch-evidence) |
-| 6 Check cases | not started | |
+| 5.1 Verification is watching | D0043 established the verification rule in #34. Step 6, the PR record and both templates now ask for observations and gaps. | #50 |
+| 6 Check cases | Each shell pattern runs a matching example and a near miss. Review verdicts are checked independently. Next is 7 after this integration reaches main and the full installer runs. | [PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Atest%2Fcheck-pattern-examples) |
 | 7 Fantasy app alignment | not started | |

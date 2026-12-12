@@ -99,3 +99,5 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0053](0053-check-commits-through-a-tracked-opt-in-git-hook.md) | Check commits through a tracked opt-in Git hook | Proposed |
 | [0054](0054-route-topics-from-the-entry-and-run-checks-before-commits.md) | Route topics from the entry and run checks before commits | Active |
 | [0055](0055-distinguish-program-paths-from-citations.md) | Distinguish program paths from citations | Proposed |
+| [0056](0056-require-examples-where-shell-patterns-run.md) | Require examples where shell patterns run | Proposed |
+| [0057](0057-exercise-both-sides-of-each-pattern-check.md) | Exercise both sides of each pattern check | Active |
