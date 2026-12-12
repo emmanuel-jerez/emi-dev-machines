@@ -1,6 +1,6 @@
 # Git and pull-request rules
 
-- **Applies to:** `.github/`, `bin/git-proceed`, `bin/integration-branch`, `skills/git-proceed/`, `skills/github-pr/`, `skills/mr-pr-description/`, `hooks/git-guard.mjs`
+- **Applies to:** `.githooks/`, `.github/`, `bin/git-proceed`, `bin/integration-branch`, `skills/git-proceed/`, `skills/github-pr/`, `skills/mr-pr-description/`, `hooks/git-guard.mjs`
 
 - Follow the `git-proceed` skill's "Ground Rules" for isolation and hooks.
 - **Protected branches:** Never commit directly on `main` or push to `origin/main`, even in a clone the owner exempted from the Git guard (D0035).

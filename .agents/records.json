@@ -1,12 +1,12 @@
 {
   "entry": "AGENTS.md",
-  "router": ".agents/skills/emi-dev-machines/SKILL.md",
   "topics": ".agents/skills/emi-dev-machines/rules",
   "decisions": "docs/decisions",
   "bugs": "docs/bugs",
   "classes": "docs/bugs/classes.md",
   "documents": [
     "README.md",
+    ".agents/skills/emi-dev-machines/SKILL.md",
     "CLAUDE.md",
     "docs/reference.md",
     "docs/agents/issue-tracker.md",

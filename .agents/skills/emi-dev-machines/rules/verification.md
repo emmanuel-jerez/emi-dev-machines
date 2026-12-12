@@ -1,6 +1,6 @@
 # Verification rules
 
-- **Applies to:** `scripts/check.sh`, `tests/`, `hooks/`, `bin/`, `*.sh`, `*.mjs`
+- **Applies to:** `.githooks/`, `scripts/check.sh`, `tests/`, `hooks/`, `bin/`, `*.sh`, `*.mjs`
 
 - Follow [Verification](../../../../AGENTS.md#verification) for every change. The repository has no CI.
 - **Entry files:** Keep the shared and Claude seeds within the byte budgets in `scripts/check.sh` (D0047, D0046). When shortening, compare each trigger, exception and reason with the original. Move task-specific detail to a linked topic.
