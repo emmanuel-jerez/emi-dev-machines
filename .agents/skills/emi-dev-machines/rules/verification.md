@@ -3,6 +3,7 @@
 - **Applies to:** `.githooks/`, `scripts/check.sh`, `tests/`, `hooks/`, `bin/`, `*.sh`, `*.mjs`
 
 - **Repository checks:** Follow [Verification](../../../../AGENTS.md#verification) for every change. The repository has no CI. (Principle: true)
+- **Pattern examples:** In `scripts/check.sh`, use `matches` for searches, `literal` for fixed text and `checked_read` for structured reads. Pair a rejection with the nearest valid input. For names that overlap, use each as the other’s counterexample so spotting one cannot stand in for both (D0056, B0043). (Principle: watch)
 - **Entry files:** Keep the shared and Claude seeds within the byte budgets in `scripts/check.sh` (D0047, D0046). When shortening, compare each trigger, exception and reason with the original. Move task-specific detail to a linked topic. (Principle: less)
 - **Records lookup:** Exercise the same record through lookup and check. Both must agree on the live guidance a complete Rule names and preserve older lessons when it cannot resolve. Only lookup depends on installed topics (B0038, B0039, D0048, D0049). (Principle: one-truth)
 - **Installer lookup:** When several installer steps locate the same tool, give them one shared lookup and test first use in the installing shell, before a profile reload. Require a regular executable in the installer and the shell. Test a case where separate lookups would disagree, such as a non-executable file on `PATH`. Exercise a relative path from either source before assuming it is absolute (B0010, B0035). (Principle: cause)
