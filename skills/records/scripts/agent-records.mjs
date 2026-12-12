@@ -261,13 +261,17 @@ function readRecords(repo, folder) {
     });
 }
 
+function topicName(name) {
+  return name.endsWith('.md') && name !== 'README.md';
+}
+
 function readTopics(repo, shared = false) {
   const dir = shared ? '~/.agents' : repo.config.topics;
   if (!dir) return [];
   const folder = shared ? path.join(homedir(), '.agents') : repo.abs(dir);
   if (!existsSync(folder) || !statSync(folder).isDirectory()) return [];
   return readdirSync(folder)
-    .filter((name) => name.endsWith('.md') && name !== 'README.md' && (!shared || name !== 'AGENTS.md'))
+    .filter((name) => topicName(name) && (!shared || name !== 'AGENTS.md'))
     .filter((name) => {
       const file = path.join(folder, name);
       return existsSync(file) && statSync(file).isFile();
@@ -420,7 +424,7 @@ function projectGuidance(repo, topics) {
   }
   const names = new Set([...paths].map((file) => path.posix.basename(file)));
   const isGuidance = (file) => paths.has(file) ||
-    (file.endsWith('.md') && path.posix.dirname(file) === repo.config.topics);
+    (topicName(path.posix.basename(file)) && path.posix.dirname(file) === repo.config.topics);
   return { files, names, isGuidance };
 }
 
@@ -441,7 +445,18 @@ function resolveLabel(guidance, file, label) {
   return { line: hits[0].line.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replaceAll('**', '') };
 }
 
-const MARKDOWN_LINK = /(?:\[[^\]\n]*)?\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g;
+// Code is opaque to both readers. Keep offsets so a quoted label retains its original spelling.
+function* references(document, text) {
+  const visible = prose(text).replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g, (code) => ' '.repeat(code.length));
+  const tokens = /\[[^\]\n]*\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)|[()"“”]/g;
+  for (const { 0: token, 1: path, index } of visible.matchAll(tokens)) {
+    if (!path) yield { token, index };
+    else {
+      const [target, anchor] = path.split('#');
+      yield { target, anchor, resolved: linkTarget(document, target) };
+    }
+  }
+}
 
 // Consume links and labels together. Historical parentheses can contain both.
 function ruleForBug(record, guidance) {
@@ -451,32 +466,33 @@ function ruleForBug(record, guidance) {
   let file;
   let depth = 0;
   let needsLabel = false;
-  const tokens = new RegExp(MARKDOWN_LINK.source + '|[()"“”]', 'g');
-  let match;
-  while ((match = tokens.exec(rule))) {
-    const [token, path] = match;
-    if (token === '(') depth++;
-    else if (token === ')') depth = Math.max(0, depth - 1);
-    else if (depth) continue;
-    else if (path) {
-      if (needsLabel) problems.push(`quotes no label after its link to ${file}`);
-      const target = linkTarget(record.file, path.split('#')[0]);
-      file = guidance.isGuidance(target) ? target : undefined;
-      needsLabel = Boolean(file);
-    } else if (file) {
-      const start = match.index + 1;
-      const end = rule.indexOf(token === '“' ? '”' : '"', start);
-      if (token === '”' || end < 0) {
-        problems.push('has an unmatched quote');
-        break;
-      }
-      const { line, problem } = resolveLabel(guidance, file, rule.slice(start, end));
+  let quote;
+  let start;
+  for (const { token, index, resolved } of references(record.file, rule)) {
+    if (quote) {
+      if (token !== quote) continue;
+      const { line, problem } = resolveLabel(guidance, file, rule.slice(start, index));
       if (problem) problems.push(problem);
       else lines.push(`${file}: ${line}`);
       needsLabel = false;
-      tokens.lastIndex = end + 1;
+      quote = undefined;
+    } else if (token === '(') depth++;
+    else if (token === ')') depth = Math.max(0, depth - 1);
+    else if (depth) continue;
+    else if (resolved) {
+      if (needsLabel) problems.push(`quotes no label after its link to ${file}`);
+      file = guidance.isGuidance(resolved) ? resolved : undefined;
+      needsLabel = Boolean(file);
+    } else if (file) {
+      if (token === '”') {
+        problems.push('has an unmatched quote');
+        break;
+      }
+      start = index + 1;
+      quote = token === '“' ? '”' : '"';
     }
   }
+  if (quote) problems.push('has an unmatched quote');
   if (needsLabel) problems.push(`quotes no label after its link to ${file}`);
   if (lines.length === 1 && !problems.length) problems.push('links no guidance file');
   const lesson = record.doc.sections.get('How to avoid it');
@@ -631,11 +647,8 @@ function checkRecord(repo, record, known, files, problems) {
 }
 
 function checkLinks(repo, document, text, problems) {
-  const linkText = prose(text).replace(/`[^`\n]*`/g, '');
-  for (const match of linkText.matchAll(MARKDOWN_LINK)) {
-    const [target = '', anchor] = match[1].split('#');
-    if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
-    const resolved = linkTarget(document, target);
+  for (const { target, anchor, resolved } of references(document, text)) {
+    if (!resolved || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
     if (!repo.exists(resolved)) {
       problems.push(`${document}: links to ${target}, which does not exist`);
       continue;

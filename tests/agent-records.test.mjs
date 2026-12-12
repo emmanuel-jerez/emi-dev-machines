@@ -601,3 +601,30 @@ test('link titles and bracketed targets switch the active file for subsequent ru
     assert.match(run(root, 'scripts/install.sh').out, /Report errors: Show failures/);
   }
 });
+
+test('a topic index is ordinary prose unless explicitly configured as guidance', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'], codeReferences: ['scripts/*.sh'] });
+  write(root, 'docs/agents/README.md', '# Index\n\n## Topics\n');
+  write(root, 'scripts/install.sh', '# Read docs/agents/README.md\n');
+  setRule(root, '[Shell](../agents/shell.md) "Report" and [Index](../agents/README.md)');
+  const check = run(root, 'check');
+  assert.equal(check.code, 0, check.err);
+  assert.doesNotMatch(run(root, 'scripts/install.sh').out, /Earlier lesson/);
+  write(root, '.agents/records.json', JSON.stringify({ tagged: { 'docs/agents/README.md': {} }, codeReferences: ['scripts/*.sh'] }));
+  assert.match(run(root, 'check').err, /write docs\/agents\/README.md/);
+});
+
+test('literal examples cannot supply a link or label, but rule names can include code', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  const link = '[Shell](../agents/shell.md)';
+  for (const example of ['`' + link + '` "Report"', link + ' `"Report"`', '``' + link + ' "Report"``']) {
+    setRule(root, example);
+    assert.match(run(root, 'check').err, /its Rule line/);
+    assert.match(run(root, 'scripts/install.sh').out, /Earlier lesson/);
+  }
+  write(root, 'docs/agents/shell.md', '# Shell\n- **Applies to:** `scripts/`\n- **Run `tools`:** Use locally.\n');
+  setRule(root, '[`Shell`](../agents/shell.md) "Run `tools`" and `[Missing](gone.md)`');
+  const check = run(root, 'check');
+  assert.equal(check.code, 0, check.err);
+  assert.match(run(root, 'scripts/install.sh').out, /Run `tools`: Use locally/);
+});
