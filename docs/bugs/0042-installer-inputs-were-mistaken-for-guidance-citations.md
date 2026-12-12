@@ -4,7 +4,7 @@
 - **Fixed in:** Alignment step 4.3, shared instructions
 - **Area:** `skills/records/scripts/agent-records.mjs`, `tests/agent-records.test.mjs`, `scripts/check.sh`
 - **Rule:** [Verification](../../.agents/skills/emi-dev-machines/rules/verification.md) "Code citations"
-- **Class:** [Path identity lost in lookup](classes.md#path-identity-lost-in-lookup)
+- **Class:** none; no class fits
 
 ## Symptom
 
