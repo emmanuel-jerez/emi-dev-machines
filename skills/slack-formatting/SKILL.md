@@ -5,15 +5,9 @@ description: Use when writing, drafting, scheduling, or reviewing text that peop
 
 # Slack Formatting
 
-Slack has four text dialects, and each works only in certain places. Text in
-the wrong dialect shows up as literal asterisks, brackets, or broken links.
-Pick the dialect from the destination first, then lay the content out for a
-reader who is skimming a notification or a phone screen.
+- **Destination:** Slack has four text dialects, and each works only in certain places. Text in the wrong dialect shows up as literal asterisks, brackets, or broken links. Pick the dialect from the destination first, then lay the content out for a reader who is skimming a notification or a phone screen. (Principle: know)
 
-Verified against docs.slack.dev on 2026-10-14. Slack changes formatting
-features often: when a detail matters and this skill seems out of date, read
-the live page on docs.slack.dev, following the `find-docs` skill's
-"Source order" (append `.md` to any docs.slack.dev URL for a Markdown copy).
+- **Live documentation:** Verified against docs.slack.dev on 2026-10-14. Slack changes formatting features often: when a detail matters and this skill seems out of date, read the live page on docs.slack.dev, following the `find-docs` skill's "Source order" (append `.md` to any docs.slack.dev URL for a Markdown copy). (Principle: know)
 
 ## 1. Identify the destination
 
@@ -26,15 +20,9 @@ the live page on docs.slack.dev, following the `find-docs` skill's
 | Headers, buttons, labels, placeholders, menu options, modal titles, and other `plain_text` fields | Plain text; only emoji shortcodes render | `slack-block-kit` skill |
 | Buttons, menus, field grids, tables, cards, or charts in an app message, a modal, or a Home tab | Block Kit JSON | `slack-block-kit` skill |
 
-- A tool's own description wins. When a connector tool states its format or
-  limits, follow it over this skill, except where a reference file records a
-  documented failure, such as lists inside canvas quotes.
-- A connector message tool that takes a Markdown string cannot post Block Kit
-  JSON, buttons, or modals. Those need a Slack app or a bot token (see
-  `slack-block-kit`).
-- Text read back from Slack, through a connector or the API, arrives as mrkdwn
-  with `<url|label>` links and `:shortcode:` emoji. Convert it before quoting it
-  into a Markdown message or a canvas.
+- **Tool syntax:** A tool's own description wins. When a connector tool states its format or limits, follow it over this skill, except where a reference file records a documented failure, such as lists inside canvas quotes. (Principle: know)
+- **Connector syntax:** A connector message tool that takes a Markdown string cannot post Block Kit JSON, buttons, or modals. Those need a Slack app or a bot token (see `slack-block-kit`). (Principle: know)
+- **Returned text:** Text read back from Slack, through a connector or the API, arrives as mrkdwn with `<url|label>` links and `:shortcode:` emoji. Convert it before quoting it into a Markdown message or a canvas. (Principle: know)
 
 ## 2. Use the right syntax
 
@@ -54,29 +42,19 @@ the live page on docs.slack.dev, following the `find-docs` skill's
 | Code block | Fenced, with a language for highlighting | Fenced, no highlighting | Fenced |
 | Image | Becomes a link | None | Embeds |
 
-Never mix dialects in one piece of text. The most common failures are
-`**bold**` in mrkdwn (shows asterisks), `*bold*` in standard Markdown (renders
-italic), `[label](url)` in mrkdwn (shows the brackets), and `<@U…>` in a
-canvas (shows raw text).
+- **Dialects:** Never mix dialects in one piece of text. The most common failures are `**bold**` in mrkdwn (shows asterisks), `*bold*` in standard Markdown (renders italic), `[label](url)` in mrkdwn (shows the brackets), and `<@U…>` in a canvas (shows raw text). (Principle: know)
 
 ## 3. Lay it out for scanning
 
-**Lead with the point.** The first line must work alone: what happened or what
-is needed, from whom, and by when. Notifications, channel previews, and
-collapsed threads show only the start, and mobile push notifications use only a
-message's top-level text.
+- **Opening:** Lead with the point. The first line must work alone: what happened or what is needed, from whom, and by when. Notifications, channel previews, and collapsed threads show only the start, and mobile push notifications use only a message's top-level text. (Principle: know)
 
 **Size to the destination.**
 
-- A channel message should be one to three short paragraphs or about ten lines.
-  Put details in a thread reply.
-- Content that is longer than a screen, or that people will come back to,
-  belongs in a canvas. Post a short message that says why it matters and links
-  the canvas.
-- Answer in the thread you were asked in. Broadcast a thread reply to the
-  channel only when everyone needs it.
+- **Message size:** A channel message should be one to three short paragraphs or about ten lines. Put details in a thread reply. (Principle: less)
+- **Long content:** Content that is longer than a screen, or that people will come back to, belongs in a canvas. Post a short message that says why it matters and links the canvas. (Principle: less)
+- **Threads:** Answer in the thread you were asked in. Broadcast a thread reply to the channel only when everyone needs it. (Principle: know)
 
-**Match structure to the content.**
+- **Structure:** Match structure to the content. (Principle: know)
 
 | Content | Format |
 |---|---|
@@ -88,31 +66,18 @@ message's top-level text.
 | Commands, IDs, paths, error text | Inline code or a code block |
 | A decision or request | Lead with the question and the deadline, then the options |
 
-**Keep emphasis rare.** Bold only the words a skimmer must catch: status,
-owner, deadline, decision. Never bold whole sentences, and never use all caps.
-In messages, prefer bold lead-ins to headings, since every heading level renders
-the same size.
+- **Emphasis:** Keep emphasis rare. Bold only the words a skimmer must catch: status, owner, deadline, decision. Never bold whole sentences, and never use all caps. In messages, prefer bold lead-ins to headings, since every heading level renders the same size. (Principle: less)
 
 **Write for everyone.**
 
-- Use short sentences, plain words, and spelled-out abbreviations.
-- Never let color or emoji carry meaning alone. Pair a status emoji with a
-  word, put it at the end of the line, use at most one per line, and never use
-  emoji as bullets or in place of words. Screen readers read every emoji name
-  aloud.
-- Avoid directional references like "see above"; layouts reflow on mobile.
-- Give links descriptive labels, never "here". Every link may unfurl into a
-  large preview; keep to one or two links, or turn off unfurling when the call
-  allows it.
+- **Plain language:** Use short sentences, plain words, and spelled-out abbreviations. (Principle: know)
+- **Color and emoji:** Never let color or emoji carry meaning alone. Pair a status emoji with a word, put it at the end of the line, use at most one per line, and never use emoji as bullets or in place of words. Screen readers read every emoji name aloud. (Principle: know)
+- **Directional wording:** Avoid directional references like "see above"; layouts reflow on mobile. (Principle: know)
+- **Link text:** Give links descriptive labels, never "here". Every link may unfurl into a large preview; keep to one or two links, or turn off unfurling when the call allows it. (Principle: know)
 
-**Mention deliberately.** Mention people by ID, and only people who must act
-or decide. Use `@here`, `@channel`, or `@everyone` only when the whole audience
-must act now. App-posted mentions notify only people who are already in the
-conversation.
+- **Mentions:** Mention deliberately. Mention people by ID, and only people who must act or decide. Use `@here`, `@channel`, or `@everyone` only when the whole audience must act now. App-posted mentions notify only people who are already in the conversation. (Principle: know)
 
-**Make times unambiguous.** In mrkdwn, use `<!date^…>` tokens so each reader
-sees their own time zone. Elsewhere, write the date with a time zone, such as
-"Thu Oct 15, 3:00 PM ET". Avoid "today" and "tomorrow" in scheduled messages.
+- **Times:** Make times unambiguous. In mrkdwn, use `<!date^…>` tokens so each reader sees their own time zone. Elsewhere, write the date with a time zone, such as "Thu Oct 15, 3:00 PM ET". Avoid "today" and "tomorrow" in scheduled messages. (Principle: know)
 
 ## 4. Patterns
 
@@ -153,20 +118,8 @@ Incident update:
 
 ## 5. Before sending
 
-1. Check every formatting mark against the destination's dialect in section 2.
-2. Read the first line alone, as a notification. It should say what the reader
-   needs to know or do.
-3. Check limits: one connector caps a message text element at 5,000
-   characters; mrkdwn `text` should stay under 4,000; all `markdown` blocks in
-   one payload share 12,000, and `markdown_text` holds 12,000; a section's text
-   holds 3,000.
-4. Sending, scheduling, or editing a Slack message or canvas is a write to an
-   external service, so it follows the machine's confirmation rule: show the
-   user the final text and destination and get approval first, unless they
-   already approved that exact content. Offer a draft when they want to review
-   it in Slack. A scheduled message cannot be edited through the API after it
-   is scheduled.
-5. When a mention, table, or other feature's rendering is uncertain, read the
-   sent message back, or draft first when the draft tool's description lists
-   the same features as the send tool. Share the message or canvas link with
-   the user afterward.
+- **Step 1 · Formatting:** Check every formatting mark against the destination's dialect in section 2. (Principle: watch)
+- **Step 2 · Notification:** Read the first line alone, as a notification. It should say what the reader needs to know or do. (Principle: watch)
+- **Step 3 · Limits:** Check limits: one connector caps a message text element at 5,000 characters; mrkdwn `text` should stay under 4,000; all `markdown` blocks in one payload share 12,000, and `markdown_text` holds 12,000; a section's text holds 3,000. (Principle: watch)
+- **Step 4 · Permission:** Sending, scheduling, or editing a Slack message or canvas is a write to an external service, so it follows the machine's confirmation rule: show the user the final text and destination and get approval first, unless they already approved that exact content. Offer a draft when they want to review it in Slack. A scheduled message cannot be edited through the API after it is scheduled. (Principle: cause)
+- **Step 5 · Uncertain rendering:** When a mention, table, or other feature's rendering is uncertain, read the sent message back, or draft first when the draft tool's description lists the same features as the send tool. Share the message or canvas link with the user afterward. (Principle: watch)

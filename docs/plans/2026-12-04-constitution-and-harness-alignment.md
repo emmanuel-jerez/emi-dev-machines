@@ -290,8 +290,8 @@ The owner requested the design-first review across both projects on 2026-12-11. 
 | 4.2 This repository's structure | The entry point routes topics. A tracked pre-commit hook checks the working tree when enabled in a clone. | #45 |
 | 4.3a Shared instructions and topics | Tagged both seeds and the installed topics. Enabled source citations and resolved the first record group. | #46 |
 | 4.3b Project entry | Tagged the project entry and linked the PATH and portability records to live guidance. | #47 |
-| 4.3c Project rules | Linked all bug records to current guidance and converted the four project rule files. Next is 4.3d. | [PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Adocs%2Fconnect-project-rules) |
-| 4.3d Bootstrap skills | not started | |
+| 4.3c Project rules | Linked all bug records to current guidance and converted the four project rule files. | #48 |
+| 4.3d Bootstrap skills | Converted and enabled checks for all ten bootstrap skills. The seven imported skills are unchanged. Next is 5.1. | [PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Adocs%2Ftag-bootstrap-skills) |
 | 5.1 Verification is watching | D0043 adds the working-results rule and PR evidence. Repoint it when the constitution moves. | #34 |
 | 6 Check cases | not started | |
 | 7 Fantasy app alignment | not started | |
