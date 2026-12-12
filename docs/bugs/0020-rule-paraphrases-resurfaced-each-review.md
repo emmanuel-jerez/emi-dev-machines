@@ -3,7 +3,7 @@
 - **Found:** 2026-11-18, in PR #11 (review)
 - **Fixed in:** PR #11
 - **Area:** `agents/config/AGENTS.md`, `skills/find-docs/SKILL.md`, `skills/research/SKILL.md`, `skills/git-proceed/SKILL.md`, `skills/slack-formatting/SKILL.md`, `skills/slack-block-kit/SKILL.md`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/docs.md`, the bullet "When a skill, workflow, or seed depends on a rule defined elsewhere"
+- **Rule:** [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Changing guidance"
 - **Class:** [Restated rule in a dependent file](classes.md#restated-rule-in-a-dependent-file)
 
 ## Symptom
@@ -31,9 +31,3 @@ that names `find-docs`, reducing each mention to a reference to the exact
 heading ("Source order", "Before writing code"). `rules/docs.md` now says a
 pointer stays a pointer even when written with its rule, and that changing a
 rule's content means grepping for every file that names it in the same change.
-
-## How to avoid it
-
-When a rule's content changes, grep for every file that names it and reduce
-each mention to a pointer to the exact heading in the same change; never fix
-restated copies one review finding at a time.

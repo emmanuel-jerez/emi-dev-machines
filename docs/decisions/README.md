@@ -70,8 +70,8 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0024](0024-run-all-pr-work-through-git-proceed.md) | Run all pull request work through git-proceed by default | Active |
 | [0025](0025-share-project-hook-scripts-between-clients.md) | Run the same project hook scripts for Claude Code and Codex | Active |
 | [0026](0026-require-approval-before-unrequested-coding.md) | Require approval before starting a coding task the user did not directly request | Active |
-| [0027](0027-keep-record-ids-out-of-installed-files.md) | Keep record IDs out of installed files | Proposed |
-| [0028](0028-move-incident-stories-out-of-rules-by-deleting-only-the-narration.md) | Move incident stories out of rules by deleting only the narration | Proposed |
+| [0027](0027-keep-record-ids-out-of-installed-files.md) | Keep record IDs out of installed files | Active |
+| [0028](0028-move-incident-stories-out-of-rules-by-deleting-only-the-narration.md) | Move incident stories out of rules by deleting only the narration | Active |
 | [0029](0029-keep-a-guard-line-only-where-its-check-is-shown-to-cover-the-whole-cause.md) | Keep a Guard line only where its check is shown to cover the whole cause | Superseded by [0043](0043-guard-bug-classes-at-their-source.md) |
 | [0030](0030-keep-this-repository-s-records-with-the-in-tree-tool-and-the-local-rules.md) | Keep this repository's records with the in-tree tool and the local rules as topics | Active |
 | [0031](0031-ship-agent-records-as-one-installed-command-inside-the-records-skill.md) | Ship agent-records as one installed command inside the records skill | Active |
@@ -87,3 +87,17 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0041](0041-run-integration-branches-through-one-tool-and-keep-their-state-on-github.md) | Run integration branches through one tool and keep their state on GitHub | Proposed |
 | [0042](0042-write-pull-requests-for-the-person-managing-agents.md) | Write pull requests for the person managing agents | Active |
 | [0043](0043-guard-bug-classes-at-their-source.md) | Guard bug classes at their source | Active |
+| [0044](0044-discover-service-access-in-the-current-session.md) | Discover service access in the current session | Proposed |
+| [0045](0045-watch-the-ubuntu-installer-in-a-disposable-container.md) | Watch the Ubuntu installer in a disposable container | Active |
+| [0046](0046-reserve-entry-space-for-shared-instructions.md) | Reserve entry space for shared instructions | Proposed |
+| [0047](0047-limit-only-the-two-global-instruction-entry-files.md) | Limit only the two global instruction entry files | Active |
+| [0048](0048-resolve-rules-at-lookup-and-check-their-references.md) | Resolve rules at lookup and check their references | Active |
+| [0049](0049-keep-installed-topics-out-of-project-validation.md) | Keep installed topics out of project validation | Proposed |
+| [0050](0050-design-and-review-guardrails-for-ordinary-mistakes.md) | Design and review guardrails for ordinary mistakes | Active |
+| [0051](0051-use-one-constitution-across-projects-and-skills.md) | Use one constitution across projects and skills | Active |
+| [0052](0052-share-the-writing-and-checks-guides-across-projects.md) | Share the writing and checks guides across projects | Active |
+| [0053](0053-check-commits-through-a-tracked-opt-in-git-hook.md) | Check commits through a tracked opt-in Git hook | Proposed |
+| [0054](0054-route-topics-from-the-entry-and-run-checks-before-commits.md) | Route topics from the entry and run checks before commits | Active |
+| [0055](0055-distinguish-program-paths-from-citations.md) | Distinguish program paths from citations | Proposed |
+| [0056](0056-require-examples-where-shell-patterns-run.md) | Require examples where shell patterns run | Proposed |
+| [0057](0057-exercise-both-sides-of-each-pattern-check.md) | Exercise both sides of each pattern check | Active |

@@ -67,13 +67,14 @@ prints a pointer instead of invoking the wrong package manager.
 - `claude/config/settings.macos.json`: the macOS overlay merged over that seed,
   which sets auto permission mode (see [Claude Code](#claude-code)).
 - `agents/config/AGENTS.md`: seed for `~/.agents/AGENTS.md`, the global
-  instructions every agent shares. Codex reads it through a
+  instructions every agent shares. Its topic files live alongside it.
+  Codex reads it through a
   `~/.codex/AGENTS.md` symlink and Claude Code imports it.
 - `claude/config/CLAUDE.md`: seed for `~/.claude/CLAUDE.md`, which imports
   `~/.agents/AGENTS.md` first and then adds only Claude Code workflows.
-- Both instruction seeds are installed on a fresh machine and refreshed on every
-  full installer run. A differing file is backed up next to it as
-  `AGENTS.md.backup-<timestamp>` or `CLAUDE.md.backup-<timestamp>` before
+- Both instruction seeds and the shared topics are installed on a fresh machine
+  and refreshed on every full run. A differing file is backed up next to it
+  as `<name>.backup-<timestamp>` before
   replacement, with a notice naming the backup; identical files and symlinks
   are left alone.
 - `shell/common.sh`: shell commands shared by bash and zsh, including
@@ -159,8 +160,8 @@ stable branch into a record for the person who manages agents and merges
 their work, who is assumed not to be a developer: plain language above an
 optional, collapsed `## Technical details` section, a
 `## What needs your decision` section for the choices that person makes, and
-`Before merge:` and `After merge:` steps they can follow. A repository's own
-pull request rules or template win over that audience and format, and a
+`Before merge:` and `After merge:` steps they can follow. The shared writing skill delegates
+audience and format to repository pull request rules or templates. A
 repository without one gets this bootstrap's own pull request template, so
 every machine produces the same headings and closing `Before merge:` and
 `After merge:` lines. `./scripts/check.sh` fails if
@@ -182,7 +183,9 @@ that protect those areas, follow the repository's pull request review iterator.
 When the current agent runner can launch internal reviewers, it repeats fresh,
 independent, read-only reviews, each running the imported `code-review` skill
 against the target branch with the originating request as the spec, until the
-newest review reports no issues. An issue is a bug, a complete contradiction,
+newest review reports no issues. Both reviewers and the implementer use
+[Assume good faith](../skills/records/SKILL.md#assume-good-faith)
+when considering guardrails. An issue is a bug, a complete contradiction,
 or a failure of a requirement, including a request carried out only partly.
 Documentation that still describes behavior from before the pull request is
 stale and waits for the staleness cleanup. Everything else is a note, recorded
@@ -269,8 +272,8 @@ apart from four kinds of edit:
 - `research` finds software sources through `find-docs`'s source order:
   first-party docs first, Context7 only as a last resort.
 
-Where an imported skill covers the same task as a bootstrap skill or rule, the
-imported skill wins, and the bootstrap guidance defers to it:
+Use "Specificity" in the [shared constitution](../agents/config/AGENTS.md#constitution)
+to resolve overlaps. Here is how it applies to these workflows.
 
 - Pull request review, in both `git-proceed` and the repository's review
   iterator, runs `code-review`. Its Standards and Spec report replaces the
@@ -279,15 +282,14 @@ imported skill wins, and the bootstrap guidance defers to it:
   design-it-twice pattern.
 - Tests written during `git-proceed` follow `tdd`. The bootstrap's
   `test-audit` skill adds a value check and an audit workflow for existing
-  tests, and defers to `tdd` wherever both describe how to write a test.
+  tests.
 - `docs-maintenance` steps aside for the artifacts `research`,
   `improve-codebase-architecture`, and `prototype` define, and for the
   decision and bug records the bootstrap's `records` skill writes.
 
-The one exception is the shared instructions' "Approval before coding" rule.
-It applies before any imported skill starts a coding task. For example, when
-you report a bug without asking for a fix, `diagnosing-bugs` waits for your
-go-ahead before it writes its first failing test.
+The shared instructions' "Approval before coding" and "Assume good faith"
+explicitly apply inside skills. For example, when you report a bug without
+asking for a fix, `diagnosing-bugs` waits for your go-ahead before writing a test.
 
 The bootstrap's own `find-docs` skill stays the inline documentation lookup.
 It reads the vendor's first-party sources directly: the official docs site
@@ -496,6 +498,18 @@ machine. This command is the same on every platform and never installs anything:
 ./scripts/check.sh
 ```
 
+For installer development, follow [Installer watch](../.agents/skills/emi-dev-machines/rules/verification.md#installer-watch).
+Run `./scripts/watch-install.sh` with a local Docker Engine on `/var/run/docker.sock`, network access and
+a trusted `~/projects/bws-agent` checkout. The script captures both commit
+IDs before setup and copies those exact revisions into a disposable Ubuntu 24.04 container. It mounts no host directories
+and passes no credentials. It downloads real packages and removes the container
+on exit. The Ubuntu user has passwordless sudo inside that container only.
+
+The watch checks a fresh install, compares user and system files and
+backups after a second run, then checks that user settings survive a third run. It starts a
+new login shell after each run. It cannot verify macOS, other architectures,
+systemd timers, interactive sudo or steps that need account tokens.
+
 ### Step 6: Install
 
 On Ubuntu:
@@ -586,37 +600,9 @@ Both installers:
   memory and background memory consolidation disabled, and concise output; on
   reinstall, merge the seed into existing settings, preserving user-only keys
   and backing up changed files;
-- install `~/.agents/AGENTS.md` on a fresh machine and refresh it from the seed
-  on every full installer run, with the instructions every agent shares:
-  running independent work in parallel by default; the
-  required `mr-pr-description` skill and no attribution footer for pull request
-  descriptions; fetching origin and fast-forwarding the default branch before
-  starting work in a Git repository; rebasing instead of merging, including
-  rebasing a branch that conflicts with its base, the default branch or the
-  integration branch, and pushing it with
-  `--force-with-lease --force-if-includes`; merging pull requests only with
-  `gh-agent pr merge`, only into bases it allows and never by merge commit,
-  leaving pull requests into protected bases for a human; sending pull
-  requests to an integration branch by default and keeping it current without
-  asking; deleting the Python
-  environments an agent
-  created once it no longer needs them or the work is complete, while keeping
-  environments it did not create or the user asked to keep; when writing or
-  setting up database tests, running them in parallel against a local,
-  throwaway database, with a run against the hosted database kept as a
-  pre-merge check where behavior depends on it; looking up current
-  documentation with `find-docs`, from the vendor's first-party docs with
-  Context7 as a last resort, before answering any software
-  engineering question, including conceptual overviews and comparisons, and
-  before writing or changing code that uses a library, framework, or tool;
-  recording what each audit or
-  review fix teaches, and why the accepted fix won, in the
-  repository's agent guidance; and the tools
-  inventory (connected services, local service tools, Codex local tools, what
-  is not available, and confirming before any write to an external service
-  except a merge the merging rule allows and integration branch upkeep); back up a differing file next
-  to it as `AGENTS.md.backup-<timestamp>` before replacement, leaving identical
-  files and symlinks alone;
+- refresh the [shared instructions](../agents/config/AGENTS.md) and their
+  topic files on every full run. See [Codex CLI](#codex-cli) for backup,
+  symlink and upgrade behavior.
 - make `~/.codex/AGENTS.md` a symlink to `~/.agents/AGENTS.md`, so Codex reads
   the shared instructions; back up a regular file there as
   `AGENTS.md.backup-<timestamp>` before replacing it with the link, and leave
@@ -710,8 +696,8 @@ The macOS installer also:
 - installs the Go toolchain with Homebrew when its formula is missing, and runs
   `brew upgrade go` otherwise, unless the formula is pinned with `brew pin go`;
 - installs `jq` with Homebrew when its formula is not already installed;
-- installs `uv` with Homebrew when neither a `uv` on `PATH` nor the formula is
-  present;
+- installs `uv` with Homebrew when the formula is absent and no executable
+  `uv` is on `PATH` or in `~/.local/bin`;
 - installs `fnm` with Homebrew when no executable `fnm` is on `PATH` or in
   fnm's data directory and the formula is absent; it no longer installs nvm and
   never removes an existing `~/.nvm` (see [Node Versions](#node-versions));
@@ -1072,8 +1058,9 @@ and jq. macOS deliberately installs no Homebrew `python`: the uv-managed
 Python covers development, and the Command Line Tools keep `/usr/bin/python3`
 for system use.
 
-Either installer leaves an existing `uv` alone, whether it came from uv's
-installer, Homebrew, or another source. Update a standalone uv with
+Both installers use an executable `uv` on `PATH` first, then look in
+`~/.local/bin`. Python setup uses the same lookup, so a fresh install works
+before the first shell reload. Update a standalone uv with
 `uv self update` and a Homebrew uv with `brew upgrade uv`.
 
 ### Codex CLI
@@ -1171,6 +1158,25 @@ Identical files create no backup, and symlinks, including dangling ones, are
 left alone. To keep custom shared instructions across full installer runs,
 keep them in a separate file and make `~/.agents/AGENTS.md` a symlink to it.
 
+The [shared constitution](../agents/config/AGENTS.md#constitution) governs
+projects and skills on both clients. A project adds its commands and names
+the users whose experience verifies a change. Use a full installer run on
+each machine to adopt the constitution. The repository tests compare its
+principle slugs with the list used by the records tool. A skills-only refresh can leave
+new skills referring to "Specificity" while the old entry is still installed.
+If you maintain your own symlink, update its target to include the approved
+shared instructions.
+
+Full installs refresh the shared topics in `agents/config/` under `~/.agents/`
+with the same backup and symlink behavior. The entry file points to
+`database-tests.md` for database fixtures, `tools.md` for service access,
+`writing.md` for agent-facing text and `checks.md` for checks, scripts and
+hooks. The records lookup also lists matching installed topics. The
+`docs-maintenance` skill's "Saved plans" describes how agents carry a
+plan across pull requests and retire it when complete.
+Run a full install to get the topic files. A skills-only refresh leaves them
+alone.
+
 Codex reads global instructions only from `~/.codex/AGENTS.md` and cannot
 import another file, so the installer makes that path a symlink to
 `~/.agents/AGENTS.md`. Claude Code imports the same file, so both clients read
@@ -1183,107 +1189,13 @@ non-empty `~/.codex/AGENTS.override.md` over `AGENTS.md`, so the installer
 warns while that file exists. The link is always written under `~/.codex`, so
 with a custom `CODEX_HOME` Codex does not read the shared file.
 
-The shared instructions keep every agent from starting a coding task the user
-did not directly ask for. A direct request to make a change, such as "fix X",
-is the approval, and so is "proceed with this" after a change was discussed;
-the agent does not ask again. Otherwise, for example after a question, a
-problem report, a review, an investigation, or a task the agent worked out
-itself from a branch name or dirty files, the agent says what it would change, where, and how it would verify
-it, then waits for the user's go-ahead. Until then it does only read-only work:
-no edits, branches, worktrees, dependency installs, prototypes, or new tests.
-It may bring the local default branch up to date, and create the temporary
-script that the secret runner needs to run a read-only local service tool,
-outside every project, deleting it afterwards.
-This holds whether the task would run through `git-proceed` or through a
-discovery, diagnosis, testing, or prototype workflow. An approval covers the
-task to its end, including the fixes its review loop makes, and a subagent
-works under the approval given to the session that launched it.
-
-The shared instructions also tell every agent to run independent work, such as tool
-calls, searches, builds, tests, and subagents, in parallel by default, and to
-stay sequential only when one step needs another's result, when two tasks
-would edit the same files or state, or when splitting the work would lower its
-quality. They also require the `mr-pr-description` skill before writing or
-updating pull request titles or descriptions and override any client's default PR
-attribution footer, without changing commit-message trailers. Before starting a
-task in a Git repository, every agent fetches origin and fast-forwards its
-detected default branch, pulling when on that branch or updating it without
-switching an existing task branch, worktree, or detached HEAD. This includes
-Codex runs that Claude Code launches and Claude Code subagents. This
-start-of-task update never forces: failures leave the branch unchanged and work continues on the current
-state unless the user says otherwise. Agents integrate changes by rebasing,
-never with merge commits, and pull with `--rebase`. When a branch conflicts
-with the default branch, for example after another pull request merged first,
-needs changes that landed there, or is rejected because its remote moved, the
-agent rebases it onto `origin/<default>`, resolves the conflicts, reruns the
-project's checks, and pushes with `git push --force-with-lease
---force-if-includes origin HEAD`. A branch whose base is an integration
-branch is rebased onto that branch instead, as
-[Integration Branches](#integration-branches) describes.
-`--force-if-includes` matters because agents
-fetch before every task: a lease alone would compare against the just-fetched
-ref and could overwrite someone else's push. Plain `--force` and force-pushing
-the default branch stay off limits, and a lease push that is still rejected
-after one fetch, rebase, and retry is reported instead of forced. Humans still
-merge pull requests into the default branch and the other bases gh-agent
-protects. Missing origin or an undetectable default
-branch skips the step. Under the seeded workspace-write sandbox, which has no
-network access, Codex's fetch fails or asks for approval. A failed or declined
-fetch is handled like any other fetch failure. Every agent also deletes each
-Python environment it created, explicitly or as a side effect of tools such as
-`uv sync`, `uv run`, Poetry, tox, or nox, once it no longer needs it and at the
-latest before its final report. Environments that existed before the task, that
-the user created, or that the user asked to keep stay in place, as do tool
-caches, `uvx` and `uv run --with` environments, and `pipx` installs. The final
-report names what the agent removed or kept. Agents that write database tests,
-or set up or change how a project runs them, point the tests at a database on
-the local machine that the test run creates and deletes, so they need no
-secrets and can run after every change. A project's existing local setup stays.
-A new setup can bring its own database, such as PGlite in process or
-PostgreSQL in a container, or use a PostgreSQL server installed on the
-machine; PGlite serves only tests without concurrent connections. The
-bootstrap does not install PostgreSQL. An agent installs it only from apt on
-Ubuntu or Homebrew on macOS, after asking the user, preferring the production
-major version when those packages provide it, and never adds a package
-repository or signing key to get another version. Only a server started for
-the run alone, such as a container or one initialized in a temporary
-directory, may turn off `fsync`; on a server shared with other databases, the
-run creates and drops its own database. Each test or test file gets its own
-data so the runner can run them in parallel, and concurrent agents and
-worktrees use separate databases. Where
-behavior depends on the hosted database, a run against it stays as a pre-merge
-check, using the one the repository names or reporting that it names none.
-Agents add new tests to a project whose database tests run only remotely, and
-move that setup to a local database only when the task covers test setup or
-speed; otherwise they propose the move in their report. Any software
-engineering question, including a conceptual overview or a comparison, starts
-with the `find-docs` skill and a lookup of every library it names in the
-vendor's first-party docs, with Context7 only as a last resort, never an answer
-from training data. Code work does too: before the first edit,
-agents read the project's context and the version it uses, look up each API
-and pattern the change relies on, and treat passing type checks and lint as
-proof the code compiles, not that it follows the docs. Their reports name the
-sources the work relied on and flag anything built without a lookup. When an
-agent fixes an audit or review finding, it updates the guidance to point to
-the design that owns the decision, explains what still needs judgment and
-retires obsolete instructions. Unless the reason is self-evident, it explains
-why the fix won and what would justify reconsidering it. Lessons go in the repository's `AGENTS.md` or
-the files it points to, with `CLAUDE.md` kept for Claude Code-only lessons and
-a decision's rationale going into the repository's decision records when it
-keeps them. A repository without agent guidance gets an `AGENTS.md`; a
-third-party project gets the rule proposed in the report instead. One-off slips
-such as typos are skipped, an existing rule is sharpened rather than repeated,
-an audit that only reports proposes the rule with each finding, and the final
-report and pull request description name the guidance that changed. Any
-change that makes a decision or fixes a bug whose cause was not obvious, by
-any route, also writes a decision or bug record in the same change and guards
-the bug with the strongest guardrail that fits, as
-[Decision And Bug Records](#decision-and-bug-records) describes; the incident
-goes in the record, not the guidance. The file
-also carries the tools inventory: connected services, local service tools,
-Codex local tools, what is not available, and the rule to confirm before any
-write to an external service, except a merge the merging rule allows and
-integration branch upkeep.
+The [shared instructions](../agents/config/AGENTS.md) govern approval,
+parallel work, Git and pull requests, testing, documentation, records and
+service access. Use the linked source for the current rules and exceptions.
+For machine-level setup see [Integration Branches](#integration-branches)
+and [Full Test Suites](#full-test-suites). In a workspace-write sandbox
+without network access, Codex may ask for approval to fetch. A refusal
+falls under "Failures" in the shared instructions.
 
 The installer also seeds `~/.codex/hooks.json` when it is missing, adds a
 missing Git guard to an existing one, and refreshes
@@ -1403,8 +1315,8 @@ Codex copy otherwise. It needs Node.js and no packages.
 
 | Command | Behavior |
 | --- | --- |
-| `agent-records <paths>` | Lists topic files, decisions and bug records, including their Rule and Class pointers and any older lesson. Paths resolve where typed. |
-| `agent-records check` | Checks record structure, paths, class guards, links, cited IDs, topic routing, generated indexes and any entry file budget. A description of a guard does not prove coverage. |
+| `agent-records <paths>` | Lists project and installed topics, decisions and bug records. Prints the current rule and class pointer, falling back to any older lesson when resolution is incomplete. Paths resolve where typed. |
+| `agent-records check` | Checks record structure, paths, class guards, links, cited IDs, topic routing, generated indexes, entry budgets and configured Rule targets, principle tags and code references. Code can name an installer input by path and cite a rule with its path and quoted label. Installed home topics never affect the check. A description of a guard does not prove coverage. |
 | `agent-records index` | Writes the generated index tables and bug-class lists. |
 | `agent-records new bug\|decision <title>` | Creates the next numbered record from its template. |
 | `agent-records init` | Creates missing configuration, record folders, templates and the classes file. Existing files stay untouched. |
@@ -1430,9 +1342,9 @@ does not have it. The skill
 has projects skip the records check there with a message rather than fail on
 the missing command.
 
-Imported engineering skills that mention ADRs, such as
-`improve-codebase-architecture`, still write them where they say
-(`docs/adr/`), because imported skills win for the tasks they cover.
+For architecture decision records requested by a skill, follow
+"Specificity" in the [shared constitution](../agents/config/AGENTS.md#constitution).
+For example, `improve-codebase-architecture` names `docs/adr/` for its own output.
 
 ### Skill Backup Cleanup On An Upgraded Machine
 
@@ -1737,6 +1649,26 @@ failure direction. `claude/hooks/README.md` documents the details, and
 `./scripts/check.sh` runs its tests when Node.js is available.
 
 ### Project Hooks
+
+For Git commits, enable the tracked pre-commit hook once per clone on Ubuntu
+or macOS. First run `git config --show-origin --get core.hooksPath` and
+inspect the current hooks directory (`git rev-parse --git-path hooks`).
+If you already use custom hooks, keep them and arrange for your existing
+pre-commit hook to run `.githooks/pre-commit` as well. In a fresh clone
+without custom hooks run:
+
+```sh
+git config --local core.hooksPath .githooks
+git config --get core.hooksPath
+```
+
+The second command should print `.githooks`. Git resolves the relative path
+in each worktree. The installer leaves this setting to the clone owner.
+Before a commit, the hook runs `./scripts/check.sh` on the working tree,
+including unstaged changes. It shows waits for the suite slot and reports
+failures, which stop the commit. Fix the reported problem and commit again.
+The agent hooks below run separately, so finishing a turn that includes a
+commit can take another full check.
 
 This repository opts in through `.claude/settings.json` for Claude Code and
 `.codex/hooks.json` for Codex. Both configurations run the repository's copy

@@ -3,7 +3,7 @@
 - **Found:** 2026-11-20, in PR #14 (review)
 - **Fixed in:** PR #14
 - **Area:** `agents/config/AGENTS.md`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/docs.md`, the bullet "When guidance encodes a choice the owner made" ("Before finishing a rule that decides what counts as a user's request or approval")
+- **Rule:** [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Approval boundaries"
 
 ## Symptom
 
@@ -26,9 +26,3 @@ this") now counts as approval, and only a task the agent works out itself,
 from a branch name or dirty files with no instruction to go ahead, needs
 approval. `rules/docs.md` now requires testing any rule about what counts as
 a request or approval against the owner's own words.
-
-## How to avoid it
-
-Before finishing a rule that decides what counts as a request or approval,
-test it against the owner's own phrasing from the conversation that produced
-it.

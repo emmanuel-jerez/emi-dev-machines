@@ -3,7 +3,7 @@
 - **Found:** 2026-11-11, in PR #2 (review)
 - **Fixed in:** PR #2
 - **Area:** `scripts/install.sh`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/security-env.md` (replace an installed toolchain by unpacking beside it and restoring from every exit path)
+- **Rule:** [Security and environment rules](../../.agents/skills/emi-dev-machines/rules/security-env.md) "Staging"
 
 ## Symptom
 
@@ -16,7 +16,3 @@ The upgrade moves the old toolchain into a root-owned staging directory beside `
 ## Fix
 
 The staging directory is opened (`sudo chmod 755`) so the trap can see inside it. The EXIT trap moves `staging/previous` back to `/usr/local/go` whenever the destination is missing, before any cleanup, and HUP, INT, and TERM exit through that trap.
-
-## How to avoid it
-
-When swapping an installed tree, restore the previous copy from every exit path, signals included, and make sure the code that checks a privileged staging directory can read it.

@@ -1,6 +1,6 @@
 # 0030. Keep this repository's records with the in-tree tool and the local rules as topics
 
-- **Status:** Active, amended by [0043](0043-guard-bug-classes-at-their-source.md): use the in-tree tool for all commands and keep only the entry file budget
+- **Status:** Active, amended by [0043](0043-guard-bug-classes-at-their-source.md), then [0054](0054-route-topics-from-the-entry-and-run-checks-before-commits.md): the project entry routes topics and a Git hook runs the existing check
 - **Date:** 2026-11-24
 - **Decided by:** the implementer, confirmed by the owner on 2026-12-04; the owner approved adopting records here and backfilling them
 - **Where:** PR #16; `AGENTS.md` "Decision And Bug Records"; `.agents/records.json`

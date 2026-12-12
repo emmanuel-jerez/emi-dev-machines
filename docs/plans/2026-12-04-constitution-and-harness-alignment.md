@@ -271,24 +271,27 @@ Check these before relying on them; report what you find.
 
 ## Progress
 
-The owner requested the design-first review across both projects on 2026-12-11. D0043 covers the overlap below, ahead of the broader rollout. It records the confirmation of D0029 and D0030. The owner waived step 5.2 for D0043 alone on 2026-12-11. The installer watch remains required for later changes to installed code. Resume the broader rollout with the remaining confirmations in step 1.0 when requested. Keep the app’s independent constitution and records check until step 7’s dependencies are met.
+The owner requested the design-first review across both projects on 2026-12-11. D0043 covers the overlap below, ahead of the broader rollout. It records the confirmation of D0029 and D0030. The owner waived step 5.2 for D0043 alone on 2026-12-11. The installer watch remains required for later changes to installed code. On 2026-12-11 the owner requested “git proceed with all” for the remaining steps, including 5.2. Keep the app’s independent constitution and records check until step 7’s dependencies are met.
 
 | Step | State | PR |
 |---|---|---|
 | Plan | merged | #30 |
-| 1.0 Record the owner's confirmations | D0029 and D0030 confirmed. D0027 and D0028 remain. | #34 |
-| 1.1 Fix the drift | not started | |
-| 5.2 Installer watch (lands here, before 1.2) | not started | |
-| 1.2 Move reference material out | not started | |
-| 1.3 Copies become pointers | not started | |
-| 1.4 Rules about classes | not started | |
+| 1.0 Record the owner's confirmations | All four confirmations recorded. D0043 already superseded D0029 and amended D0030. | #34, #36 |
+| 1.1 Fix the drift | Local checks and live service discovery documented. | #37 |
+| 5.2 Installer watch | Ubuntu installer exercised in a disposable container. | #38 |
+| 1.2 Move reference material out | Service access and database test guides installed beside the shared instructions. | #39 |
+| 1.3 Copies become pointers | Shared rules linked from their callers and the installer reference. | #40 |
+| 1.4 Rules about classes | Generalized recurring failure modes and capped the two entry files. | #41 |
 | 2.1 Cut the Guard machinery | implemented in D0043, migration notices retained | #34 |
 | 2.2 Classes name their guard | implemented in D0043 | #34 |
-| 2.3 Rules instead of lessons | D0043 makes lessons optional and prints Rule pointers. Resolution, tags and topic routing remain. | #34 |
-| 3.1 Constitution and floor | not started | |
-| 4.1 Global writing and checks | not started | |
-| 4.2 This repository's structure | not started | |
-| 4.3 One rule per bullet, tagged | not started | |
-| 5.1 Verification is watching | D0043 adds the working-results rule and PR evidence. Repoint it when the constitution moves. | #34 |
-| 6 Check cases | not started | |
+| 2.3 Rules instead of lessons | D0043 made lessons optional. Lookups now resolve labels and route shared topics. The new checks are ready for file-by-file adoption. Implementers and reviewers apply the owner's good-faith standard to guardrails. | #42 |
+| 3.1 Constitution and floor | Added the agreed constitution to the shared instructions and compared its slugs with the records tool. | #43 |
+| 4.1 Global writing and checks | The installer now ships writing and check guides for agents to read on demand. Saved plan guidance now covers evidence and progress. | #44 |
+| 4.2 This repository's structure | The entry point routes topics. A tracked pre-commit hook checks the working tree when enabled in a clone. | #45 |
+| 4.3a Shared instructions and topics | Tagged both seeds and the installed topics. Enabled source citations and resolved the first record group. | #46 |
+| 4.3b Project entry | Tagged the project entry and linked the PATH and portability records to live guidance. | #47 |
+| 4.3c Project rules | Linked all bug records to current guidance and converted the four project rule files. | #48 |
+| 4.3d Bootstrap skills | Converted and enabled checks for all ten bootstrap skills. The seven imported skills are unchanged. | #49 |
+| 5.1 Verification is watching | D0043 established the verification rule in #34. Step 6, the PR record and both templates now ask for observations and gaps. | #50 |
+| 6 Check cases | Each shell pattern runs a matching example and a near miss. Review verdicts are checked independently. Next is 7 after this integration reaches main and the full installer runs. | [PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Atest%2Fcheck-pattern-examples) |
 | 7 Fantasy app alignment | not started | |

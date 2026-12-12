@@ -1,12 +1,12 @@
 {
   "entry": "AGENTS.md",
-  "router": ".agents/skills/emi-dev-machines/SKILL.md",
   "topics": ".agents/skills/emi-dev-machines/rules",
   "decisions": "docs/decisions",
   "bugs": "docs/bugs",
   "classes": "docs/bugs/classes.md",
   "documents": [
     "README.md",
+    ".agents/skills/emi-dev-machines/SKILL.md",
     "CLAUDE.md",
     "docs/reference.md",
     "docs/agents/issue-tracker.md",
@@ -14,6 +14,46 @@
     ".agents/skills/emi-dev-machines/workflows/durable-execution.md",
     ".agents/skills/emi-dev-machines/workflows/mr-review-loop.md",
     ".agents/skills/emi-dev-machines/workflows/system-mr-review.md"
+  ],
+  "tagged": {
+    "agents/config/AGENTS.md": {
+      "except": [
+        "Constitution"
+      ]
+    },
+    "agents/config/checks.md": {},
+    "agents/config/database-tests.md": {},
+    "agents/config/tools.md": {},
+    "agents/config/writing.md": {},
+    "claude/config/CLAUDE.md": {},
+    "AGENTS.md": {},
+    ".agents/skills/emi-dev-machines/rules/docs.md": {},
+    ".agents/skills/emi-dev-machines/rules/git.md": {},
+    ".agents/skills/emi-dev-machines/rules/security-env.md": {},
+    ".agents/skills/emi-dev-machines/rules/verification.md": {},
+    "skills/docs-maintenance/SKILL.md": {},
+    "skills/find-docs/SKILL.md": {},
+    "skills/git-proceed/SKILL.md": {},
+    "skills/github-pr/SKILL.md": {},
+    "skills/mr-pr-description/SKILL.md": {},
+    "skills/pnpm-only/SKILL.md": {},
+    "skills/records/SKILL.md": {},
+    "skills/slack-block-kit/SKILL.md": {},
+    "skills/slack-formatting/SKILL.md": {},
+    "skills/test-audit/SKILL.md": {}
+  },
+  "ruleRecords": [
+    "docs/bugs/*.md"
+  ],
+  "codeReferences": [
+    "scripts/**/*.sh",
+    "tests/test-install.sh",
+    "hooks/**/*.mjs",
+    "hooks/**/*.sh",
+    "bin/*",
+    ".githooks/*",
+    "shell/*",
+    "skills/*/scripts/*.mjs"
   ],
   "citers": [
     "scripts/**/*.sh",
@@ -23,7 +63,9 @@
     "bin/*"
   ],
   "budgets": {
-    "entry": { "file": 9000 }
+    "entry": {
+      "file": 9000
+    }
   },
   "checkAreas": true
 }

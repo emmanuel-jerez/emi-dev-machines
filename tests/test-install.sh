@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installer behavior tests. These run against a temporary HOME and never touch
-# the real machine, so they are safe on Ubuntu, on Alpine in CI, and on macOS.
+# the real machine, so they are safe on Ubuntu, on Alpine, and on macOS.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -123,7 +123,7 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
       printf 'install_bws_agent\n' >> "$installer_trace"
       return "$bws_agent_status"
     }
-    # Minimal CI environments may omit USER. Exercise the completion message
+    # Minimal environments may omit USER. Exercise the completion message
     # under nounset even when the developer's shell normally supplies it.
     unset USER
     main > "$temp_root/installer-output"
@@ -340,13 +340,7 @@ EOF
   : > "$FNM_DOWNLOAD_LOG"
   fnm_bin="$FNM_DIR/fnm"
   # Do not depend on whether the host already has fnm installed.
-  command() {
-    if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
-      PATH="${test_fnm_path:+$test_fnm_path:}$FNM_DIR" builtin command "$@"
-      return "$?"
-    fi
-    builtin command "$@"
-  }
+  type() { PATH="${test_fnm_path:+$test_fnm_path:}$FNM_DIR" builtin type "$@"; }
   uname() {
     if [[ "${1:-}" == -m ]]; then printf '%s\n' "$test_arch"; else "$real_uname" "$@"; fi
   }
@@ -397,6 +391,13 @@ EOF
     rm "$fnm_bin"
   done
 
+  (
+    cd "$HOME"
+    FNM_DIR=./tools
+    install_fnm
+    install_node_runtime
+    [[ "$node_bin_dir" == fnm-fixture ]] || fail "lost the relative fnm install path"
+  )
   test_arch=aarch64
   test_hash="$FNM_ARM64_ZIP_SHA256"
   install_fnm
@@ -446,13 +447,7 @@ for installer in "$repo_root/scripts/install.sh" "$repo_root/scripts/install-mac
   export FNM_NODE_BIN="$FNM_DIR/node-versions/v26.13.1/installation/bin"
   export FNM_FAIL=""
   mkdir -p "$FNM_DIR" "$FNM_NODE_BIN"
-  command() {
-    if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
-      PATH="$FNM_DIR" builtin command "$@"
-      return "$?"
-    fi
-    builtin command "$@"
-  }
+  type() { PATH="$FNM_DIR" builtin type "$@"; }
   cat > "$FNM_DIR/fnm" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$FNM_LOG"
@@ -490,13 +485,7 @@ EOF
   mkdir -p "$broken_fnm_dir"
   printf 'not a program\n' > "$broken_fnm_dir/fnm"
   chmod 644 "$broken_fnm_dir/fnm"
-  command() {
-    if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
-      PATH="$broken_fnm_dir" builtin command "$@"
-      return "$?"
-    fi
-    builtin command "$@"
-  }
+  type() { PATH="$broken_fnm_dir" builtin type "$@"; }
   : > "$FNM_LOG"
   # Covers part of B0010: install_node_runtime skips a non-executable fnm; no
   # test runs install_fnm with one on PATH.
@@ -586,20 +575,14 @@ EOF
   : > "$UV_INSTALLER_LOG"
   uv_bin="$HOME/.local/bin/uv"
   # Do not depend on whether the host already has uv installed.
-  command() {
-    if [[ "${1:-}" == -v && "${2:-}" == uv ]]; then
-      PATH="${test_uv_path:+$test_uv_path:}$HOME/.local/bin" builtin command "$@"
-      return "$?"
-    fi
-    builtin command "$@"
-  }
+  type() { PATH="${test_uv_path:+$test_uv_path:}$HOME/.local/bin" builtin type "$@"; }
   curl() {
     [[ "$*" == *"https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-installer.sh" ]] || return 1
     [[ "$download_ok" == true ]] || return 1
     while [[ "$1" != --output ]]; do shift; done
     cat > "$2" <<'FIXTURE'
 printf 'dir=%s no-modify-path=%s args=%s\n' "$UV_INSTALL_DIR" "$UV_NO_MODIFY_PATH" "$*" >> "$UV_INSTALLER_LOG"
-printf '#!/bin/sh\necho uv-fixture\n' > "$UV_INSTALL_DIR/uv"
+printf '#!/bin/sh\necho uv-fixture "$@"\n' > "$UV_INSTALL_DIR/uv"
 chmod 755 "$UV_INSTALL_DIR/uv"
 FIXTURE
   }
@@ -617,6 +600,13 @@ FIXTURE
   download_ok=false
   install_uv || fail "did not preserve uv on PATH"
   [[ ! -e "$uv_bin" ]] || fail "shadowed existing uv on PATH"
+  (
+    cd "$temp_root"
+    unset -f type
+    PATH=uv-existing
+    install_uv
+    [[ "$(install_python_runtime)" == existing-uv ]] || fail "lost uv on a relative PATH"
+  )
   test_uv_path=""
 
   download_ok=true
@@ -625,6 +615,13 @@ FIXTURE
   [[ "$("$uv_bin")" == uv-fixture ]] || fail "uv was not installed into ~/.local/bin"
   assert_line "dir=$HOME/.local/bin no-modify-path=1 args=--quiet" "$UV_INSTALLER_LOG"
   assert_no_temp_left 'uv install'
+  # The installing shell has not reloaded its profile yet.
+  (
+    unset -f type
+    PATH="$temp_root/empty"
+    [[ "$(install_python_runtime)" == "uv-fixture python install $UV_PYTHON_VERSION" ]] ||
+      fail "Python setup could not run the uv just installed outside PATH"
+  )
 
   download_ok=false
   : > "$UV_INSTALLER_LOG"
@@ -654,24 +651,24 @@ FIXTURE
 # and installs fnm with Homebrew unless an fnm is already there.
 (
   source "$repo_root/scripts/install-macos.sh"
+  export HOME="$temp_root/brew-home"
   brew_log="$temp_root/brew.log"
+  uv_state=on-path
   path_fnm="$temp_root/brew-test-fnm/fnm"
   mkdir -p "$(dirname "$path_fnm")"
   printf '#!/bin/sh\n' > "$path_fnm"
   chmod 755 "$path_fnm"
-  command() {
-    if [[ "${1:-}" == -v && "${2:-}" == uv ]]; then return 0; fi
-    if [[ "${1:-}" == -v && "${2:-}" == fnm ]]; then
-      [[ "$fnm_state" == on-path ]] || return 1
-      printf '%s\n' "$path_fnm"
-      return 0
-    fi
-    builtin command "$@"
+  type() {
+    case "$2" in
+      uv) [[ "$uv_state" == on-path ]] && printf '%s\n' /bin/sh ;;
+      fnm) [[ "$fnm_state" == on-path ]] && printf '%s\n' "$path_fnm" ;;
+    esac
   }
   brew() {
     case "$*" in
       'list --formula go') [[ "$go_state" != missing ]] ;;
       'list --formula jq') return 0 ;;
+      'list --formula uv') return 1 ;;
       'list --formula fnm') [[ "$fnm_state" == formula ]] ;;
       'list --pinned --formula') if [[ "$go_state" == pinned ]]; then printf 'go\n'; fi ;;
       *) printf '%s\n' "$*" >> "$brew_log" ;;
@@ -700,6 +697,14 @@ FIXTURE
     [[ "$(cat "$brew_log")" == "$expected" ]] ||
       fail "macOS fnm in state $fnm_state ran: $(cat "$brew_log")"
   done
+  uv_state=missing
+  fnm_state=missing
+  export FNM_DIR="$HOME/.local/share/fnm"
+  mkdir -p "$HOME/.local/bin/uv" "$FNM_DIR/fnm"
+  : > "$brew_log"
+  install_homebrew_packages
+  assert_line 'install uv' "$brew_log"
+  assert_line 'install fnm' "$brew_log"
 )
 
 # Exercise the Ubuntu Go installer with bounded download, signature, and sudo
@@ -1652,6 +1657,12 @@ for client in agents claude; do
   cmp -s "$seed" "$instructions" || fail "$client instructions did not match the seed"
   [[ ! -s "$instructions_stdout" && ! -s "$instructions_stderr" ]] ||
     fail "fresh $client instructions install printed output"
+  if [[ "$client" == agents ]]; then
+    for topic in database-tests.md tools.md writing.md checks.md; do
+      cmp -s "$repo_root/agents/config/$topic" "$HOME/.agents/$topic" ||
+        fail "missing or outdated shared topic $topic"
+    done
+  fi
   if [[ "$client" == claude ]]; then
     [[ "$(head -n 1 "$instructions")" == '@~/.agents/AGENTS.md' ]] ||
       fail "Claude instructions must import the shared instructions first"
@@ -2462,7 +2473,7 @@ printf "fnm node wins over an nvm node the user's rc loaded\n"
 # data directory holds none. Call the loader directly with a fake Homebrew
 # prefix: the full block would run the host's real brew shellenv.
 brew_fnm_prefix="$temp_root/brew-fnm-prefix"
-mkdir -p "$brew_fnm_prefix/bin"
+mkdir -p "$brew_fnm_prefix/bin" "$temp_root/no-fnm/fnm"
 cp "$fnm_shell_dir/fnm" "$brew_fnm_prefix/bin/fnm"
 resolved_brew_fnm="$(env -u FNM_MULTISHELL_PATH -u FNM_TEST_SHELL HOME="$fnm_shell_home" \
   FNM_DIR="$temp_root/no-fnm" HOMEBREW_PREFIX="$brew_fnm_prefix" PATH="/usr/bin:/bin" bash -c "

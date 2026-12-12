@@ -19,15 +19,19 @@ machine brings it up to date without overwriting your own changes.
 
 - **Developer tools**: Node.js (the newest Node 26 through fnm on both
   platforms, moved forward on every run), pnpm, the latest stable Go, jq, uv
-  with Python 3.14, and the Claude Code and Codex CLIs. Downloads are pinned to
+  with Python 3.14, and the Claude Code and Codex CLIs. Python setup can use
+  a newly installed uv before you reload the shell. Downloads are pinned to
   a version, or for Go to its signing key, and checked before they are
   installed, except Node itself: fnm downloads it without checking a checksum
   (fnm itself is checked, by checksum on Ubuntu and by Homebrew on macOS).
   nvm is no longer installed; the reference explains how to move a Mac off it.
 - **Shared agent skills and instructions**: one set of skills in `skills/` and
   one set of global instructions, installed for both Claude Code and Codex, so
-  both agents follow the same workflows (git, pull requests, docs, testing,
-  code review). Pull request work runs through the `git-proceed` workflow by
+  both agents build and review tools for ordinary mistakes and follow the same workflows (git, pull requests, docs, testing,
+  code review). The shared constitution applies to each project and skill.
+  It makes checking the result and reporting what happened part of delivery.
+  Run the full installer to pick it up on an existing machine. The shared instructions point to separate guides for database
+  tests, service access, writing and checks in `~/.agents/`. Pull request work runs through the `git-proceed` workflow by
   default unless you say otherwise. On GitHub, agents send pull requests to an
   integration branch, merge them there, and fix their own conflicts, so you
   squash-merge one integration pull request into `main` when you are ready.
@@ -35,7 +39,7 @@ machine brings it up to date without overwriting your own changes.
   starting a coding task you did not directly ask for. Full test suites take
   turns on a machine, through the `suite-slot` command. Where a repository
   keeps records, they record its decisions and non-obvious bugs, and they
-  use `agent-records` to find the relevant rules. Agents address recurring
+  use `agent-records` to read current rules and find project and shared guides. Agents address recurring
   causes in the design, retire redundant checks and report what they saw
   working and what they could not verify.
 - **Guardrails**: Claude Code sessions start in auto mode on macOS and in
@@ -152,6 +156,12 @@ This only validates the files and never changes the machine:
 ```sh
 ./scripts/check.sh
 ```
+
+To check this repository automatically before committing, follow
+[Project Hooks](docs/reference.md#project-hooks) once per clone.
+
+For installer development, the separate [Ubuntu watch](docs/reference.md#step-5-validate-the-checkout)
+runs the installer in a disposable Docker container.
 
 ### 6. Run the installer
 

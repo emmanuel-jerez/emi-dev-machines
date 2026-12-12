@@ -3,7 +3,7 @@
 - **Found:** 2026-11-18, in PR #11 (review)
 - **Fixed in:** PR #11
 - **Area:** `skills/find-docs/SKILL.md`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/docs.md`, the bullet "Keep one skill's sections consistent with each other"
+- **Rule:** [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Rule boundaries"
 - **Class:** [Guidance that disagrees on a boundary case](classes.md#guidance-that-disagrees-on-a-boundary-case)
 
 ## Symptom
@@ -26,8 +26,3 @@ appear: they can confirm an exact signature but never count as the lookup on
 their own, with a pointer to "Before writing code". `rules/docs.md` gained a
 rule that when one section says an item does not count, every other list in
 the skill that names it carries the same qualification.
-
-## How to avoid it
-
-When a skill excludes an item in one section, qualify that item in every
-other list in the skill that names it.

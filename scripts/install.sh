@@ -84,12 +84,11 @@ install_system_packages() {
 # block loads `fnm env`, so this step never edits rc files.
 install_fnm() (
   set -e
-  local fnm_dir destination archive checksum existing actual temp_dir
+  local fnm_dir destination archive checksum actual temp_dir
 
   fnm_dir="$(fnm_install_dir)"
   destination="$fnm_dir/fnm"
-  existing="$(installed_fnm)"
-  if [[ -f "$existing" && -x "$existing" ]]; then
+  if installed_fnm >/dev/null; then
     return 0
   fi
   if [[ -e "$destination" || -L "$destination" ]]; then
@@ -264,13 +263,8 @@ install_go() (
 # shell integration owns PATH, so the installer must not edit rc files.
 install_uv() (
   set -e
-  local destination="$HOME/.local/bin/uv"
-  local existing actual temp_dir
-
-  # bash's `command -v` also reports a non-executable file on PATH.
-  existing="$(command -v uv 2>/dev/null)" || existing=""
-  if [[ "$existing" == /* && -f "$existing" && -x "$existing" ]] ||
-    [[ -f "$destination" && -x "$destination" ]]; then
+  local destination="$HOME/.local/bin/uv" actual temp_dir
+  if installed_uv >/dev/null; then
     return 0
   fi
   if [[ -e "$destination" || -L "$destination" ]]; then
