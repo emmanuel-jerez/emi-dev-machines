@@ -157,6 +157,9 @@ This only validates the files and never changes the machine:
 ./scripts/check.sh
 ```
 
+To check this repository automatically before committing, follow
+[Project Hooks](docs/reference.md#project-hooks) once per clone.
+
 For installer development, the separate [Ubuntu watch](docs/reference.md#step-5-validate-the-checkout)
 runs the installer in a disposable Docker container.
 

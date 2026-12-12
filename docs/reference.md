@@ -1650,6 +1650,26 @@ failure direction. `claude/hooks/README.md` documents the details, and
 
 ### Project Hooks
 
+For Git commits, enable the tracked pre-commit hook once per clone on Ubuntu
+or macOS. First run `git config --show-origin --get core.hooksPath` and
+inspect the current hooks directory (`git rev-parse --git-path hooks`).
+If you already use custom hooks, keep them and arrange for your existing
+pre-commit hook to run `.githooks/pre-commit` as well. In a fresh clone
+without custom hooks run:
+
+```sh
+git config --local core.hooksPath .githooks
+git config --get core.hooksPath
+```
+
+The second command should print `.githooks`. Git resolves the relative path
+in each worktree. The installer leaves this setting to the clone owner.
+Before a commit, the hook runs `./scripts/check.sh` on the working tree,
+including unstaged changes. It shows waits for the suite slot and reports
+failures, which stop the commit. Fix the reported problem and commit again.
+The agent hooks below run separately, so finishing a turn that includes a
+commit can take another full check.
+
 This repository opts in through `.claude/settings.json` for Claude Code and
 `.codex/hooks.json` for Codex. Both configurations run the repository's copy
 of `git-guard.mjs`, alongside the installed one, and the same check scripts for sessions opened here:

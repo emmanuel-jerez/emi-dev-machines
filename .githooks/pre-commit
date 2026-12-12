@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -eu
+# Installer fixtures create their own Git repositories and indexes.
+unset $(git rev-parse --local-env-vars)
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+# Keep suite-slot's wait notice visible while hiding successful check output.
+if ! ./bin/suite-slot bash -c './scripts/check.sh >"$1" 2>&1' bash "$log"; then
+  cat "$log" >&2
+  echo 'pre-commit: fix the working tree errors above and commit again.' >&2
+  exit 1
+fi

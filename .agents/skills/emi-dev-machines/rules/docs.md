@@ -22,7 +22,7 @@
 - Document both supported platforms. When behavior differs between Ubuntu and
   macOS, say which platform each command and each installer bullet applies to
   rather than describing one platform as the default.
-- **Owner choices:** Preserve the allowed options and their relative weight. Never add a rejected fallback or invent a preference between equal choices.
+- **Owner choices:** Preserve the allowed options and their relative weight. Link approved decisions to any separate implementation proposals so their status stays clear. Never add a rejected fallback or invent a preference between equal choices.
 - **Approval boundaries:** Test approval against the owner’s words and equivalent requests. Keep examples distinct from the condition. A rule must accept the instruction it came from (B0025).
 - When a skill, workflow, or seed depends on a rule defined elsewhere, name
   that rule by its exact heading. Identify policy once at the start of a

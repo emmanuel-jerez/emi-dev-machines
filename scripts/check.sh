@@ -16,6 +16,7 @@ fail() {
 }
 
 shell_files=(
+  .githooks/pre-commit
   scripts/check.sh
   scripts/watch-install.sh
   scripts/install.sh
@@ -273,7 +274,7 @@ fi
 for shell_file in "${shell_files[@]}"; do
   bash -n "$repo_root/$shell_file"
   case "$shell_file" in
-    bin/* | hooks/project/*) [[ -x "$repo_root/$shell_file" ]] || fail "$shell_file is not executable" ;;
+    bin/* | hooks/project/* | .githooks/*) [[ -x "$repo_root/$shell_file" ]] || fail "$shell_file is not executable" ;;
   esac
 done
 

@@ -11,7 +11,7 @@ When this repository is the active workspace:
 
 1. Read `AGENTS.md`, the primary agent guidance. Claude Code loads it through
    the `@AGENTS.md` import in `CLAUDE.md`, which adds only Claude-specific notes.
-2. Read only the relevant rule files below.
+2. Read the relevant topics in [Where the rules live](../../../AGENTS.md#where-the-rules-live).
 3. Prefer the repository's checked-in installer and documentation contracts over
    generic setup advice.
 4. Treat every installer change as affecting a fresh machine and potentially an
@@ -44,18 +44,9 @@ belongs to both, put it in the shared file rather than editing two copies.
 
 ## Rule Loading
 
-Each rules file starts with an `Applies to` line naming the files it covers,
-which `agent-records` uses to route a lookup; a new rules file needs one too.
-Read when relevant:
-
-- `rules/git.md` for branches, worktrees, commits, pushes, or GitHub pull
-  requests.
-- `rules/security-env.md` for BWS, credentials, privileged commands, remote
-  artifacts, package installation, or global configuration.
-- `rules/docs.md` for README files, setup notes, skills, workflows, the
-  instruction seeds, examples, or CLI behavior.
-- `rules/verification.md` for shell scripts, installer changes, checks, or
-  tests.
+Read [Where the rules live](../../../AGENTS.md#where-the-rules-live) for the topic table.
+Start each new topic with an `Applies to` line and add it to that table so both
+the records lookup and readers of the entry file can find it.
 
 Use `workflows/durable-execution.md` for changes that span multiple pull
 requests, materially alter host security, or need a durable resume point.

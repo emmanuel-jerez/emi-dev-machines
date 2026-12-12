@@ -66,7 +66,7 @@ repository:
   agent-guidance-audit.md requires, and every other lesson in the rules file
   for its topic under .agents/skills/emi-dev-machines/rules/, including a
   lesson about a workflow or a bootstrap skill. When no rules file fits, add
-  one with an `Applies to` line and list it under Rule Loading in SKILL.md. These are the reviewers'
+  one as SKILL.md "Rule Loading" describes. These are the reviewers'
   standards sources, so later reviews check the rule as well as the fix.
 - A lesson belongs to its fix: it moves with the fix when a narrowing breaks
   the fix out, and it goes when a redesign replaces the fix.
