@@ -1658,7 +1658,7 @@ for client in agents claude; do
   [[ ! -s "$instructions_stdout" && ! -s "$instructions_stderr" ]] ||
     fail "fresh $client instructions install printed output"
   if [[ "$client" == agents ]]; then
-    for topic in database-tests.md tools.md; do
+    for topic in database-tests.md tools.md writing.md checks.md; do
       cmp -s "$repo_root/agents/config/$topic" "$HOME/.agents/$topic" ||
         fail "missing or outdated shared topic $topic"
     done

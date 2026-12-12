@@ -95,3 +95,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0049](0049-keep-installed-topics-out-of-project-validation.md) | Keep installed topics out of project validation | Proposed |
 | [0050](0050-design-and-review-guardrails-for-ordinary-mistakes.md) | Design and review guardrails for ordinary mistakes | Active |
 | [0051](0051-use-one-constitution-across-projects-and-skills.md) | Use one constitution across projects and skills | Active |
+| [0052](0052-share-the-writing-and-checks-guides-across-projects.md) | Share the writing and checks guides across projects | Active |

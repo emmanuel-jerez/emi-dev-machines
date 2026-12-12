@@ -57,6 +57,14 @@ does not question.
 - When implementing, treat every specific the plan does not mark as verified
   as a lead, including in older plans, and confirm it before building on it.
   If one is wrong, correct the plan in the same branch and say so in the PR.
-- Follow the repository's plan lifecycle, such as marking an item complete or
-  deleting the plan with its final PR. Do not invent one if the repository
-  defines none.
+- Open a plan with a title, status, source revisions, audience and origin.
+  In "Start here" give the objective, scope, approval, dependencies and
+  verification the next agent needs before acting.
+- Separate "Owner decisions" from "Evidence" so a lead cannot become a
+  decision. Give each numbered step a checkable "Done" condition.
+- Put remaining assumptions under "Not verified" and deferred work under
+  "Later" so neither silently widens the task.
+- Update "Progress" in each pull request with the state, pull request and
+  next step. Follow the project's plan lifecycle where defined. By default,
+  move lasting decisions into their records and delete the completed plan
+  with the final pull request, updating links to it.
