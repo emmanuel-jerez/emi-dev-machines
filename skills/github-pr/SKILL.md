@@ -39,7 +39,7 @@ Exit codes: `0` ok, `1` error, `2` usage error, `3` denied by policy.
 
 ## Authentication
 
-- **Authentication:** gh-agent fetches its GitHub token from Bitwarden Secrets Manager on every run, through `~/.config/bws/gh-agent.env`. Run it directly, from any directory. It needs no `bws-secret-run` wrapper and no token in the environment. git uses the same token for `https://github.com` through gh-agent's credential helper, so `git push` needs nothing extra. (Principle: cause)
+- **Credential helper:** gh-agent fetches its GitHub token from Bitwarden Secrets Manager on every run, through `~/.config/bws/gh-agent.env`. Run it directly, from any directory. It needs no `bws-secret-run` wrapper and no token in the environment. git uses the same token for `https://github.com` through gh-agent's credential helper, so `git push` needs nothing extra. (Principle: cause)
 
 - **BWS files:** Never read, print, or edit `~/.config/bws/gh-agent.env`. (Principle: cause)
 - **Token:** Never set `GH_AGENT_TOKEN`, and never pass a token as an argument. (Principle: cause)

@@ -71,7 +71,7 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 ## Workflow
 
 - **Step 1 · Repository state:** Inspect the current path, branch, worktrees, remotes, dirty files, default base and forge host. (Principle: know)
-- **GitHub protection:** With `gh-agent` installed, check the `Rulesets` line of `gh-agent status`. When it reports none, report `UNPROTECTED MAIN` in the branch and worktree update because GitHub shows nothing that would stop an agent’s push to the default branch. (Principle: true)
+- **GitHub protection:** On GitHub with `gh-agent` installed, check the `Rulesets` line of `gh-agent status`. When it reports none, report `UNPROTECTED MAIN` in the branch and worktree update because GitHub shows nothing that would stop an agent’s push to the default branch. (Principle: true)
 - **Matching work:** Check open PRs and remote branches for the requested objective or plan item. Reuse a matching source branch and its PR to avoid duplicates. (Principle: less)
 - **Step 2 · Branch name:** Derive `<type>/<kebab-case-slug>` from the task. Common types are `feat`, `fix`, `docs`, `chore`, `refactor` and `test`. (Principle: know)
 - **Step 3 · Worktree:** From the primary clone run `git fetch` and choose a sibling path outside the primary checkout, such as `../<repo-name>-<branch-slug>`. Create it as below and `cd` into it before implementation. See "Ground Rules" for an existing isolated worktree. (Principle: cause)
@@ -142,14 +142,14 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 
 ## Existing PR Follow-ups
 
-- **Existing request:** Use the existing PR for the branch unless the user explicitly requests a second PR. After pushing follow-up changes. (Principle: less)
+- **Existing request:** Use the existing PR for the branch unless the user explicitly requests a second PR. (Principle: less)
 
-- **Description revisions:** Revise the description through [PR Record](#pr-record) when commits change scope, behavior, verification, risks, screenshots, rollout, migration notes or user-facing details. Include commands run for the follow-up. (Principle: one-truth)
-- **Revision report:** Mention in the final response whether the existing PR description was updated or why no description update was needed. (Principle: true)
+- **Description revisions:** After pushing follow-up changes, revise the description through [PR Record](#pr-record) when commits change scope, behavior, verification, risks, screenshots, rollout, migration notes or user-facing details. Include commands run for the follow-up. (Principle: one-truth)
+- **Revision report:** After pushing follow-up changes, mention in the final response whether the existing PR description was updated or why no description update was needed. (Principle: true)
 
 ### Conflicts With the Base Branch
 
-- **Conflict handling:** When the PR cannot merge because it conflicts with its base, usually because another PR merged first, follow the shared instructions' "When to rebase" and "Pushing rewritten history" rules. This workflow adds. (Principle: know)
+- **Conflict handling:** When the PR cannot merge because it conflicts with its base, usually because another PR merged first, follow the shared instructions' "When to rebase" and "Pushing rewritten history" rules. Complete the following three steps. (Principle: know)
 
 - **Step 1 · Rebase:** Rebase in a task worktree for the source branch, with `integration-branch rebase` when the base is an integration branch. If step 16 already removed it, recreate it from the primary clone with `git worktree add <path> <branch-name>`, as in step 3. (Principle: cause)
 - **Step 2 · Recheck:** Rerun step 6's verification before the push. (Principle: watch)

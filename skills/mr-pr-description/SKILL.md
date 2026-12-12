@@ -143,7 +143,7 @@ After merge: No additional action required.
 
 ## Pre-publish Self-check
 
-- **Final read:** Before passing the final description file to the CLI, check. (Principle: watch)
+- **Final read:** Check each item below before passing the final description file to the CLI. (Principle: watch)
 
 - **Required sections:** `## The short version`, `## How we know it works`, `Before merge:`, and `After merge:` are present, and the headings follow the template order, unless a repository template or explicit user format applies. (Principle: true)
 - **Verification items:** Verification items use `- [ ]` task-list checkboxes and say what each check proves, unless the user or project convention requests checked boxes. (Principle: true)

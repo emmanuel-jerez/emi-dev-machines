@@ -82,16 +82,11 @@ description: "Use when auditing, reviewing, or pruning tests for low-value, impl
 
 ## Retention bar
 
-- **Retention:** Keep a test when it independently enforces a public API, plugin or extension interface, protocol, config, migration, storage, security, platform, default, exact prompt text, generated code, package, release, or architecture contract. Also keep. (Principle: cause)
-
-- call ordering when order is observable behavior;
-- regressions with a credible failure mode;
-- source inspection when it is the cheapest independent guard: it fails when
-  the contract changes (the user-facing key, byte, or path) and survives an
-  identifier-only refactor;
-- a retained test that fails on the baseline: treat it as a possible product
-  bug and reproduce it with `diagnosing-bugs`. Do not delete the test; fix the
-  code in a separate PR, or record the bug as a follow-up.
+- **Retention:** Keep a test when it independently enforces a public API, plugin or extension interface, protocol, config, migration, storage, security, platform, default, exact prompt text, generated code, package, release, or architecture contract. (Principle: cause)
+- **Observable order:** Keep call ordering tests when order is observable behavior. (Principle: watch)
+- **Regression risk:** Keep regression tests with a credible failure mode. (Principle: cause)
+- **Source inspection:** Keep source inspection when it is the cheapest independent guard. It must fail when the contract changes, such as a user-facing key, byte or path, and survive an identifier-only refactor. (Principle: cause)
+- **Baseline failures:** When a retained test fails on the baseline, treat it as a possible product bug and reproduce it with `diagnosing-bugs`. Keep the test and fix the code in a separate PR or record the bug as a follow-up. (Principle: cause)
 
 - **Static checks:** Static or slow is not a deletion reason. A test that resembles implementation may still be the independent contract; prove otherwise before removing it. (Principle: know)
 
@@ -129,7 +124,7 @@ description: "Use when auditing, reviewing, or pruning tests for low-value, impl
 
 ## Handoff
 
-- **Handoff:** Include these items in the report. (Principle: true)
+- **Audit report:** Include these items in the report. (Principle: true)
 
 - root cause and removed low-value categories;
 - production code simplifications;
