@@ -1,7 +1,7 @@
 # 0044. Shared precedence changed project decisions and cleanup
 
 - **Found:** 2026-12-12, review of PR #35
-- **Fixed in:** [Integration review corrections](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Afix%2Falign-shared-workflows)
+- **Fixed in:** PR #52
 - **Area:** `agents/config/AGENTS.md`, `skills/records/SKILL.md`, `skills/git-proceed/SKILL.md`, `.agents/skills/emi-dev-machines/rules/security-env.md`
 - **Rule:** [Documentation](../../.agents/skills/emi-dev-machines/rules/docs.md) "Precedence", [Records](../../skills/records/SKILL.md) "Decision status" and [Git](../../skills/git-proceed/SKILL.md) "Step 16 · Cleanup"
 - **Class:** [Guidance that disagrees on a boundary case](classes.md#guidance-that-disagrees-on-a-boundary-case)

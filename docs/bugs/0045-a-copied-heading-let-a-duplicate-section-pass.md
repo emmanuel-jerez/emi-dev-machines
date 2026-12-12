@@ -1,7 +1,7 @@
 # 0045. A copied heading let a duplicate section pass
 
 - **Found:** 2026-12-12, review of PR #35
-- **Fixed in:** [Integration review corrections](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Afix%2Falign-shared-workflows)
+- **Fixed in:** PR #52
 - **Area:** `scripts/check.sh`, `agents/config/AGENTS.md`, `claude/config/CLAUDE.md`
 - **Rule:** [Verification](../../.agents/skills/emi-dev-machines/rules/verification.md) "Pattern examples"
 - **Class:** [Restated rule in a dependent file](classes.md#restated-rule-in-a-dependent-file)

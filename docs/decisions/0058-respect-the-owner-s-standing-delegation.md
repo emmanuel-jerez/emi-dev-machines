@@ -3,7 +3,7 @@
 - **Status:** Active
 - **Date:** 2026-12-12
 - **Decided by:** the owner, approving the integration review findings
-- **Where:** Review of PR #35, [Records](../../skills/records/SKILL.md#when-to-write-a-record) "Decision status"
+- **Where:** PR #52 after review of PR #35, [Records](../../skills/records/SKILL.md#when-to-write-a-record) "Decision status"
 - **Area:** `skills/records/SKILL.md`, `agents/config/AGENTS.md`
 
 ## Context
