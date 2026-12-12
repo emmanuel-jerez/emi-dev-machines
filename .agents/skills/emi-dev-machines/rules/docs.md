@@ -64,7 +64,7 @@
   trigger nothing surfaces never fires.
 - **Rule boundaries:** Carry exclusions through every list that names the item. A reader may follow the first list alone (B0019). Move a rule only where every task it governs reaches it, including tasks that need local tools or consent.
 - **Routing:** Trace requests on both sides of each trigger through every section of the destination skill, including work that changes category because of existing state (B0022).
-- **Defaults and conflicts:** Check every outcome a tool default allows. Compare restrictions with required actions and name exceptions by heading so both remain possible (B0024). Resolve every overlap between precedence rules explicitly.
+- **Defaults and conflicts:** Check every outcome a tool default allows. Compare restrictions with required actions and name exceptions by heading so both remain possible (B0024). Resolve overlaps between precedence rules explicitly, including amendments to the decisions behind them.
 - **Imported skill exceptions:** When a seed rule must hold inside an imported skill, record it at every statement of "imported skill wins" in `AGENTS.md`, the local skill's Conflict Policy and `docs/reference.md`'s Imported Engineering Skills. An unrecorded exception loses to the skill's trigger. Keep upstream files intact.
 - Record what a platform deliberately does not do, and why, when the other
   platform automates it, including a guarantee added to only one platform,

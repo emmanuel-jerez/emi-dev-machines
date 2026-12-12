@@ -1,6 +1,6 @@
 # 0050. Design and review guardrails for ordinary mistakes
 
-- **Status:** Active
+- **Status:** Active, amends [0026](0026-require-approval-before-unrequested-coding.md)
 - **Date:** 2026-12-11
 - **Decided by:** the owner
 - **Where:** PR #42, [Working results](../../agents/config/AGENTS.md#working-results) "Assume good faith"
