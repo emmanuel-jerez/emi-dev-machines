@@ -8,9 +8,9 @@
 - **Cleanup:** Preserve unrelated work and use non-destructive Git inspection before cleanup. (Principle: cause)
 - **PR workflow:** Follow the shared seed’s "Default for PR work" rule (D0024). (Principle: one-truth)
 - **GitHub:** Follow the `github-pr` skill's "Safe Workflow" for GitHub and the shared seed's "Integration branches" for the base (D0038, D0040). (Principle: one-truth)
-- **Push retries:** After rejection, re-read the remote ref. Retry only when it changed. Otherwise stop with Git’s error so a branch restriction cannot look like a race. (Principle: cause)
-- **Lost work:** Check whether a change is really missing before reporting it lost or raced. For example, check whether its commit is reachable from what merged. (Principle: true)
-- **Shared repairs:** Define the repaired state. Retry repairs on every call that can see damage. Check each part before acting, skip finished work, keep going after one item fails and do the step that signals completion last so an interrupted repair remains visible. (Principle: cause)
+- **Push retries:** In a tool that retries pushes, re-read the remote ref after rejection. Retry only when it changed. Otherwise stop with Git’s error so a branch restriction cannot look like a race. (Principle: cause)
+- **Lost work:** Before reporting a change as lost or raced, confirm it is missing. Report only a real loss or race. For example, check whether its commit is reachable from what merged. (Principle: true)
+- **Shared repairs:** For a tool that repairs shared state, define the repaired state. Retry repairs on every call that can see damage. Check each part before acting, skip finished work, keep going after one item fails and do the step that signals completion last so an interrupted repair remains visible. (Principle: cause)
 
 ## Pull-request descriptions
 
