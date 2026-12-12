@@ -3,8 +3,7 @@
 - **Found:** 2026-11-11, in PR #6 (review)
 - **Fixed in:** PR #6
 - **Area:** `skills/git-proceed/SKILL.md`, `skills/github-pr/SKILL.md`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/docs.md`, the rule for a
-  skill, workflow, or seed that depends on a rule defined elsewhere
+- **Rule:** [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Pointers"
 - **Class:** [Restated rule in a dependent file](classes.md#restated-rule-in-a-dependent-file)
 
 ## Symptom
@@ -32,9 +31,3 @@ two definitions to drift again. The docs rule was sharpened: a rule's
 commands, flags, and trigger lists are part of the rule, and a seed bullet
 label counts as a heading. `docs/reference.md` stays the full user-facing
 description.
-
-## How to avoid it
-
-When a file depends on a rule defined elsewhere, name that rule by its exact
-heading and add only what is specific to the file; never restate its commands,
-flags, or trigger list.

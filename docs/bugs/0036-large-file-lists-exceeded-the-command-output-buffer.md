@@ -3,7 +3,7 @@
 - **Found:** 2026-11-24, in PR #15 (review)
 - **Fixed in:** PR #15
 - **Area:** `skills/records/scripts/agent-records.mjs`, `tests/agent-records.test.mjs`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/verification.md` "Command output"
+- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Command output"
 - **Class:** none; no class fits
 
 ## Symptom

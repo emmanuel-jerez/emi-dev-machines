@@ -34,7 +34,3 @@ Policy, and `docs/reference.md`'s Imported Engineering Skills. The imported
 skills were left unedited, since they stay as upstream wrote them.
 `git-proceed` applies the rule before inferring a task and before its first
 worktree step.
-
-## How to avoid it
-
-Check a restriction against the actions other rules require. Name each exception where the rule applies, including its scope inside skills.

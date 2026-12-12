@@ -26,7 +26,3 @@ this") now counts as approval, and only a task the agent works out itself,
 from a branch name or dirty files with no instruction to go ahead, needs
 approval. `rules/docs.md` now requires testing any rule about what counts as
 a request or approval against the owner's own words.
-
-## How to avoid it
-
-Test the owner's words and equivalent instructions against the approval rule.

@@ -3,9 +3,7 @@
 - **Found:** 2026-11-13, in PR #9 (review)
 - **Fixed in:** PR #9
 - **Area:** `claude/config/settings.json`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/security-env.md`, the rule
-  on writing a seeded Bash deny rule for a git command as
-  `git *<command>*<flag>`
+- **Rule:** [Security and environment rules](../../.agents/skills/emi-dev-machines/rules/security-env.md) "Git deny rules" and "Deny list changes"
 - **Class:** [Command guard matches only one spelling](classes.md#command-guard-matches-only-one-spelling)
 
 ## Symptom
@@ -32,9 +30,3 @@ live headless session denied 18 destructive forms and allowed 14 everyday
 commands. Adding more positional rules was the obvious fix and had already
 failed twice. The extra over-blocking is accepted, as the decision record on
 over-blocking from the same pull request explains.
-
-## How to avoid it
-
-Write git deny rules as `git *<command>*<flag>`, never one rule per flag
-position, and verify a changed rule list in a live headless session with
-commands that must be denied and commands that must still run.

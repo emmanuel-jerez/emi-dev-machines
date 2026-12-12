@@ -3,7 +3,7 @@
 - **Found:** 2026-12-11, during the first Ubuntu installer watch
 - **Fixed in:** [Installer watch PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Atest%2Fwatch-ubuntu-install)
 - **Area:** `scripts/install.sh`, `scripts/install-macos.sh`, `scripts/lib/common.sh`, `shell/common.sh`, `tests/test-install.sh`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/verification.md` (give installer steps that locate the same tool one shared lookup)
+- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Installer lookup"
 - **Class:** [Installer steps disagree on tool lookup](classes.md#installer-steps-disagree-on-tool-lookup)
 
 ## Symptom

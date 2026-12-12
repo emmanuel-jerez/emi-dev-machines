@@ -26,16 +26,14 @@
     "agents/config/tools.md": {},
     "agents/config/writing.md": {},
     "claude/config/CLAUDE.md": {},
-    "AGENTS.md": {}
+    "AGENTS.md": {},
+    ".agents/skills/emi-dev-machines/rules/docs.md": {},
+    ".agents/skills/emi-dev-machines/rules/git.md": {},
+    ".agents/skills/emi-dev-machines/rules/security-env.md": {},
+    ".agents/skills/emi-dev-machines/rules/verification.md": {}
   },
   "ruleRecords": [
-    "docs/bugs/0003-*.md",
-    "docs/bugs/0008-*.md",
-    "docs/bugs/0017-*.md",
-    "docs/bugs/0018-*.md",
-    "docs/bugs/0026-*.md",
-    "docs/bugs/0029-*.md",
-    "docs/bugs/0042-*.md"
+    "docs/bugs/*.md"
   ],
   "codeReferences": [
     "scripts/**/*.sh",
