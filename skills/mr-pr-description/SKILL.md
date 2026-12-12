@@ -174,5 +174,5 @@ reports could send an agent to an outdated fix.
 
 Before merge: No additional action required.
 
-After merge: On each machine, follow the README’s full installation steps to update the records tool.
+After merge: From the updated project root on each machine, run `./scripts/install.sh` on Ubuntu or `./scripts/install-macos.sh` on macOS to update the records tool.
 ```
