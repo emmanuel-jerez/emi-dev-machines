@@ -55,7 +55,7 @@ file_mode() {
   esac
 }
 
-shared_instruction_files=("$repo_root"/agents/config/{AGENTS,database-tests,tools}.md)
+shared_instruction_files=("$repo_root"/agents/config/{AGENTS,database-tests,tools,writing,checks}.md)
 
 validate_repository() {
   local required_path

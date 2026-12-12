@@ -31,7 +31,7 @@ machine brings it up to date without overwriting your own changes.
   code review). The shared constitution applies to each project and skill.
   It makes checking the result and reporting what happened part of delivery.
   Run the full installer to pick it up on an existing machine. The shared instructions point to separate guides for database
-  tests and service access in `~/.agents/`. Pull request work runs through the `git-proceed` workflow by
+  tests, service access, writing and checks in `~/.agents/`. Pull request work runs through the `git-proceed` workflow by
   default unless you say otherwise. On GitHub, agents send pull requests to an
   integration branch, merge them there, and fix their own conflicts, so you
   squash-merge one integration pull request into `main` when you are ready.

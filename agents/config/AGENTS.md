@@ -90,6 +90,11 @@ Before writing database tests or changing how they run, read `~/.agents/database
 - **Code changes:** Follow the `find-docs` skill's "Before writing code".
 - **Lasting write-ups:** Use `research` for cited documents.
 
+# Writing and checks
+
+- **Writing for agents:** Read `~/.agents/writing.md` before editing guidance, records, project skills, code comments or check messages. (Principle: know)
+- **Checks and hooks:** Read `~/.agents/checks.md` before changing checks, scripts or hooks. (Principle: watch)
+
 # Working results
 
 - **Design for the next change:** Remove duplicate choices and put safe behavior where callers already go. Retire redundant instructions, exceptions and checks. Judge simplicity by what can fail and what the next agent must remember.

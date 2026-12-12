@@ -67,8 +67,11 @@ Keep the incident and rejected alternatives in the record.
 On a bug's Rule line link the project guidance file, then quote each bold
 bullet label or section heading there (the document title is excluded), for example `[Shell](../agents/shell.md) "Install"`.
 Use another link for the next file. Exact labels win, then unique opening
-words. Keep historical quotes in parentheses. Once every rule resolves and
-covers the lesson, remove the old "How to avoid it" section.
+words. Keep historical quotes in parentheses. When migrating an old
+"How to avoid it" section, move any missing instruction into the guidance
+and name its rule on the Rule line. Narrow a moved instruction only
+if the original fix shows it cannot be met. Identify moved instructions in the
+pull request and remove the lesson once the rules resolve and cover it.
 
 ## Assume good faith
 
@@ -160,6 +163,8 @@ up in a third-party repository; propose the rule in your report instead.
    to this skill rather than copying it.
 3. Wire the check as above.
 4. Backfill decisions and non-obvious bugs from the pull request history and
-   from any "rejected because" or incident stories in the guidance. Then delete
-   only the sentences that narrate a past incident, keep each rule and its
-   reason as written rather than rewording them, and cite the record.
+   from any "rejected because" or incident stories in the guidance. Remove
+   the story, cite the record and preserve the rule and its reason. Apply
+   "Rewording" in `~/.agents/writing.md` when changing the wording.
+   If a skills-only update left that guide unavailable, keep the original
+   wording until a full install supplies it.

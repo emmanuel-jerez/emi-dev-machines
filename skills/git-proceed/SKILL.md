@@ -179,8 +179,7 @@ Never count an unwatched result as verified.
    - record verified facts and mark the delivered item complete
    - identify the next remaining item without starting it
    - keep post-merge or human-owned work as explicit follow-up state
-   - follow the repository's convention for updating, archiving, or deleting a
-     completed plan; do not invent a lifecycle when the repo defines none
+   - follow the `docs-maintenance` skill's "Saved plans" for the plan lifecycle
 8. Stabilize the intended change before committing:
    - inspect the working diff and existing branch commits for scope, accidental
      files, secrets, generated artifacts, migrations, and user-facing
