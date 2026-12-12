@@ -27,7 +27,7 @@ machine brings it up to date without overwriting your own changes.
   nvm is no longer installed; the reference explains how to move a Mac off it.
 - **Shared agent skills and instructions**: one set of skills in `skills/` and
   one set of global instructions, installed for both Claude Code and Codex, so
-  both agents follow the same workflows (git, pull requests, docs, testing,
+  both agents build and review tools for ordinary mistakes and follow the same workflows (git, pull requests, docs, testing,
   code review). The shared instructions point to separate guides for database
   tests and service access in `~/.agents/`. Pull request work runs through the `git-proceed` workflow by
   default unless you say otherwise. On GitHub, agents send pull requests to an

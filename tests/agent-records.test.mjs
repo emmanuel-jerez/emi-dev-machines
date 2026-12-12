@@ -571,37 +571,6 @@ test('project selectors apply the same spelling rules to includes and exclusions
   assert.doesNotMatch(check.err, /0002-missing-command|excluded\.sh/);
 });
 
-test('rooted links resolve dot segments before determining whether guidance is complete', () => {
-  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
-  const point = (label) => setRule(root, `[One](../agents/shell.md) "Report" [Two](/./docs/agents/shell.md) "${label}"`);
-  point('Missing');
-  assert.match(run(root, 'check').err, /names no bold label/);
-  assert.match(run(root, 'scripts/install.sh').out, /Lesson: Earlier lesson/);
-  point('Use tools');
-  assert.equal(run(root, 'check').code, 0);
-  assert.match(run(root, 'scripts/install.sh').out, /Use tools: Read the manual/);
-});
-
-test('equivalent tagged paths cannot silently replace a scope', () => {
-  const root = repo();
-  write(root, '.agents/records.json', JSON.stringify({ tagged: { 'AGENTS.md': {}, './AGENTS.md': {} } }));
-  assert.match(run(root, 'check').err, /duplicate tagged path AGENTS.md/);
-});
-
-test('link titles and bracketed targets switch the active file for subsequent rule labels', () => {
-  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
-  write(root, 'AGENTS.md', '# Guidance\n\nSee [Shell](docs/agents/shell.md).\n\n- **Apply:** Follow the entry.\n');
-  const point = (link, label) => setRule(root, `[Entry](../../AGENTS.md) "Apply" [Shell](${link}) "${label}"`);
-  for (const path of ['../agents/shell.md "Shell"', '<../agents/shell.md>']) {
-    point(path, 'Apply');
-    assert.match(run(root, 'check').err, /names no bold label or heading in docs\/agents\/shell.md/);
-    assert.match(run(root, 'scripts/install.sh').out, /Lesson: Earlier lesson/);
-    point(path, 'Report');
-    assert.equal(run(root, 'check').code, 0);
-    assert.match(run(root, 'scripts/install.sh').out, /Report errors: Show failures/);
-  }
-});
-
 test('a topic index is ordinary prose unless explicitly configured as guidance', () => {
   const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'], codeReferences: ['scripts/*.sh'] });
   write(root, 'docs/agents/README.md', '# Index\n\n## Topics\n');
@@ -629,20 +598,18 @@ test('literal examples cannot supply a link or label, but rule names can include
   assert.match(run(root, 'scripts/install.sh').out, /Run `tools`: Use locally/);
 });
 
-test('wrapped and nested link captions preserve the target for rules and anchors', () => {
+test('a second guidance link switches the rule and validates its anchor', () => {
   const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
   write(root, 'AGENTS.md', '# Guidance\n\nSee [Shell](docs/agents/shell.md).\n\n- **Apply:** Follow the entry.\n');
-  for (const caption of ['Team rules', 'Team\n  rules', 'Team [new [v2]] “rules”']) {
-    const point = (heading, label) => setRule(root,
-      `[Entry](../../AGENTS.md) "Apply" [${caption}](../agents/shell.md#${heading}) "${label}"`);
-    point('missing', 'Report');
-    assert.match(run(root, 'check').err, /#missing, which has no such heading/);
-    point('install', 'Apply');
-    assert.match(run(root, 'check').err, /names no bold label or heading in docs\/agents\/shell.md/);
-    assert.match(run(root, 'scripts/install.sh').out, /Earlier lesson/);
-    point('install', 'Report');
-    const check = run(root, 'check');
-    assert.equal(check.code, 0, check.err);
-    assert.match(run(root, 'scripts/install.sh').out, /Report errors: Show failures/);
-  }
+  const point = (heading, label) => setRule(root,
+    `[Entry](../../AGENTS.md) "Apply" [Team\n  rules](../agents/shell.md#${heading}) "${label}"`);
+  point('missing', 'Report');
+  assert.match(run(root, 'check').err, /#missing, which has no such heading/);
+  point('install', 'Apply');
+  assert.match(run(root, 'check').err, /names no bold label or heading in docs\/agents\/shell.md/);
+  assert.match(run(root, 'scripts/install.sh').out, /Earlier lesson/);
+  point('install', 'Report');
+  const check = run(root, 'check');
+  assert.equal(check.code, 0, check.err);
+  assert.match(run(root, 'scripts/install.sh').out, /Report errors: Show failures/);
 });

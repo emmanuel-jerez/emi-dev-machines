@@ -284,7 +284,7 @@ The owner requested the design-first review across both projects on 2026-12-11. 
 | 1.4 Rules about classes | Generalized recurring failure modes and capped the two entry files. | #41 |
 | 2.1 Cut the Guard machinery | implemented in D0043, migration notices retained | #34 |
 | 2.2 Classes name their guard | implemented in D0043 | #34 |
-| 2.3 Rules instead of lessons | D0043 made lessons optional. Lookups now resolve labels and route shared topics. The new checks are ready for file-by-file adoption. Next is 3.1. | [PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Afeat%2Fresolve-record-rules) |
+| 2.3 Rules instead of lessons | D0043 made lessons optional. Lookups now resolve labels and route shared topics. The new checks are ready for file-by-file adoption. Implementers and reviewers apply the owner's good-faith standard to guardrails. Next is 3.1. | [PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Afeat%2Fresolve-record-rules) |
 | 3.1 Constitution and floor | not started | |
 | 4.1 Global writing and checks | not started | |
 | 4.2 This repository's structure | not started | |

@@ -32,6 +32,9 @@ Run the `code-review` skill with these inputs:
   `## What was broken out` list to that file so the Spec axis can tell
   deliberate gaps from missing requirements. The pull-request description is
   the implementation agent's own account of the change, not the spec.
+- **Both reviewers**: Include "Assume good faith" from the repository's
+  [Working results](../../../../agents/config/AGENTS.md#working-results)
+  in both briefs, including when the installed instructions are older.
 - **Suite result**: the `./scripts/check.sh` result for this source commit, as the
   shared instructions' "Full test suites" section describes.
 - **Decision log**: the file mr-review-loop.md describes, given to both

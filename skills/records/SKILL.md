@@ -72,6 +72,8 @@ covers the lesson, remove the old "How to avoid it" section.
 
 ## Choose the strongest guardrail
 
+Apply "Assume good faith" under "Working results" in the shared instructions.
+
 For every non-obvious bug and every decision ruling something out, identify
 what would let another caller make the same mistake. Use the first approach
 that addresses that cause, even in a project without records.

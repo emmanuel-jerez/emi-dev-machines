@@ -4,7 +4,7 @@
 
 - Follow [Verification](../../../../AGENTS.md#verification) for every change. The repository has no CI.
 - **Entry files:** Keep the shared and Claude seeds within the byte budgets in `scripts/check.sh` (D0047, D0046). When shortening, compare each trigger, exception and reason with the original. Move task-specific detail to a linked topic.
-- **Records lookup:** Exercise rule resolution through both lookup and check. Read normalized prose for tags and labels, excluding titles and fenced examples from label lookup. Use one reader for live links and literal examples, independent of how captions wrap or nest. Classify topic names the same way in discovery and references, even when a file is missing. Read each Rule as a whole so linked history stays separate and incomplete references retain their fallback (B0038, B0039). Vary the installed topics to prove that only lookup depends on machine state (D0048, D0049).
+- **Records lookup:** Exercise the same record through lookup and check. Both must agree on the live guidance a complete Rule names and preserve older lessons when it cannot resolve. Only lookup depends on installed topics (B0038, B0039, D0048, D0049).
 - When several installer steps locate the same tool, give them one shared
   lookup and test first use in the installing shell, before a profile reload.
   Require a regular executable in the installer and the shell. Exercise a

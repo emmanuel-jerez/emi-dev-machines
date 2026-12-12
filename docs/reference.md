@@ -183,7 +183,9 @@ that protect those areas, follow the repository's pull request review iterator.
 When the current agent runner can launch internal reviewers, it repeats fresh,
 independent, read-only reviews, each running the imported `code-review` skill
 against the target branch with the originating request as the spec, until the
-newest review reports no issues. An issue is a bug, a complete contradiction,
+newest review reports no issues. Both reviewers and the implementer use
+[Working results](../agents/config/AGENTS.md#working-results) "Assume good faith"
+when considering guardrails. An issue is a bug, a complete contradiction,
 or a failure of a requirement, including a request carried out only partly.
 Documentation that still describes behavior from before the pull request is
 stale and waits for the staleness cleanup. Everything else is a note, recorded
