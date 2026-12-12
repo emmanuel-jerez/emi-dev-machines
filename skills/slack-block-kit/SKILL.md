@@ -74,7 +74,10 @@ authoritative surface list.
 
 - **Block reference:** [blocks.md](blocks.md) has each block's fields, limits, and quirks. (Principle: know)
 
-- **Unavailable blocks:** When a block is unavailable, fall back. In a modal, use `section` fields instead of a table. In a message, state alert severity in a `header` or the first `section` line. For a chart, state the key number in text beside it. Older Slack docs allowed only one `table` per message; put each table in its own message unless a live test shows otherwise. (Principle: know)
+- **Unavailable blocks:** When a block is unavailable, fall back. In a modal, use `section` fields instead of a table. (Principle: know)
+- **Message alerts:** In a message, state alert severity in a `header` or the first `section` line. (Principle: know)
+- **Chart fallback:** For a chart, state the key number in text beside it. (Principle: know)
+- **Message tables:** Put each `table` in its own message unless a live test shows otherwise because older Slack docs allowed only one per message. (Principle: know)
 
 ## 3. Check that each element fits its block and surface
 
@@ -120,7 +123,8 @@ authoritative surface list.
 - **Color:** Never rely on color alone; a button's text must say what it does. (Principle: know)
 - **Emoji:** Keep emoji out of buttons, labels, and headers. (Principle: know)
 - **Accessible buttons:** Set `accessibility_label` on buttons whose text is vague out of context. (Principle: know)
-- **Structure:** Use `header` blocks for structure, and give a `data_table` a `caption`. (Principle: know)
+- **Structure:** Use `header` blocks for structure. (Principle: know)
+- **Data table captions:** Give a `data_table` a `caption`. (Principle: know)
 - **Reading position:** Avoid "see above"; layouts reflow on mobile and screen readers read them in order. (Principle: know)
 - **Modals:** Split a modal into steps beyond about six inputs, label every input, say what Submit does, and never ask for passwords. (Principle: know)
 - **Home tabs:** Put the most important Home tab content at the top. (Principle: know)
@@ -139,11 +143,6 @@ authoritative surface list.
 
 - **Payload:** Send `blocks` for a message's blocks array and `view` for a modal or Home tab. The `message` argument rejects a top-level `text`, so validate a message's `blocks` instead. Each error's `pointer` locates the bad node, such as `/blocks/0/type`. (Principle: know)
 
-   In tests on 2026-10-14, validation caught the 50-block message limit,
-   mrkdwn in plain_text-only fields, an over-long modal title, and `markdown`
-   or `context_actions` blocks in a view. It passed a `table` in a modal, an
-   `alert` in a message, a modal-only input in a Home tab, two tables in one
-   message, and a modal with an input block but no `submit`. A pass is
-   therefore not proof of surface fit; check sections 2 and 3 yourself.
+- **Surface validation:** Check sections 2 and 3 yourself. A validation pass does not prove surface fit. In tests on 2026-10-14, validation caught the 50-block message limit, mrkdwn in plain_text-only fields, an over-long modal title, and `markdown` or `context_actions` blocks in a view. It passed a `table` in a modal, an `alert` in a message, a modal-only input in a Home tab, two tables in one message, and a modal with an input block but no `submit`. (Principle: watch)
 - **Step 5 · Preview:** Preview it in Block Kit Builder at <https://app.slack.com/block-kit-builder>, pasting `{"blocks": [...]}` or the full view. Check the narrow mobile layout and dark mode. (Principle: watch)
 - **Step 6 · Interactions:** Interactive elements need the app's Interactivity Request URL or Socket Mode, and every click needs an HTTP 200 within 3 seconds, including link buttons. Without that, clicks show an error to the user. (Principle: watch)

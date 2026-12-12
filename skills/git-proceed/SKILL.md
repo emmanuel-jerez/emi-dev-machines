@@ -21,7 +21,8 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 
 ## Ground Rules
 
-- **Specificity:** Follow "Specificity" in the shared instructions' "Constitution". Read the repository's `AGENTS.md` for its commands and project-specific rules. If a skills-only refresh left the older seed installed, report the missing constitution and use the installed instructions until the full update. (Principle: one-truth)
+- **Specificity:** Follow "Specificity" in the shared instructions' "Constitution". Read the repository's `AGENTS.md` for its commands and project-specific rules. (Principle: one-truth)
+- **Older seed:** If a skills-only refresh left the older seed installed, report the missing constitution and use the installed instructions until the full update. (Principle: one-truth)
 - **Project checks:** Keep the workflow language- and framework-agnostic; choose verification from the project itself. (Principle: know)
 - **Hooks:** Do not use `git commit --no-verify`, `git commit -n`, or any equivalent that bypasses hooks. (Principle: cause)
 - **User changes:** Preserve unrelated user changes. (Principle: cause)
@@ -49,17 +50,15 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 
 - **Parallel work:** Follow "Parallel work" in the shared instructions within the runner's concurrency limits. Check for shared files, caches, ports, databases and Git state. Run steps in sequence if you cannot establish their independence. (Principle: one-truth)
 
-- **Independent work:** Safe to run in parallel. (Principle: know)
-  - read-only inspection after `git fetch` finishes, such as the step 1 queries for worktrees, remotes, dirty files, open PRs, and remote branches
-  - reading code, docs, and plans while dependencies install
-  - verification commands that write nothing another command uses, such as a lint check and a type check run without `--fix`; run commands that share caches, build output, ports, or databases in sequence
-  - independent reviewers of the same source tip, such as the `code-review` skill's Standards and Spec reviews
-- **Ordered work:** Keep in order. (Principle: cause)
-  - edits, formatters, code generators, and anything else that writes to the task worktree
-  - Git operations that change the index, refs, or a worktree, including refs that worktrees of one repository share
-  - the publication chain, steps 7 through 16: each review round still waits for the previous round's fixes, commit, and push
-  - writes to external services
-  - any step that needs an earlier step's result
+- **Read-only inspection:** After `git fetch` finishes, step 1 queries such as worktrees, remotes, dirty files, open PRs and remote branches may run together. (Principle: know)
+- **Reading during setup:** Read code, documentation and plans while dependencies install. (Principle: less)
+- **Concurrent checks:** Run verification in parallel only when no command writes what another uses. Lint and type checks without `--fix` can qualify. Serialize commands sharing caches, build output, ports or databases. (Principle: cause)
+- **Concurrent reviews:** Independent reviewers of the same source tip may run together, including the `code-review` skill’s Standards and Spec reviews. (Principle: watch)
+- **Worktree writes:** Serialize edits, formatting, code generation and other writes to the task worktree. (Principle: cause)
+- **Git mutations:** Serialize operations that change the index, refs or a worktree, including refs shared across worktrees. (Principle: cause)
+- **Publication order:** Keep steps 7 through 16 in order. Each review round waits for the preceding fixes, commit and push so it reviews the right version. (Principle: watch)
+- **External writes:** Run writes to external services in sequence to avoid overlapping changes. (Principle: cause)
+- **Dependent work:** Wait for each result before starting work that needs it. (Principle: know)
 - **Implementation sequence:** Implement the change in one sequence. Do not split the implementation across parallel agents or worktrees unless the user asks for it. (Principle: cause)
 - **Collect results:** Collect every parallel result before acting on any of them. A failed parallel check fails its step exactly as a sequential one would. (Principle: true)
 
@@ -110,7 +109,10 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 
 - **Step 3:** run `integration-branch ensure`, which prints the active integration branch and its pull request, creating both when none is open, and cut the task branch from `origin/<integration branch>`. Exit code 4 means the flow does not apply here; use the default branch. Exit code 3 means gh-agent refused to move a stranded pull request: use the printed branch and report the refusal in the handoff. Exit code 6 means the integration pull request conflicts with the default branch: run `integration-branch sync` first, which rebases it. (Principle: cause)
 - **Step 12:** open the pull request with `--base <integration branch>`, and put the line `Integration branch: <integration branch>` just above `Before merge:` in its description. If GitHub moves the pull request to the default branch, `ensure` uses that line to move it back. (Principle: one-truth)
-- **Step 15:** decide when to merge from everything you can see, such as the pull request's checks, the local checks, the review result, how risky the change is, and the repository's conventions. When CI does not run for pull requests into `integration/*`, run the full local checks and record that with `integration-branch note`. Move pull requests stacked on this one onto the integration branch with `gh-agent pr edit <number> --base <integration branch>`, then run `integration-branch merge <number>`. Then run `integration-branch summary "<title>" "<short version>"`: a title and two or three sentences that cover every change merged into the integration branch so far, written as the `mr-pr-description` skill's "Who reads it" describes. (Principle: watch)
+- **Step 15:** decide when to merge from everything you can see, such as the pull request's checks, the local checks, the review result, how risky the change is, and the repository's conventions. (Principle: watch)
+- **Integration without CI:** When CI does not run for pull requests into `integration/*`, run the full local checks and record that with `integration-branch note`. (Principle: true)
+- **Integration merge:** Move pull requests stacked on this one onto the integration branch with `gh-agent pr edit <number> --base <integration branch>`, then run `integration-branch merge <number>`. (Principle: cause)
+- **Combined summary:** After an integration merge run `integration-branch summary "<title>" "<short version>"`: a title and two or three sentences that cover every change merged into the integration branch so far, written as the `mr-pr-description` skill's "Who reads it" describes. (Principle: watch)
 - **Conflict or old base:** Exit code 1 with a conflict, or a pull request left on an old base: rebase as Conflicts With the Base Branch describes, then merge again. (Principle: cause)
 - **Integration already merged:** Exit code 5: the person merged the integration pull request first, and this change is not in it. Run `integration-branch ensure` and carry the commit the error names to the new integration branch in a new pull request through this workflow. (Principle: cause)
 - **Post-merge conflict:** Exit code 6 after merging: the integration pull request conflicts with the default branch; run `integration-branch sync`. (Principle: cause)

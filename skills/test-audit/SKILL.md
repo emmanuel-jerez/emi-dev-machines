@@ -110,7 +110,8 @@ description: "Use when auditing, reviewing, or pruning tests for low-value, impl
 
 ## Validation
 
-- **Watch mode:** Do not edit source or tests while a watch-mode test runner is running in the checkout. Use the repository's own test and check commands. (Principle: cause)
+- **Watch mode:** Do not edit source or tests while a watch-mode test runner is running in the checkout. (Principle: cause)
+- **Test commands:** Use the repository's own test and check commands. (Principle: cause)
 
 - **Step 1 · Focused checks:** Run the smallest tests for the changed code and its siblings. (Principle: watch)
 - **Step 2 · Replacements:** For removed source greps or assertions on planned output, run the executable script or dry run that owns the real contract. (Principle: watch)
@@ -120,7 +121,8 @@ description: "Use when auditing, reviewing, or pruning tests for low-value, impl
 
 ## Landing and continuation
 
-- **Authorization:** Commit, push, or open a PR only when authorized, and then follow `git-proceed`, which routes review to `code-review` and descriptions to `mr-pr-description`. Land one coherent PR at a time; after it merges, refresh from the default branch and rerun read-only discovery for the next high-confidence batch. (Principle: true)
+- **Authorization:** Commit, push, or open a PR only when authorized, and then follow `git-proceed`, which routes review to `code-review` and descriptions to `mr-pr-description`. (Principle: true)
+- **Continuation:** Land one coherent PR at a time. After it merges, refresh from the default branch and rerun read-only discovery for the next high-confidence batch. (Principle: true)
 
 ## Handoff
 

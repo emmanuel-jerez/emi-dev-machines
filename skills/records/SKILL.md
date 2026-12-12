@@ -67,11 +67,13 @@ description: Use in a repository that keeps decision and bug records (`docs/deci
   - `decisions`, `bugs` (defaults `docs/decisions`, `docs/bugs`) and `classes` (default `docs/bugs/classes.md`): the record locations.
   - `documents`: more Markdown files whose links and cited IDs are checked.
   - `citers`: globs of other files whose cited IDs are checked.
-  - `tagged`: map project paths to `{}` for every top-level bold rule bullet, or restrict a file with `{"only":["Rules"]}` or `{"except":["Examples"]}` by level-one or level-two heading. End each rule with one `(Principle: <slug>)` from the constitution. Fenced examples, `Applies to` and entry bullets labelled with links are exempt.
-  - `ruleRecords`: globs of bug records whose Rule lines must resolve as in "When to write a record". Targets are the entry, project topics and files in `tagged`.
-  - `codeReferences`: globs of source files to check for references to those targets. Use the full project path and a quoted label, for example `docs/agents/shell.md "Install"`. A project topic path needs a label unless it is a quoted string constant. Other files such as instruction seeds can also be program inputs. Cite a rule there with the same quoted label and use a bare path to name just the file.
   - `budgets.entry.file`: optional byte limit for the always-loaded entry.
   - `checkAreas` (default `true`): whether every Area entry must match a file.
+- **Tagged guidance:** `tagged`: map project paths to `{}` for every top-level bold rule bullet, or restrict a file with `{"only":["Rules"]}` or `{"except":["Examples"]}` by level-one or level-two heading. End each rule with one principle tag using a slug from the constitution. See the format example below. Fenced examples, `Applies to` and entry bullets labelled with links are exempt. (Principle: one-truth)
+- **Record scope:** `ruleRecords`: globs of bug records whose Rule lines must resolve as in "When to write a record". Targets are the entry, project topics and files in `tagged`. (Principle: one-truth)
+- **Source references:** `codeReferences`: globs of source files to check for references to those targets. Use the full project path and a quoted label, for example `docs/agents/shell.md "Install"`. A project topic path needs a label unless it is a quoted string constant. Other files such as instruction seeds can also be program inputs. Cite a rule there with the same quoted label and use a bare path to name just the file. (Principle: one-truth)
+
+Tag format: `(Principle: <slug>)`
 
 ## Set it up
 
