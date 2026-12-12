@@ -8,7 +8,7 @@
 
 ## Context
 
-The owner chose a tracked pre-commit check in addition to the Stop hook. This project has no package installation step to activate Git hooks. A machine installer can run in a checkout with its own hooks.
+The [owner chose a tracked pre-commit check](0054-route-topics-from-the-entry-and-run-checks-before-commits.md) in addition to the Stop hook. This project has no package installation step to activate Git hooks. A machine installer can run in a checkout with its own hooks.
 
 ## Decision
 

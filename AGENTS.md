@@ -11,7 +11,7 @@ All agents start here. `CLAUDE.md` imports this file with `@AGENTS.md` and adds 
 
 ## Where the rules live
 
-Keep shared policy in the [global instructions](agents/config/AGENTS.md) and their topics, installed procedures in `skills/`, repository-wide rules here and task rules below. Keep incident history, choices and rejected options in the records. The local skill routes workflows. See [Verification](#verification) for the checks and who uses the result.
+Keep shared policy in the [global instructions](agents/config/AGENTS.md) and their topics, installed procedures in `skills/`, repository-wide rules here and task rules below (D0054). Keep incident history, choices and rejected options in the records. The local skill routes workflows. See [Verification](#verification) for the checks and who uses the result.
 
 | Read | Before changing or using |
 |---|---|
@@ -116,5 +116,5 @@ rule and the `records` skill describe; `.agents/records.json` sets the layout.
 Follow [Watch it work](skills/git-proceed/SKILL.md#watch-it-work)
 (D0043). For `watch`, the user is the owner on a freshly installed or reinstalled machine, or the agent running a tool. Follow "Safety Defaults" for installer verification.
 
-Run `./scripts/check.sh` for repository changes. For the tracked pre-commit hook see [Project Hooks](docs/reference.md#project-hooks). Update the README and `docs/reference.md` whenever
+Run `./scripts/check.sh` for repository changes. For the tracked pre-commit hook see [Project Hooks](docs/reference.md#project-hooks) (D0054, D0053). Update the README and `docs/reference.md` whenever
 installation behavior, safety defaults, or managed commands change.

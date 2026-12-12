@@ -11,7 +11,7 @@ When this repository is the active workspace:
 
 1. Read `AGENTS.md`, the primary agent guidance. Claude Code loads it through
    the `@AGENTS.md` import in `CLAUDE.md`, which adds only Claude-specific notes.
-2. Read only the relevant rule files below.
+2. Read the relevant topics in [Where the rules live](../../../AGENTS.md#where-the-rules-live).
 3. Prefer the repository's checked-in installer and documentation contracts over
    generic setup advice.
 4. Treat every installer change as affecting a fresh machine and potentially an
