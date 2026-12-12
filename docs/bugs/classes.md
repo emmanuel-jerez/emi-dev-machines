@@ -10,7 +10,7 @@ A skill, seed, or rule file that depends on a rule defined elsewhere summarises 
 
 Its guard: `scripts/check.sh` makes seed pointers resolve to real skill headings; nothing detects a paraphrase, so this stays a review check.
 
-Records: [B0011](0011-skills-restated-the-rebase-rule-and-drifted.md), [B0020](0020-rule-paraphrases-resurfaced-each-review.md), [B0021](0021-activation-text-copied-seed-example-requests.md).
+Records: [B0011](0011-skills-restated-the-rebase-rule-and-drifted.md), [B0020](0020-rule-paraphrases-resurfaced-each-review.md), [B0021](0021-activation-text-copied-seed-example-requests.md), [B0045](0045-a-copied-heading-let-a-duplicate-section-pass.md).
 
 ## Guidance that disagrees on a boundary case
 
@@ -18,7 +18,7 @@ Two pieces of guidance settle the same case differently. A reader follows the fi
 
 Its guard: Review the boundary cases under the documentation rule "Rule boundaries". No check settles contradictions in meaning.
 
-Records: [B0019](0019-find-docs-counted-type-definitions-as-source.md), [B0022](0022-push-to-open-pr-branch-was-both-bounded-and-pr-work.md), [B0024](0024-approval-rule-contradicted-existing-rules.md).
+Records: [B0019](0019-find-docs-counted-type-definitions-as-source.md), [B0022](0022-push-to-open-pr-branch-was-both-bounded-and-pr-work.md), [B0024](0024-approval-rule-contradicted-existing-rules.md), [B0044](0044-shared-precedence-changed-project-decisions-and-cleanup.md).
 
 ## PATH shadowing in the shared shell block
 

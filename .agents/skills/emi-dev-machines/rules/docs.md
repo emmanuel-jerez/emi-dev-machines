@@ -24,7 +24,7 @@
 - **Routing:** Trace requests on both sides of each trigger through every section of the destination skill, including work that changes category because of existing state. Check the whole task across skills, from activation through revisions and any combined output. Settle shared routing boundaries in the seed (B0022). (Principle: know)
 - **Tool defaults:** Check every outcome a default allows so the instructions hold whichever outcome the tool selects. (Principle: know)
 - **Conflicting rules:** Compare restrictions with required actions and name exceptions by heading so both remain possible (B0024). (Principle: know)
-- **Precedence:** Resolve overlaps between precedence rules explicitly, including amendments to the decisions behind them. (Principle: know)
+- **Precedence:** When changing which rule wins, trace the same task through the shared and project rules. Resolve conflicts and amend affected decisions so existing delegations and protections survive (D0058, B0044). (Principle: know)
 - **Rules inside skills:** When a shared rule must hold inside skills, say so in that rule. Follow "Specificity" in the shared constitution to resolve overlaps. Keep imported skills intact. (Principle: one-truth)
 - **Platform differences:** Record what a platform deliberately does not do, and why, when the other platform automates it, including a guarantee added to only one platform, such as keeping a tool on `PATH` for login shells. The macOS Software Update and Homebrew sections are the reference examples. (Principle: true)
 - **Full install:** When a command depends on new installer state, name the machines needing a full install beside every documented shortcut so owners know when a partial refresh will fail (B0006). (Principle: true)

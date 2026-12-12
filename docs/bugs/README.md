@@ -81,3 +81,5 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0041](0041-unrelated-documents-shared-a-guidance-filename.md) | Unrelated documents shared a guidance filename | PR #42 |
 | [0042](0042-installer-inputs-were-mistaken-for-guidance-citations.md) | Installer inputs were mistaken for guidance citations | Alignment step 4.3, shared instructions |
 | [0043](0043-one-review-verdict-satisfied-both-checks.md) | One review verdict satisfied both checks | Alignment step 6 |
+| [0044](0044-shared-precedence-changed-project-decisions-and-cleanup.md) | Shared precedence changed project decisions and cleanup | PR #52 |
+| [0045](0045-a-copied-heading-let-a-duplicate-section-pass.md) | A copied heading let a duplicate section pass | PR #52 |

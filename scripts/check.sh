@@ -311,11 +311,11 @@ check_import() {
 check_import 'CLAUDE.md' '@AGENTS.md'
 check_import 'claude/config/CLAUDE.md' '@~/.agents/AGENTS.md'
 
-for heading in '# MR/PR titles and descriptions' '# Git repositories' '# Tools and data sources'; do
-  if matches -Fx "$heading" "$heading" "#$heading" -- "$repo_root/claude/config/CLAUDE.md"; then
-    fail "shared instruction sections belong in agents/config/AGENTS.md"
-  fi
-done
+shared_headings=$(matches -E '^# ' '# Shared' '## Shared' -- "$repo_root/agents/config/AGENTS.md") ||
+  fail "the shared instructions have no top-level headings"
+if matches -Fx "$shared_headings" "$shared_headings" "${shared_headings//# /## }" -- "$repo_root/claude/config/CLAUDE.md"; then
+  fail "shared instruction sections belong in agents/config/AGENTS.md"
+fi
 
 for shell_file in "${shell_files[@]}"; do
   bash -n "$repo_root/$shell_file"
