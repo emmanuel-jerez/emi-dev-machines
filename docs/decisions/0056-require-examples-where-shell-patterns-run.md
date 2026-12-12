@@ -8,7 +8,7 @@
 
 ## Context
 
-The owner requires a failing case and a nearby passing case for each pattern, with a failure if the cases go missing. A correct checkout normally exercises only the passing side. The repository runs shell checks even without Node.
+[D0057](0057-exercise-both-sides-of-each-pattern-check.md) sets the coverage requirement. A correct checkout normally exercises only the passing side. The repository runs shell checks even without Node.
 
 ## Decision
 
