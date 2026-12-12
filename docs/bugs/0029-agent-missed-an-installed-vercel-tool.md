@@ -4,8 +4,7 @@
 - **Fixed in:** PR #24
 - **Area:** `agents/config/AGENTS.md`,
   `.agents/skills/emi-dev-machines/rules/docs.md`, `scripts/check.sh`
-- **Rule:** `agents/config/AGENTS.md` "Local service tools";
-  `.agents/skills/emi-dev-machines/rules/docs.md`
+- **Rule:** [Shared instructions](../../agents/config/AGENTS.md) "Look before you go without" and [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Retained tools"
 
 ## Symptom
 
@@ -34,9 +33,3 @@ Restoring the skill alone was rejected: a skill's description acts only once
 an agent thinks it applies, and this one had already decided there was no
 tool. A session hook that lists installed tools was rejected as one more hook
 in every session for a single command.
-
-## How to avoid it
-
-Before calling a service unavailable or working around it, search the
-commands on `PATH` for the service's name. When a tool's guidance is removed,
-keep a line that names any copy of the tool that may stay installed.

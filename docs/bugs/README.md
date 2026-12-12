@@ -79,3 +79,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0039](0039-partial-references-hid-older-bug-guidance.md) | Partial references hid older bug guidance | PR #42 |
 | [0040](0040-equivalent-paths-split-the-guidance-index.md) | Equivalent paths split the guidance index | PR #42 |
 | [0041](0041-unrelated-documents-shared-a-guidance-filename.md) | Unrelated documents shared a guidance filename | PR #42 |
+| [0042](0042-installer-inputs-were-mistaken-for-guidance-citations.md) | Installer inputs were mistaken for guidance citations | Alignment step 4.3, shared instructions |

@@ -58,4 +58,4 @@ Paths that name one file can have different spellings. Different files can also 
 
 Its guard: Topic resolution normalizes project paths, keeps the final name of tracked links and uses Git's file list for unrelated documents. CLI tests cover aliases and name collisions. The coverage depends on which files the repository exposes.
 
-Records: [B0037](0037-path-aliases-hid-matching-records.md), [B0040](0040-equivalent-paths-split-the-guidance-index.md), [B0041](0041-unrelated-documents-shared-a-guidance-filename.md).
+Records: [B0037](0037-path-aliases-hid-matching-records.md), [B0040](0040-equivalent-paths-split-the-guidance-index.md), [B0041](0041-unrelated-documents-shared-a-guidance-filename.md), [B0042](0042-installer-inputs-were-mistaken-for-guidance-citations.md).
