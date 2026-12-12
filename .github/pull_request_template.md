@@ -39,7 +39,8 @@ The real alternative that was considered and why it lost.
 
 ## How we know it works
 
-- [ ] What passing the repository's checks proves for this change
+- [ ] What you saw when you tried the change and what remains unverified
+- [ ] What the repository checks proved for this change
   (`./scripts/check.sh`)
 - [ ] What a fresh independent review found, or why a reviewer was
   unavailable

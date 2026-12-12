@@ -1,8 +1,8 @@
 # 0027. Keep record IDs out of installed files
 
-- **Status:** Proposed (not yet confirmed by the owner)
+- **Status:** Active
 - **Date:** 2026-11-24
-- **Decided by:** the implementer, not yet confirmed by the owner
+- **Decided by:** the implementer, confirmed by the owner on 2026-12-04
 - **Where:** PR #16; `AGENTS.md` "Decision And Bug Records"
 - **Area:** `scripts/check.sh`, `agents/config/AGENTS.md`, `claude/config/CLAUDE.md`, `skills/`, `shell/`
 

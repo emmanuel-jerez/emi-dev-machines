@@ -11,7 +11,7 @@ When this repository is the active workspace:
 
 1. Read `AGENTS.md`, the primary agent guidance. Claude Code loads it through
    the `@AGENTS.md` import in `CLAUDE.md`, which adds only Claude-specific notes.
-2. Read only the relevant rule files below.
+2. Read the relevant topics in [Where the rules live](../../../AGENTS.md#where-the-rules-live).
 3. Prefer the repository's checked-in installer and documentation contracts over
    generic setup advice.
 4. Treat every installer change as affecting a fresh machine and potentially an
@@ -44,24 +44,15 @@ belongs to both, put it in the shared file rather than editing two copies.
 
 ## Rule Loading
 
-Each rules file starts with an `Applies to` line naming the files it covers,
-which `agent-records` uses to route a lookup; a new rules file needs one too.
-Read when relevant:
-
-- `rules/git.md` for branches, worktrees, commits, pushes, or GitHub pull
-  requests.
-- `rules/security-env.md` for BWS, credentials, privileged commands, remote
-  artifacts, package installation, or global configuration.
-- `rules/docs.md` for README files, setup notes, skills, workflows, the
-  instruction seeds, examples, or CLI behavior.
-- `rules/verification.md` for shell scripts, installer changes, checks, or
-  tests.
+Read [Where the rules live](../../../AGENTS.md#where-the-rules-live) for the topic table.
+Start each new topic with an `Applies to` line and add it to that table so both
+the records lookup and readers of the entry file can find it.
 
 Use `workflows/durable-execution.md` for changes that span multiple pull
 requests, materially alter host security, or need a durable resume point.
 
 Use `workflows/agent-guidance-audit.md` when changing `AGENTS.md`, `CLAUDE.md`,
-the instruction seeds (`agents/config/AGENTS.md`, `claude/config/CLAUDE.md`), or
+the instruction seeds and topics (`agents/config/`, `claude/config/CLAUDE.md`), or
 `.agents/skills/`.
 
 Use `workflows/mr-review-loop.md` after a GitHub pull request is created or
@@ -75,28 +66,22 @@ Spec sub-agents are the independent reviewers.
 
 ## Conflict Policy
 
-- User-owned machine state and direct user instructions beat installer
-  convenience.
+- Give direct user instructions and user-owned machine state priority over installer convenience. For files follow "User configuration" in [Safety Defaults](../../../AGENTS.md#safety-defaults).
 - Least privilege, explicit confirmation, and recoverable behavior beat
   automation that silently makes broad changes. The maintainer explicitly
   authorized the pull-request review iterator's automatic fixes, redesigns,
   narrowings, and decisions, and the iterator records each one, so it is
-  neither unconfirmed nor silent. Agents merge only as the shared seed's
-  "Merging pull requests" rule allows, and gh-agent refuses `main`, so a
-  human merges every pull request into `main`, including the integration
-  pull request that collects the rest (D0038, D0040).
+  neither unconfirmed nor silent. For merging follow [Merge handoff](rules/git.md#merge-handoff).
 - Bootstrap-specific policies beat analytics-app conventions that depend on
   application routes, data, or project-local allowlists.
-- The imported engineering skills (`code-review`, `codebase-design`,
-  `diagnosing-bugs`, `improve-codebase-architecture`, `prototype`, `research`,
-  and `tdd`) beat bootstrap skills and rules for the tasks they cover, except
-  the shared seed's "Approval before coding" rule. Pull
-  request review runs `code-review` through `workflows/system-mr-review.md`.
+- For overlapping instructions follow "Specificity" in the
+  [shared constitution](../../../agents/config/AGENTS.md#constitution).
+  Pull request review runs `code-review` through `workflows/system-mr-review.md`.
 
 ## Verification
 
 Before finishing:
 
 1. Confirm the changed files follow the relevant rules.
-2. Run `./scripts/check.sh`.
+2. Follow [Verification](../../../AGENTS.md#verification).
 3. Verify README examples and pull-request guidance match the changed behavior.

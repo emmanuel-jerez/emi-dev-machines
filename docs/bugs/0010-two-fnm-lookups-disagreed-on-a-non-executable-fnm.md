@@ -3,7 +3,8 @@
 - **Found:** 2026-11-11, in PR #5 (review)
 - **Fixed in:** PR #5
 - **Area:** `scripts/install.sh`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/verification.md` (give installer steps that locate the same tool one shared lookup)
+- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Installer lookup"
+- **Class:** [Installer steps disagree on tool lookup](classes.md#installer-steps-disagree-on-tool-lookup)
 
 ## Symptom
 
@@ -16,7 +17,3 @@ Each step located fnm on its own. bash's `command -v` also reports a non-executa
 ## Fix
 
 Both steps now call one `installed_fnm` helper: an executable `fnm` on `PATH`, otherwise the one in fnm's install directory. A test puts a non-executable `fnm` on `PATH` and checks that the Node step uses the installed fnm.
-
-## How to avoid it
-
-When several installer steps locate the same tool, give them one shared lookup, and test a case where separate lookups would disagree, such as a non-executable file of that name on `PATH`.

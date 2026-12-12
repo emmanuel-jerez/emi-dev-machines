@@ -3,9 +3,7 @@
 - **Found:** 2026-11-13, in PR #9 (testing)
 - **Fixed in:** PR #9
 - **Area:** `hooks/project/check-on-stop.sh`, `hooks/project/check-baseline.sh`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/verification.md`, the rule
-  that a `Stop` hook running a repository check blocks only on failures the
-  session caused
+- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Stop failures"
 
 ## Symptom
 
@@ -29,9 +27,3 @@ and exits `2` to send Claude back. After three failed attempts in one stop
 sequence it prints a non-blocking notice and lets the turn end, and the count
 starts again at the next user turn. Always running the check was the obvious
 design and is what failed.
-
-## How to avoid it
-
-A `Stop` hook that runs a repository check blocks only on failures the session
-caused, by comparing against a result recorded at `SessionStart`, and stops
-blocking after a few attempts.

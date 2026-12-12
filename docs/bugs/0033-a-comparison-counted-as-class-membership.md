@@ -3,8 +3,8 @@
 - **Found:** 2026-12-11, in PR #34 (review)
 - **Fixed in:** PR #34
 - **Area:** `skills/records/scripts/agent-records.mjs`, `tests/agent-records.test.mjs`
-- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) on sharing the parser between validation and use
-- **Class:** none; no class fits
+- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Shared parser" and "Parser tests"
+- **Class:** [Partial reads of structured guidance](classes.md#partial-reads-of-structured-guidance)
 
 ## Symptom
 

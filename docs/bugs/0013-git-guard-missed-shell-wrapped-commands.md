@@ -3,9 +3,7 @@
 - **Found:** 2026-11-13, in PR #9 (audit)
 - **Fixed in:** PR #9
 - **Area:** `hooks/git-guard.mjs`
-- **Rule:** the header comment of `hooks/git-guard.mjs` on quote stripping, and
-  `docs/reference.md`'s "Know the boundary" paragraph, which leaves the
-  shell-wrapped git commands to `git-guard`
+- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Token matching"
 - **Class:** [Command guard matches only one spelling](classes.md#command-guard-matches-only-one-spelling)
 
 ## Symptom
@@ -29,8 +27,3 @@ inside quotes, such as `echo 'git reset --hard'`, and commit messages that
 contain `-n` or `-f` as words. Over-blocking stays the accepted failure
 direction, as the decision record on over-blocking from the same pull request
 explains.
-
-## How to avoid it
-
-A guard that matches command tokens normalises quoting before matching, and
-its tests include the `bash -c`, `sh -c`, and `eval` forms of blocked commands.

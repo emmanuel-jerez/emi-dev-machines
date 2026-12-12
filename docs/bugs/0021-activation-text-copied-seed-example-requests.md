@@ -3,7 +3,7 @@
 - **Found:** 2026-11-18, in PR #12 (review)
 - **Fixed in:** PR #12
 - **Area:** `skills/git-proceed/SKILL.md`, `skills/github-pr/SKILL.md`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/docs.md`, the bullet "When a skill, workflow, or seed depends on a rule defined elsewhere" ("A list of example requests that the rule covers is a trigger list too")
+- **Rule:** [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Pointers" and "Seed pointers"
 - **Class:** [Restated rule in a dependent file](classes.md#restated-rule-in-a-dependent-file)
 
 ## Symptom
@@ -27,8 +27,3 @@ trimmed again: it now names the seed's "Default for PR work" rule and states
 only the skill's own behavior for Git work that rule leaves out. `github-pr`
 was reduced to the same pointer. `rules/docs.md` now says a list of example
 requests counts as a trigger list.
-
-## How to avoid it
-
-Treat example requests as part of a rule's trigger list: a dependent file
-names the rule by heading and copies none of its examples.

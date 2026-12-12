@@ -3,7 +3,7 @@
 - **Found:** 2026-11-11, in PR #2 (review)
 - **Fixed in:** PR #2
 - **Area:** `scripts/prerequisites.sh`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/security-env.md` (a pasted prerequisites copy keeps the installer's staging, cleanup trap, and verification)
+- **Rule:** [Security and environment rules](../../.agents/skills/emi-dev-machines/rules/security-env.md) "Pasted prerequisites"
 
 ## Symptom
 
@@ -16,7 +16,3 @@ The prerequisites script is pasted into a terminal before the repository exists,
 ## Fix
 
 The prerequisites script now unpacks into a staging directory beside `/usr/local/go` and moves it into place, with the same signature and version checks as the installer. The script stays self-contained rather than sourcing shared code, because it must run before the repository is cloned.
-
-## How to avoid it
-
-A pasted, self-contained copy of an install step must keep the same staging, cleanup trap, and verification as the installer's version; review the copies together.

@@ -4,9 +4,7 @@
 - **Fixed in:** PR #9
 - **Area:** `hooks/project/check-baseline.sh`, `hooks/project/check-on-stop.sh`,
   `.claude/settings.json`, `.codex/hooks.json`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/verification.md`, the rule
-  to keep the first recorded `SessionStart` result for the life of the session
-  id
+- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Session baseline"
 
 ## Symptom
 
@@ -32,9 +30,3 @@ gone, `SessionStart` prunes state files untouched for more than a week, and
 each `Stop` refreshes the baseline's age, including a failing one, so an
 active session keeps it. Patching the re-recording a second time would not
 have settled it, so the state model changed instead.
-
-## How to avoid it
-
-Keep a session's first recorded baseline for the life of its session id: never
-overwrite it on `SessionStart`, never delete it at `SessionEnd`, and prune stale
-state by age.

@@ -3,7 +3,7 @@
 - **Found:** 2026-11-17, in PR #10 (owner)
 - **Fixed in:** PR #10
 - **Area:** `agents/config/AGENTS.md`, `skills/find-docs/SKILL.md`
-- **Rule:** `agents/config/AGENTS.md` "Software documentation lookups" ("When")
+- **Rule:** [Shared instructions](../../agents/config/AGENTS.md) "Documentation lookup scope" and "Look it up first" and [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Required work"
 
 ## Symptom
 
@@ -28,9 +28,3 @@ explicitly, and requires a lookup of every library a comparison names. The
 `find-docs` description was widened the same way. Widening the description
 alone was rejected, because the agent's own reading of the question decides
 whether a description is consulted at all.
-
-## How to avoid it
-
-State a must-do rule's scope in always-loaded guidance, and name the
-borderline kinds of task (conceptual, comparison) explicitly rather than
-relying on a skill description the agent may judge irrelevant.

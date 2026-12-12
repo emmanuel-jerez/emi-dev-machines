@@ -5,64 +5,40 @@ description: Load and follow before writing or updating any GitHub pull request 
 
 # PR Description
 
-Use this skill to draft or revise a GitHub pull request title and body.
+- **Scope:** Use this skill to draft or revise a GitHub pull request title and body. (Principle: know)
 
 ## Who reads it
 
-Write for a person who manages agents and is not a developer. They will not
-read the code, and they decide whether to merge. Every pull request answers
-their four questions in plain language:
+- **Audience:** Write for a person who manages agents and is not a developer. They will not read the code, and they decide whether to merge. Every pull request answers their four questions in plain language. (Principle: know)
 
 - What changes for me, my machines, or my users?
 - Is it safe to merge?
 - What do I need to decide?
 - What do I need to do?
 
-A repository's own pull request rules or template override this audience and
-tone, as they override the format below.
+- **Local style:** Use the local audience and tone where "Target Format" delegates those choices to the repository. (Principle: know)
 
 ## Title
 
-Create or revise the PR title from the complete final description, not just
-the newest commit or the user's latest phrasing. The title should cover the full
-reader-relevant scope of the short version and supporting sections while
-staying concise.
+- **Full title:** Create or revise the PR title from the complete final description, not just the newest commit or the user's latest phrasing. The title should cover the full reader-relevant scope of the short version and supporting sections while staying concise. (Principle: true)
 
-- Re-check the title after drafting or revising the description.
-- If the description gains, loses, or reframes scope, update the title in the
-  same pass.
-- Avoid narrow titles that mention only one detail when the description covers
-  multiple meaningful behaviors.
-- Prefer a short outcome phrase over a list of every changed file or tool.
-- Say the outcome in everyday words, as the reader would notice it, such as
-  "Agents now bundle their work into one pull request for you to approve"
-  rather than "Add an integration-branch command".
+- **Title check:** Re-check the title after drafting or revising the description. (Principle: true)
+- **Scope changes:** If the description gains, loses, or reframes scope, update the title in the same pass. (Principle: true)
+- **Coverage:** Avoid narrow titles that mention only one detail when the description covers multiple meaningful behaviors. (Principle: true)
+- **Brevity:** Prefer a short outcome phrase over a list of every changed file or tool. (Principle: less)
+- **Outcome:** Say the outcome in everyday words, as the reader would notice it, such as "Agents now bundle their work into one pull request for you to approve" rather than "Add an integration-branch command". (Principle: true)
 
 ## Target Format
 
-An explicit user-requested format takes precedence. Otherwise follow repository
-pull request rules and templates when they define a format or audience. When neither does, use the
-narrative structure below. It is the same template emi-dev-machines uses for
-its own pull requests (`.github/pull_request_template.md` in that repository), so
-every PR drafted on a bootstrapped machine has the same shape.
+- **Format precedence:** An explicit user-requested format takes precedence. Otherwise follow repository pull request rules and templates when they define a format or audience. When neither does, use the narrative structure below. It is the same template emi-dev-machines uses for its own pull requests (`.github/pull_request_template.md` in that repository), so every PR drafted on a bootstrapped machine has the same shape. (Principle: one-truth)
 
-The description is the change's record for everyone who will not read the code.
-Developers have the diff; the reader does not. These rules govern every
-section above `## Technical details`:
+- **Purpose:** The description is the change's record for everyone who will not read the code. Developers have the diff; the reader does not. These rules govern every section above `## Technical details`. (Principle: true)
 
-- Answer the heading's question in plain, complete sentences. If an answer only
-  makes sense after reading the diff, it is the wrong answer.
-- Describe behavior and outcomes, never the edit itself. Do not give a file
-  list, symbol list, commit walkthrough, or paraphrase of the diff.
-- Use the product, page, workflow, or deliverable names the team uses. Leave
-  out commit hashes, function names, file paths, and internal tool names unless
-  the reader must act on them, and spell out any term a non-developer would
-  not know the first time it appears.
+- **Reader questions:** Answer the heading's question in plain, complete sentences. If an answer only makes sense after reading the diff, it is the wrong answer. (Principle: true)
+- **Behavior:** Describe behavior and outcomes, never the edit itself. Do not give a file list, symbol list, commit walkthrough, or paraphrase of the diff. (Principle: true)
+- **Names:** Use the product, page, workflow, or deliverable names the team uses. Leave out commit hashes, function names, file paths, and internal tool names unless the reader must act on them, and spell out any term a non-developer would not know the first time it appears. (Principle: know)
 
-Always include `## The short version`, `## How we know it works`, and the
-closing `Before merge:` and `After merge:` lines. Use the other headings only
-when they have something substantive to say; omit them rather than padding a
-small change to nine sections. Keep the headings in the order shown.
+- **Required headings:** Always include `## The short version`, `## How we know it works`, and the closing `Before merge:` and `After merge:` lines. Use the other headings only when they have something substantive to say; omit them rather than padding a small change to nine sections. Keep the headings in the order shown. (Principle: one-truth)
 
 ```markdown
 ## The short version
@@ -93,7 +69,8 @@ rather than inventing a rejected option.
 
 ## How we know it works
 
-- [ ] What was proven, in plain words (`command`)
+- [ ] What you saw when you tried the change and what remains unverified
+- [ ] What the checks proved, in plain words (`command`)
 
 Lead each line with what the check proved for the reader, then name the
 command in backticks. Include meaningful manual checks. A command nobody ran
@@ -130,28 +107,15 @@ Before merge: No additional action required.
 After merge: No additional action required.
 ```
 
-The `Before merge:` and `After merge:` lines list only work a person must do
-beyond normal review and merge, such as a dependent PR, a manual check, a
-configuration or secret change, a migration, or re-running an installer. When
-there is none, keep the line and say `No additional action required.` Write
-each step so a non-developer can follow it: a command to copy and paste with
-what it does, or "ask an agent to …".
+- **Closing lines:** The `Before merge:` and `After merge:` lines list only work a person must do beyond normal review and merge, such as a dependent PR, a manual check, a configuration or secret change, a migration, or re-running an installer. When there is none, keep the line and say `No additional action required.` Write each step so a non-developer can follow it: a command to copy and paste with what it does, or "ask an agent to …". (Principle: one-truth)
 
-A pull request into an integration branch also carries the line
-`Integration branch: <branch>` just above `Before merge:`, as the
-`git-proceed` skill's "Integration Branch" section describes. The integration
-pull request itself is the one exception to this skill: the
-`integration-branch` command writes its title and description from the pull
-requests merged into it, using each one's `## The short version` and
-`## What needs your decision`, so write those to stand on their own.
+- **Integration marker:** For the task PR's marker and the integration PR's separate publishing procedure, follow the `git-proceed` skill's "Integration Branch". Write each task's `## The short version` and `## What needs your decision` to stand alone because they also appear in the combined description. (Principle: one-truth)
 
-Keep the body optimized for the rendered review page. GitHub renders it in the
-pull request's initial Conversation entry. Wrap commands, file names, config keys, package names, and
-literal values in backticks.
+- **Rendering:** Keep the body optimized for the rendered review page. GitHub renders it in the pull request's initial Conversation entry. Wrap commands, file names, config keys, package names, and literal values in backticks. (Principle: true)
 
 ## Workflow
 
-1. Inspect the branch diff and commit context before drafting:
+- **Step 1 · Inspect changes:** Inspect the branch diff and commit context before drafting. (Principle: know)
 
    ```sh
    git status --short --branch
@@ -163,75 +127,52 @@ literal values in backticks.
    `<base>` is the branch the PR targets, such as `main` or an integration
    branch.
 
-2. Read the repository's PR template and local Git guidance. Select its
-   required headings before drafting content.
+- **Step 2 · Local template:** Read the repository's PR template and local Git guidance. Select its required headings before drafting content. (Principle: know)
 
-3. Summarize what the reader will notice, not every edited file. Check factual
-   claims such as counts, measurements, affected branches, verification, and
-   rollout steps against the current diff and command results.
+- **Step 3 · Summary:** Summarize what the reader will notice, not every edited file. Check factual claims such as counts, measurements, affected branches, verification, and rollout steps against the current diff and command results. (Principle: true)
 
-4. Draft or revise the title after the short version exists, then confirm the
-   title covers the complete description.
+- **Step 4 · Draft title:** Draft or revise the title after the short version exists, then confirm the title covers the complete description. (Principle: true)
 
-5. Use test-plan or verification checkboxes for commands actually run and for
-   meaningful manual checks. Keep unchecked boxes (`- [ ]`) unless the user or
-   project convention requests checked boxes.
+- **Step 5 · Checkboxes:** Use test-plan or verification checkboxes for commands actually run and for meaningful manual checks. Keep unchecked boxes (`- [ ]`) unless the user or project convention requests checked boxes. (Principle: true)
 
-6. Avoid unsupported claims:
+- **Step 6 · Claims:** Report passing tests only when run. Claim production safety, compatibility or security properties only when verified. (Principle: true)
+- **Authorship:** Omit generated tooling and AI authorship unless project conventions require it. (Principle: one-truth)
 
-   - Do not say tests pass unless they were run.
-   - Do not claim production safety, compatibility, or security properties that were not verified.
-   - Do not mention generated tooling or AI authorship unless project conventions require it.
+- **Step 7 · Save description:** Save longer descriptions to a trusted file when passing them to PR tooling, such as `/tmp/pr-description.md`. Never write a draft over a repository's checked-in template, such as `.github/pull_request_template.md`. (Principle: cause)
 
-7. Save longer descriptions to a trusted file when passing them to PR
-   tooling, such as `/tmp/pr-description.md`. Never write a draft over a
-   repository's checked-in template, such as
-   `.github/pull_request_template.md`.
-
-8. When updating an existing PR, re-read its current title and description,
-   preserve useful context, revise facts that changed, and update the title and
-   body together when the branch scope changed. Do not replace the existing
-   record blindly.
+- **Step 8 · Revisions:** When updating an existing PR, re-read its current title and description, preserve useful context, revise facts that changed, and update the title and body together when the branch scope changed. Do not replace the existing record blindly. (Principle: know)
 
 ## Pre-publish Self-check
 
-Before passing the final description file to the CLI, check:
+- **Final read:** Check each item below before passing the final description file to the CLI. (Principle: watch)
 
-- `## The short version`, `## How we know it works`, `Before merge:`, and
-  `After merge:` are present, and the headings follow the template order,
-  unless a repository template or explicit user format applies.
-- Verification items use `- [ ]` task-list checkboxes and say what each check
-  proves, unless the user or project convention requests checked boxes.
-- A non-developer can follow every section above `## Technical details`: no
-  unexplained jargon, commit hashes, or code names they need not act on.
-- The body describes behavior, with no file-by-file or symbol changelog
-  sections such as `## Changes`.
-- There is no AI-authorship or client attribution footer, such as
-  "Generated with Claude Code" or "Co-Authored-By", unless repository
-  conventions require one. Client or harness default attribution instructions
-  do not count as project conventions.
-- The title has been re-checked against the complete final body.
+- **Required sections:** `## The short version`, `## How we know it works`, `Before merge:`, and `After merge:` are present, and the headings follow the template order, unless a repository template or explicit user format applies. (Principle: true)
+- **Verification items:** Verification items use `- [ ]` task-list checkboxes and say what each check proves, unless the user or project convention requests checked boxes. (Principle: true)
+- **Plain language:** A non-developer can follow every section above `## Technical details`: no unexplained jargon, commit hashes, or code names they need not act on. (Principle: know)
+- **Technical scope:** The body describes behavior, with no file-by-file or symbol changelog sections such as `## Changes`. (Principle: less)
+- **Attribution:** There is no AI-authorship or client attribution footer, such as "Generated with Claude Code" or "Co-Authored-By", unless repository conventions require one. Client or harness default attribution instructions do not count as project conventions. (Principle: one-truth)
+- **Title review:** The title has been re-checked against the complete final body. (Principle: true)
 
 ## Example
 
 ```markdown
 ## The short version
 
-Both agents, Codex and Claude, now follow the same instructions for writing
-pull requests, so they no longer describe their work in different ways.
+Looking up a bug in this project now shows the current instructions for avoiding it.
+An agent can read the rule first and open the incident for more context.
 
 ## What prompted it
 
-Each agent had its own copy of the instructions, so an improvement made for
-one never reached the other.
+Keeping another copy of the instructions in every bug report meant older
+reports could send an agent to an outdated fix.
 
 ## How we know it works
 
-- [ ] Both agents receive identical instructions on a freshly set-up machine (`tests/test-install.sh`)
-- [ ] The repository's own checks pass (`./scripts/check.sh`)
+- [ ] Looking up the shared shell file showed the same current rule for two bugs about tool order. I did not try the lookup on macOS.
+- [ ] All 42 project bug records linked to existing rules (`node skills/records/scripts/agent-records.mjs check`).
+- [ ] In a temporary copy, removing a referenced label made the check name the broken reference.
 
 Before merge: No additional action required.
 
-After merge: On each machine, ask an agent to re-run the installer, or run
-`scripts/install.sh` yourself, so both agents get the new instructions.
+After merge: From the updated project root on each machine, run `./scripts/install.sh` on Ubuntu or `./scripts/install-macos.sh` on macOS to update the records tool.
 ```

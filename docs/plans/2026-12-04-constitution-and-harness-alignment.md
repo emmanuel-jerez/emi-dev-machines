@@ -48,7 +48,7 @@ Decided or confirmed by the owner on 2026-12-04, or, where marked, the fantasy a
 - **Principle tags:** required in the seeds, the bootstrap skills and this repository's guidance, as the fantasy app's "How to apply" requires.
 - **One line per bullet:** adopted as the fantasy app has it; every wrapped bullet in this repository's guidance is rewritten once.
 - **Git hooks:** add a tracked pre-commit hook that runs `./scripts/check.sh`, as the fantasy app's tracked `.githooks` run its check; keep the Claude Code Stop hook.
-- **Unconfirmed decisions:** the fantasy app's D0106 and this repository's D0027, D0028, D0029 and D0030 are confirmed. Step 1.0 records the confirmations here, and step 7.1 records D0106's in the fantasy app. Where a later step supersedes or amends one, that step's record says so.
+- **Confirmations:** Step 1.0 recorded the confirmations of D0027, D0028, D0029 and D0030 here. The fantasy app's [D0121](https://github.com/emmanuel-jerez/emi-premier-league-fantasy-app/blob/e1c0ca2/docs/decisions/0121-confirm-decisions-by-results.md) already settled D0106. Where a later step supersedes or amends one, that step's record says so.
 - **Installer watch:** the throwaway Docker container on this machine is how installer changes are seen working. It is required for every PR that changes installer code: what the installers do, or which files they put on a machine (`scripts/install*.sh`, `scripts/prerequisites*.sh`, `scripts/lib/`, `shell/`, `hooks/`, `bin/`, `codex/`, `claude/config/` settings, the code installed with a skill such as `skills/records/scripts/`, and adding, removing or renaming an installed file). Text inside an installed file, such as a seed rule or a skill's wording, is not installer code; like the fantasy app's in-app check, the watch is for behaviour changes. Step 5.2 lands before any other step changes installer code ("Order"); no agent may skip it, and only the owner may waive it for one change, with the PR saying so (the fantasy app's in-app check rule, carried over).
 - **macOS:** stays reported as unverified; no macOS harness is part of this plan.
 - **Process:** run as the fantasy app ran its plan: investigations, then this plan in the fantasy app's plan format and lifecycle (deleted with the last step's PR), review rounds, and steps the owner starts by name, landing through integration branches.
@@ -242,7 +242,7 @@ Verified at `30b2188` during planning unless marked otherwise. Facts about the m
 
 Needs steps 2 and 3 merged into emi-dev-machines `main` and installed, and step 4.1 for its third PR. Runs through the fantasy app's own integration branch and its records.
 
-1. **Pin the slugs:** `scripts/records.ts` reads the principle slugs from a constant, with a test that it matches the six slugs. No behaviour change. Record the owner's confirmation of D0106 in the same PR. **Done:** `pnpm verify` passes and the test fails when the constant changes.
+1. **Pin the slugs:** `scripts/records.ts` reads the principle slugs from a constant, with a test that it matches the six slugs. No behaviour change. **Done:** `pnpm verify` passes and the test fails when the constant changes.
 2. **One source:** delete the fantasy app's constitution and the rules that duplicate the global seed and skills; keep a short block of what is the app's own (`watch`'s user is a manager, the in-app check is how `watch` is met, the pinned slug list). Remove both overrides of the global harness: the records-skill line at its `AGENTS.md:79` and the "overriding the global instruction to record only the rule" clause at its `AGENTS.md:75`, which the global rules already allow. Records supersede or amend its D0102 and D0104 (the constitution and tags now live in the global seed) and D0114 (its integration-branch process is now the global seed's "Integration branches" rule). **Done:** `pnpm verify` passes; no line in the app overrides the global harness; its `AGENTS.md` keeps only the app's own facts.
 3. **Pointers:** replace `writing.md`'s generic rules with pointers to the global topic files from step 4.1. **Done:** each replaced rule is a pointer by exact name, and `pnpm verify` passes.
 
@@ -271,24 +271,27 @@ Check these before relying on them; report what you find.
 
 ## Progress
 
-The owner requested the design-first review across both projects on 2026-12-11. D0043 covers the overlap below, ahead of the broader rollout. It records the confirmation of D0029 and D0030. The owner waived step 5.2 for D0043 alone on 2026-12-11. The installer watch remains required for later changes to installed code. Resume the broader rollout with the remaining confirmations in step 1.0 when requested. Keep the app’s independent constitution and records check until step 7’s dependencies are met.
+The owner requested the design-first review across both projects on 2026-12-11. D0043 covers the overlap below, ahead of the broader rollout. It records the confirmation of D0029 and D0030. The owner waived step 5.2 for D0043 alone on 2026-12-11. The installer watch remains required for later changes to installed code. On 2026-12-11 the owner requested “git proceed with all” for the remaining steps, including 5.2. Keep the app’s independent constitution and records check until step 7’s dependencies are met.
 
 | Step | State | PR |
 |---|---|---|
 | Plan | merged | #30 |
-| 1.0 Record the owner's confirmations | D0029 and D0030 confirmed. D0027 and D0028 remain. | #34 |
-| 1.1 Fix the drift | not started | |
-| 5.2 Installer watch (lands here, before 1.2) | not started | |
-| 1.2 Move reference material out | not started | |
-| 1.3 Copies become pointers | not started | |
-| 1.4 Rules about classes | not started | |
+| 1.0 Record the owner's confirmations | All four confirmations recorded. D0043 already superseded D0029 and amended D0030. | #34, #36 |
+| 1.1 Fix the drift | Local checks and live service discovery documented. | #37 |
+| 5.2 Installer watch | Ubuntu installer exercised in a disposable container. | #38 |
+| 1.2 Move reference material out | Service access and database test guides installed beside the shared instructions. | #39 |
+| 1.3 Copies become pointers | Shared rules linked from their callers and the installer reference. | #40 |
+| 1.4 Rules about classes | Generalized recurring failure modes and capped the two entry files. | #41 |
 | 2.1 Cut the Guard machinery | implemented in D0043, migration notices retained | #34 |
 | 2.2 Classes name their guard | implemented in D0043 | #34 |
-| 2.3 Rules instead of lessons | D0043 makes lessons optional and prints Rule pointers. Resolution, tags and topic routing remain. | #34 |
-| 3.1 Constitution and floor | not started | |
-| 4.1 Global writing and checks | not started | |
-| 4.2 This repository's structure | not started | |
-| 4.3 One rule per bullet, tagged | not started | |
-| 5.1 Verification is watching | D0043 adds the working-results rule and PR evidence. Repoint it when the constitution moves. | #34 |
-| 6 Check cases | not started | |
+| 2.3 Rules instead of lessons | D0043 made lessons optional. Lookups now resolve labels and route shared topics. The new checks are ready for file-by-file adoption. Implementers and reviewers apply the owner's good-faith standard to guardrails. | #42 |
+| 3.1 Constitution and floor | Added the agreed constitution to the shared instructions and compared its slugs with the records tool. | #43 |
+| 4.1 Global writing and checks | The installer now ships writing and check guides for agents to read on demand. Saved plan guidance now covers evidence and progress. | #44 |
+| 4.2 This repository's structure | The entry point routes topics. A tracked pre-commit hook checks the working tree when enabled in a clone. | #45 |
+| 4.3a Shared instructions and topics | Tagged both seeds and the installed topics. Enabled source citations and resolved the first record group. | #46 |
+| 4.3b Project entry | Tagged the project entry and linked the PATH and portability records to live guidance. | #47 |
+| 4.3c Project rules | Linked all bug records to current guidance and converted the four project rule files. | #48 |
+| 4.3d Bootstrap skills | Converted and enabled checks for all ten bootstrap skills. The seven imported skills are unchanged. | #49 |
+| 5.1 Verification is watching | D0043 established the verification rule in #34. Step 6, the PR record and both templates now ask for observations and gaps. | #50 |
+| 6 Check cases | Each shell pattern runs a matching example and a near miss. Review verdicts are checked independently. Next is 7 after this integration reaches main and the full installer runs. | [PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Atest%2Fcheck-pattern-examples) |
 | 7 Fantasy app alignment | not started | |

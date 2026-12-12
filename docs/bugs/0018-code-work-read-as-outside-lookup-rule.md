@@ -3,7 +3,7 @@
 - **Found:** 2026-11-18, in PR #11 (owner)
 - **Fixed in:** PR #11
 - **Area:** `agents/config/AGENTS.md`, `skills/find-docs/SKILL.md`, `skills/git-proceed/SKILL.md`
-- **Rule:** `agents/config/AGENTS.md` "Software documentation lookups" ("When" and "Code changes"); `skills/find-docs/SKILL.md` "Before writing code"
+- **Rule:** [Shared instructions](../../agents/config/AGENTS.md) "Documentation lookup scope" and "Code changes" and [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Required work"
 
 ## Symptom
 
@@ -30,8 +30,3 @@ change uses, look up again when a tool error is unexpected, treat local
 artifacts as evidence rather than docs, and name the sources in the final
 report. `git-proceed` points its implementation step at the seed rule. A
 hook was not used; see the decision on enforcing lookups through the seed.
-
-## How to avoid it
-
-Scope a must-do rule by the work it governs, not by one phrasing of it such
-as "question", and say which tool outputs do not count as having done it.

@@ -3,7 +3,7 @@
 - **Found:** 2026-11-11, in PR #3 (review)
 - **Fixed in:** PR #3
 - **Area:** `docs/reference.md`, `bin/pnpm-update`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/docs.md` (say which machines need a full installer run before a documented shortcut works)
+- **Rule:** [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Full install"
 
 ## Symptom
 
@@ -16,7 +16,3 @@ The new `pnpm-update` runs `pnpm self-update`, which works only on the standalon
 ## Fix
 
 The Terminal Update Commands section of `docs/reference.md` now says that a machine whose pnpm still comes from Corepack needs one platform installer run first, and why.
-
-## How to avoid it
-
-When an installed command starts depending on state that only a full installer run creates, name the machines that need that run next to every documented shortcut.

@@ -24,13 +24,13 @@ emi_dev_machines_load_fnm() {
   local fnm_dir="${FNM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/fnm}"
   local fnm_bin
 
-  if [ -x "$fnm_dir/fnm" ]; then
+  if [ -f "$fnm_dir/fnm" ] && [ -x "$fnm_dir/fnm" ]; then
     fnm_bin="$fnm_dir/fnm"
     case ":$PATH:" in
       *":$fnm_dir:"*) ;;
       *) PATH="$fnm_dir:$PATH" ;;
     esac
-  elif [ -n "${HOMEBREW_PREFIX:-}" ] && [ -x "$HOMEBREW_PREFIX/bin/fnm" ]; then
+  elif [ -n "${HOMEBREW_PREFIX:-}" ] && [ -f "$HOMEBREW_PREFIX/bin/fnm" ] && [ -x "$HOMEBREW_PREFIX/bin/fnm" ]; then
     fnm_bin="$HOMEBREW_PREFIX/bin/fnm"
   else
     return 0
@@ -45,7 +45,7 @@ emi_dev_machines_load_brew() {
   # not installed.
   local brew_bin
   for brew_bin in /opt/homebrew/bin/brew /usr/local/bin/brew; do
-    if [ -x "$brew_bin" ]; then
+    if [ -f "$brew_bin" ] && [ -x "$brew_bin" ]; then
       eval "$("$brew_bin" shellenv)"
       return 0
     fi

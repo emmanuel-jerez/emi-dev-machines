@@ -23,6 +23,9 @@ them.
 
 Every finding is an issue, stale documentation, or a note.
 
+Apply [Assume good faith](../../../../skills/records/SKILL.md#assume-good-faith)
+when deciding what to report and fix.
+
 - An **issue** is a bug (something that breaks or behaves wrongly), a complete
   contradiction (two instructions that cannot both be followed, or text that
   contradicts a requirement), or a failure of a requirement (something the spec
@@ -63,7 +66,7 @@ repository:
   agent-guidance-audit.md requires, and every other lesson in the rules file
   for its topic under .agents/skills/emi-dev-machines/rules/, including a
   lesson about a workflow or a bootstrap skill. When no rules file fits, add
-  one with an `Applies to` line and list it under Rule Loading in SKILL.md. These are the reviewers'
+  one as SKILL.md "Rule Loading" describes. These are the reviewers'
   standards sources, so later reviews check the rule as well as the fix.
 - A lesson belongs to its fix: it moves with the fix when a narrowing breaks
   the fix out, and it goes when a redesign replaces the fix.

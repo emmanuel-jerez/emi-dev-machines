@@ -1,6 +1,6 @@
 # 0009. Keep the shared agent instructions in ~/.agents and link Codex to them
 
-- **Status:** Active
+- **Status:** Active, amended by [0051](0051-use-one-constitution-across-projects-and-skills.md): the shared constitution governs instruction precedence
 - **Date:** 2026-11-11
 - **Decided by:** the implementer, accepted by the owner
 - **Where:** PR #4; `AGENTS.md` "Safety Defaults" (instruction seeds split by audience) and "Repository Layout For Agents"

@@ -3,7 +3,7 @@
 - **Found:** 2026-11-19, in PR #13 (review)
 - **Fixed in:** PR #13
 - **Area:** `hooks/project/check-on-stop.sh`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/verification.md`, the bullet "A hook that blocks must exit `2`" (its last sentence, "Refresh the age of any recorded baseline at `Stop`")
+- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Baseline age"
 
 ## Symptom
 
@@ -28,8 +28,3 @@ baseline, which is touched on either side of the exit, so it still passed.
 the age test now uses a failing baseline, the path that skips the check.
 Refreshing every recorded baseline keeps the rule that a session id keeps its
 first result for its whole life.
-
-## How to avoid it
-
-Refresh per-session state before any early exit that skips the hook's work,
-and test the refresh on the path that exits early.

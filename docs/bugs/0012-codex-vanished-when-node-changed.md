@@ -3,8 +3,7 @@
 - **Found:** 2026-11-12, in PR #8 (deployment)
 - **Fixed in:** PR #8
 - **Area:** `scripts/lib/common.sh`
-- **Rule:** the `install_codex` comment in `scripts/lib/common.sh` and
-  `docs/reference.md`'s "Codex CLI" section
+- **Rule:** [Security and environment rules](../../.agents/skills/emi-dev-machines/rules/security-env.md) "Global CLI location"
 
 ## Symptom
 
@@ -30,8 +29,3 @@ an executable `codex` in that directory skips the install. Installing into a
 fixed Node was the obvious alternative and was rejected, as the decision record
 from the same pull request explains. Codex's launcher is a Node script, so it
 still needs some `node` on `PATH`.
-
-## How to avoid it
-
-Install a global CLI outside every Node version, such as in pnpm's global bin
-directory, never with `npm install --global` into whichever Node is active.

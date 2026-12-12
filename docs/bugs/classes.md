@@ -8,17 +8,17 @@ A bug record joins a class with a `Class` line that links its heading here. Give
 
 A skill, seed, or rule file that depends on a rule defined elsewhere summarises it, copies its steps, or copies its example requests instead of naming its heading. The copy drifts when the rule changes, and reviews find one copy at a time. Reduce every mention to a pointer to the exact heading in one sweep of every file that names the rule, and rewrite a passage that keeps regrowing rather than trimming it again.
 
-Its guard: `scripts/check.sh` makes seed pointers resolve to real skill headings; nothing detects a paraphrase, so this stays a review check.
+Its guard: Derive complete sets from their source, including shared headings and guides. `scripts/check.sh` checks seed pointers against skill headings. Review still has to catch paraphrases.
 
-Records: [B0011](0011-skills-restated-the-rebase-rule-and-drifted.md), [B0020](0020-rule-paraphrases-resurfaced-each-review.md), [B0021](0021-activation-text-copied-seed-example-requests.md).
+Records: [B0011](0011-skills-restated-the-rebase-rule-and-drifted.md), [B0020](0020-rule-paraphrases-resurfaced-each-review.md), [B0021](0021-activation-text-copied-seed-example-requests.md), [B0045](0045-a-copied-heading-let-a-duplicate-section-pass.md), [B0046](0046-new-shared-guides-could-skip-installation-and-checks.md).
 
 ## Guidance that disagrees on a boundary case
 
-Two pieces of guidance settle the same case differently: two sections of one skill, a seed rule and a skill section, a limiting rule and a rule that requires an action, or a seed rule and the "imported skill wins" precedence. An agent follows whichever it reads first, or cannot follow both. When a rule includes, excludes, forbids, or overrides something, settle the case once in the defining rule, make every other place agree by qualifying the item or allowing the action by heading, and record an override everywhere the precedence it overrides is stated.
+Two pieces of guidance settle the same case differently. A reader follows the first rule they see or cannot follow both. Define the boundary once and check every caller against it. Use "Specificity" in the shared constitution for overlaps.
 
-Its guard: Review the boundary cases under the documentation rule "Keep one skill's sections consistent with each other". No check settles contradictions in meaning.
+Its guard: Review the boundary cases under the documentation rule "Rule boundaries". No check settles contradictions in meaning.
 
-Records: [B0019](0019-find-docs-counted-type-definitions-as-source.md), [B0022](0022-push-to-open-pr-branch-was-both-bounded-and-pr-work.md), [B0024](0024-approval-rule-contradicted-existing-rules.md).
+Records: [B0019](0019-find-docs-counted-type-definitions-as-source.md), [B0022](0022-push-to-open-pr-branch-was-both-bounded-and-pr-work.md), [B0024](0024-approval-rule-contradicted-existing-rules.md), [B0044](0044-shared-precedence-changed-project-decisions-and-cleanup.md).
 
 ## PATH shadowing in the shared shell block
 
@@ -35,3 +35,27 @@ A guard that matches command text, such as a permission rule or a `PreToolUse` h
 Its guard: `hooks/git-guard.test.mjs` exercises commands against throwaway repositories. `scripts/check.sh` checks the deny rules. Text checks cannot predict every shell expansion.
 
 Records: [B0013](0013-git-guard-missed-shell-wrapped-commands.md), [B0014](0014-positional-git-deny-rules-missed-forms.md), [B0028](0028-git-guard-let-pushes-reach-main-by-other-spellings.md).
+
+## Installer steps disagree on tool lookup
+
+One step accepts or installs a tool, but a later step cannot use it. A fresh shell may lack the install directory, and a matching name may be a directory or a non-executable file.
+
+Its guard: `installed_tool` in `scripts/lib/common.sh` selects a regular executable for both installation and first use. The fixtures cover uv and fnm. Review new tool lookups for the same assumptions.
+
+Records: [B0010](0010-two-fnm-lookups-disagreed-on-a-non-executable-fnm.md), [B0035](0035-python-setup-could-not-find-a-freshly-installed-uv.md).
+
+## Partial reads of structured guidance
+
+A reader accepts part of a document and silently drops live guidance or mistakes an example for a rule. Check the user-visible result alongside validation, including a valid item beside an incomplete one.
+
+Its guard: The records tool shares its class, prose and rule readers between callers. The command tests exercise those boundaries. Only the documented Markdown forms are supported.
+
+Records: [B0032](0032-a-class-at-the-start-of-the-file-went-unread.md), [B0033](0033-a-comparison-counted-as-class-membership.md), [B0038](0038-examples-and-titles-masked-current-rule-text.md), [B0039](0039-partial-references-hid-older-bug-guidance.md).
+
+## Path identity lost in lookup
+
+Paths that name one file can have different spellings. Different files can also share a final name. Check the complete project path against the same file list the caller uses.
+
+Its guard: Topic resolution normalizes project paths, keeps the final name of tracked links and uses Git's file list for unrelated documents. CLI tests cover aliases and name collisions. The coverage depends on which files the repository exposes.
+
+Records: [B0037](0037-path-aliases-hid-matching-records.md), [B0040](0040-equivalent-paths-split-the-guidance-index.md), [B0041](0041-unrelated-documents-shared-a-guidance-filename.md).

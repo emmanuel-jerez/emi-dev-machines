@@ -3,7 +3,7 @@
 - **Found:** 2026-11-18, in PR #12 (review)
 - **Fixed in:** PR #12
 - **Area:** `agents/config/AGENTS.md`, `skills/git-proceed/SKILL.md`
-- **Rule:** `.agents/skills/emi-dev-machines/rules/docs.md`, the bullet "Keep one skill's sections consistent with each other" ("The same holds across files")
+- **Rule:** [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Routing"
 - **Class:** [Guidance that disagrees on a boundary case](classes.md#guidance-that-disagrees-on-a-boundary-case)
 
 ## Symptom
@@ -28,8 +28,3 @@ request updates it and so is PR work, so the two `git-proceed` sections no
 longer disagree. `rules/docs.md` now asks for each boundary case of a seed
 rule that routes work to a skill, or excludes work from it, to be checked
 against every section of that skill.
-
-## How to avoid it
-
-When a seed rule routes work to a skill or excludes work from it, walk each
-boundary case through every section of that skill and settle it in the seed.
