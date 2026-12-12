@@ -4,6 +4,7 @@
 
 - Follow [Verification](../../../../AGENTS.md#verification) for every change. The repository has no CI.
 - **Entry files:** Keep the shared and Claude seeds within the byte budgets in `scripts/check.sh` (D0047, D0046). When shortening, compare each trigger, exception and reason with the original. Move task-specific detail to a linked topic.
+- **Records lookup:** Exercise the same record through lookup and check. Both must agree on the live guidance a complete Rule names and preserve older lessons when it cannot resolve. Only lookup depends on installed topics (B0038, B0039, D0048, D0049).
 - When several installer steps locate the same tool, give them one shared
   lookup and test first use in the installing shell, before a profile reload.
   Require a regular executable in the installer and the shell. Exercise a
@@ -57,7 +58,7 @@
   level, and keeps the text before and after it, because the rest is the
   project's. A setup command leaves files that already existed
   untouched. Test both with project text after the generated section.
-- **Path identity:** Resolve directory symlinks on both sides of a path comparison so aliases match. Preserve the final name because Git tracks a symlink itself. Test both an aliased directory and a tracked link (B0037).
+- **Path identity:** Resolve directory symlinks on both sides of a path comparison so aliases match. Preserve the final name because Git tracks a symlink itself. Normalize paths once at input, including selectors after their exclusion marker and links relative to the project root. Compare whole project paths so different documents can share a name. Test equivalent spellings, tracked links and distinct paths with the same final name (B0037, B0040, B0041).
 - **File inputs:** Check that paths supplied as data name files before reading them. A directory can abort the whole check.
 - Keep `./scripts/check.sh` limited to non-privileged, reproducible
   validation. No BWS token, system mutation, or real installation belongs in

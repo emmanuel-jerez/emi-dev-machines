@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 function run(cwd, ...args) {
-  const env = { ...process.env };
+  const env = { ...process.env, HOME: path.join(cwd, 'home') };
   delete env.INIT_CWD;
   const result = spawnSync(process.execPath, [tool, ...args], { cwd, encoding: 'utf8', env });
   return { code: result.status, out: result.stdout, err: result.stderr };
@@ -404,4 +404,212 @@ test('lookup keeps a symlink under its own name, and skips links out of the repo
   assert.match(run(root, 'scripts/link.sh').out, /B0003 Linked/);
   const out = run(root, 'scripts/out');
   assert.equal(out.code, 0, out.err);
+});
+
+test('lookup adds matching home topics without importing them into project checks', () => {
+  const root = repo();
+  const home = path.join(root, 'home');
+  write(home, '.agents/shell.md', '# Shared shell\n\n- **Applies to:** `*.sh`\n\n[missing](missing.md)\n');
+  write(home, '.agents/db.md', '# Shared database\n\n- **Applies to:** `*.sql`\n');
+  mkdirSync(path.join(home, '.agents/not-a-file.md'));
+  const lookup = run(root, 'scripts/install.sh');
+  assert.equal(lookup.code, 0, lookup.err);
+  assert.match(lookup.out, /docs\/agents\/shell\.md/);
+  assert.match(lookup.out, /~\/\.agents\/shell\.md  Shared shell/);
+  assert.doesNotMatch(lookup.out, /Shared database/);
+  assert.equal(run(root, 'check').code, 0);
+});
+
+function labeledRepo(config = {}) {
+  const root = repo(config);
+  addRecords(root);
+  write(root, 'docs/agents/shell.md', '# Shell rules\n\n- **Applies to:** `scripts/`\n\n## Install\n\n' +
+    '- **Use tools:** Read [the manual](../../AGENTS.md). (Principle: know)\n' +
+    '- **Use tools safely:** Keep backups. (Principle: cause)\n' +
+    '- **Report errors:** Show failures. (Principle: true)\n');
+  return root;
+}
+
+function setRule(root, rule) {
+  const bug = BUG('0001', 'Shell error', '`scripts/install.sh`').replace('Rule:** AGENTS.md', 'Rule:** ' + rule);
+  write(root, 'docs/bugs/0001-shell-error.md', bug + '\n## How to avoid it\n\nEarlier lesson.\n');
+}
+
+test('lookup and check resolve linked rules by exact label or unambiguous opening words', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  const point = (line) => setRule(root, line);
+  const link = '[Shell](../agents/shell.md#install)';
+  point(link + ' "Use tools" and “Report” (formerly "Old").');
+  const result = run(root, 'scripts/install.sh');
+  assert.match(result.out, /Use tools: Read the manual\./);
+  assert.match(result.out, /Report errors: Show failures/);
+  assert.doesNotMatch(result.out, /Keep backups/);
+  assert.equal(run(root, 'check').code, 0);
+  point(link + ' "Use"');
+  assert.match(run(root, 'check').err, /names 2 labels/);
+  point(link + ' "Us"');
+  assert.match(run(root, 'check').err, /names no bold label/);
+  point(link);
+  assert.match(run(root, 'check').err, /quotes no label/);
+  point('See the docs');
+  assert.match(run(root, 'check').err, /links no guidance file/);
+});
+
+test('principle tags are checked only on rule bullets in configured sections outside fences', () => {
+  const root = repo({ tagged: { 'docs/agents/shell.md': { except: ['Examples'] } } });
+  const mark = (end) => write(root, 'docs/agents/shell.md', '# Shell\n- **Applies to:** `*.sh`\n' +
+    '## Rules\n```md\n- **Example:** No tag\n```\n- **Watch:** Run it.' + end + '\n## Examples\n- **Example:** No tag\n');
+  mark(' (Principle: watch)');
+  assert.equal(run(root, 'check').code, 0);
+  for (const end of ['', ' (Principle: wrong)', ' (Principle: watch) twice', ' (Principle: less) (Principle: watch)']) {
+    mark(end);
+    assert.match(run(root, 'check').err, /shell\.md:7:.*one .*Principle/);
+  }
+  write(root, 'docs/agents/shell.md', '# Shell\n- **Applies to:** `*.sh`\n');
+  assert.match(run(root, 'check').err, /lacks.*Examples/);
+});
+
+test('code names the full guidance path and a single resolvable label, except for string constants', () => {
+  const root = labeledRepo({ codeReferences: ['scripts/*.sh'] });
+  const check = (text) => {
+    write(root, 'scripts/install.sh', text + '\n');
+    return run(root, 'check');
+  };
+  const valid = check('# docs/agents/shell.md "Install"\n# AGENTS.md\nrule="docs/agents/shell.md"\n# docs/agents/shell.md "Report"');
+  assert.equal(valid.code, 0, valid.err);
+  for (const invalid of ['shell.md "Report"', 'docs/agents/shell.md', 'docs/agents/shell.md: "Report"',
+    'docs/agents/shell.md "Use"', 'docs/agents/shell.md "Wrong"', 'docs/agents/missing.md "Rule"', 'AGENTS.md “Rule”']) {
+    assert.match(check('# ' + invalid).err, /scripts\/install\.sh:1:/, invalid);
+  }
+});
+
+test('a document title cannot displace a rule beginning with the same words', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  write(root, 'docs/agents/shell.md', '# Releases\n- **Applies to:** `scripts/`\n\n- **Releases are manual:** Ask the owner.\n');
+  setRule(root, '[Shell](../agents/shell.md) "Releases"');
+  assert.match(run(root, 'scripts/install.sh').out, /Releases are manual: Ask the owner/);
+  assert.equal(run(root, 'check').code, 0);
+});
+
+test('tag and reference checks agree on examples inside fences of different lengths', () => {
+  const root = labeledRepo({ tagged: { 'docs/agents/shell.md': {} }, codeReferences: ['scripts/*.sh'] });
+  const example = '- **Example:** Fake.\n';
+  write(root, 'docs/agents/shell.md', '# Shell\n- **Applies to:** `scripts/`\n\n' +
+    '  ~~~md\n' + example + '  ~~~~\n````md\n```\n' + example + '````\n- **Example:** Real. (Principle: know)\n');
+  write(root, 'scripts/install.sh', '# docs/agents/shell.md "Example"\n');
+  const result = run(root, 'check');
+  assert.equal(result.code, 0, result.err);
+});
+
+test('an unfinished second rule quote fails the check and retains the fallback lesson', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  const point = (suffix) => setRule(root, '[Shell](../agents/shell.md) "Report" ' + suffix);
+  point('and "Missing');
+  assert.match(run(root, 'check').err, /unmatched quote/);
+  assert.match(run(root, 'scripts/install.sh').out, /Lesson: Earlier lesson/);
+  point('and “Use tools”');
+  assert.equal(run(root, 'check').code, 0);
+  assert.doesNotMatch(run(root, 'scripts/install.sh').out, /Earlier lesson/);
+});
+
+test('CRLF examples cannot supply a live rule or hide the lesson', () => {
+  const root = labeledRepo({ tagged: { 'docs/agents/shell.md': {} }, ruleRecords: ['docs/bugs/0001-*.md'] });
+  write(root, 'docs/agents/shell.md', '# Shell\r\n- **Applies to:** `*.sh`\r\n\r\n~~~md\r\n- **Example:** Fake.\r\n~~~\r\n');
+  setRule(root, '[Shell](../agents/shell.md) "Example"');
+  const check = run(root, 'check');
+  assert.match(check.err, /names no bold label/);
+  assert.doesNotMatch(check.err, /Principle/);
+  const lookup = run(root, 'scripts/install.sh');
+  assert.doesNotMatch(lookup.out, /Fake/);
+  assert.match(lookup.out, /Lesson: Earlier lesson/);
+});
+
+test('lookup and check distinguish live and missing rules from linked history', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  const reference = '[Shell](../agents/shell.md) "Report"';
+  const record = (rule) => setRule(root, rule);
+  record(reference + ' (formerly [Shell](../agents/shell.md) "Old rule")');
+  const check = run(root, 'check');
+  assert.equal(check.code, 0, check.err);
+  assert.doesNotMatch(run(root, 'scripts/install.sh').out, /Lesson:/);
+  record(reference + ' and [Other](../agents/deleted.md) "Missing"');
+  assert.match(run(root, 'check').err, /Rule line.*deleted\.md/);
+  assert.match(run(root, 'scripts/install.sh').out, /Lesson: Earlier lesson/);
+});
+
+test('equivalent configuration paths resolve the same rule in lookup and check', () => {
+  const root = labeledRepo({ topics: './docs/agents/', ruleRecords: ['docs/bugs/0001-*.md'] });
+  setRule(root, '[Shell](../agents/shell.md) "Report"');
+  const check = run(root, 'check');
+  assert.equal(check.code, 0, check.err);
+  assert.match(run(root, 'scripts/install.sh').out, /docs\/agents\/shell.md: - Report errors: Show failures/);
+});
+
+test('a full path to another document with the same basename is a plain mention', () => {
+  const root = repo({ tagged: { './skills/one/SKILL.md': {} }, codeReferences: ['scripts/*.sh'] });
+  write(root, 'skills/one/SKILL.md', '# One\n## Review\n');
+  write(root, 'skills/two/SKILL.md', '# Two\n');
+  write(root, 'scripts/install.sh', '# skills/two/SKILL.md\n# skills/one/SKILL.md "Review"\n');
+  const check = run(root, 'check');
+  assert.equal(check.code, 0, check.err);
+  write(root, 'scripts/install.sh', '# ../skills/one/SKILL.md "Review"\n# SKILL.md "Review"\n');
+  const errors = run(root, 'check').err;
+  assert.match(errors, /install\.sh:1: use the full guidance path/);
+  assert.match(errors, /install\.sh:2: use the full guidance path/);
+});
+
+test('project selectors apply the same spelling rules to includes and exclusions', () => {
+  const root = labeledRepo({
+    ruleRecords: ['./docs/bugs/*.md', '!./docs/bugs/0002-*.md'],
+    codeReferences: ['./scripts/**/*.sh', '!./scripts/excluded.sh'],
+  });
+  write(root, 'scripts/install.sh', '# docs/agents/shell.md "Missing"\n');
+  write(root, 'scripts/excluded.sh', '# docs/agents/shell.md "Missing"\n');
+  const check = run(root, 'check');
+  assert.match(check.err, /0001-shell-error\.md: its Rule line/);
+  assert.match(check.err, /scripts\/install\.sh:1:/);
+  assert.doesNotMatch(check.err, /0002-missing-command|excluded\.sh/);
+});
+
+test('a topic index is ordinary prose unless explicitly configured as guidance', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'], codeReferences: ['scripts/*.sh'] });
+  write(root, 'docs/agents/README.md', '# Index\n\n## Topics\n');
+  write(root, 'scripts/install.sh', '# Read docs/agents/README.md\n');
+  setRule(root, '[Shell](../agents/shell.md) "Report" and [Index](../agents/README.md)');
+  const check = run(root, 'check');
+  assert.equal(check.code, 0, check.err);
+  assert.doesNotMatch(run(root, 'scripts/install.sh').out, /Earlier lesson/);
+  write(root, '.agents/records.json', JSON.stringify({ tagged: { 'docs/agents/README.md': {} }, codeReferences: ['scripts/*.sh'] }));
+  assert.match(run(root, 'check').err, /write docs\/agents\/README.md/);
+});
+
+test('literal examples cannot supply a link or label, but rule names can include code', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  const link = '[Shell](../agents/shell.md)';
+  for (const example of ['`' + link + '` "Report"', link + ' `"Report"`', '``' + link + ' "Report"``']) {
+    setRule(root, example);
+    assert.match(run(root, 'check').err, /its Rule line/);
+    assert.match(run(root, 'scripts/install.sh').out, /Earlier lesson/);
+  }
+  write(root, 'docs/agents/shell.md', '# Shell\n- **Applies to:** `scripts/`\n- **Run `tools`:** Use locally.\n');
+  setRule(root, '[`Shell`](../agents/shell.md) "Run `tools`" and `[Missing](gone.md)`');
+  const check = run(root, 'check');
+  assert.equal(check.code, 0, check.err);
+  assert.match(run(root, 'scripts/install.sh').out, /Run `tools`: Use locally/);
+});
+
+test('a second guidance link switches the rule and validates its anchor', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  write(root, 'AGENTS.md', '# Guidance\n\nSee [Shell](docs/agents/shell.md).\n\n- **Apply:** Follow the entry.\n');
+  const point = (heading, label) => setRule(root,
+    `[Entry](../../AGENTS.md) "Apply" [Team\n  rules](../agents/shell.md#${heading}) "${label}"`);
+  point('missing', 'Report');
+  assert.match(run(root, 'check').err, /#missing, which has no such heading/);
+  point('install', 'Apply');
+  assert.match(run(root, 'check').err, /names no bold label or heading in docs\/agents\/shell.md/);
+  assert.match(run(root, 'scripts/install.sh').out, /Earlier lesson/);
+  point('install', 'Report');
+  const check = run(root, 'check');
+  assert.equal(check.code, 0, check.err);
+  assert.match(run(root, 'scripts/install.sh').out, /Report errors: Show failures/);
 });

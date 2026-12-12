@@ -323,6 +323,8 @@ implementer's account of the change, not the spec. A repository review
 workflow can add inputs and safety limits but does not replace that skill's
 review.
 
+- Give both reviewers the `records` skill's "Assume good faith" rule.
+  Apply it when deciding which findings to fix.
 - Treat only issues as actionable: a bug, a complete contradiction, or a
   failure of a requirement, including a request carried out only partly.
   Apart from stale documentation, handled below, record everything else,

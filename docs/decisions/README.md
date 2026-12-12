@@ -91,3 +91,6 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0045](0045-watch-the-ubuntu-installer-in-a-disposable-container.md) | Watch the Ubuntu installer in a disposable container | Active |
 | [0046](0046-reserve-entry-space-for-shared-instructions.md) | Reserve entry space for shared instructions | Proposed |
 | [0047](0047-limit-only-the-two-global-instruction-entry-files.md) | Limit only the two global instruction entry files | Active |
+| [0048](0048-resolve-rules-at-lookup-and-check-their-references.md) | Resolve rules at lookup and check their references | Active |
+| [0049](0049-keep-installed-topics-out-of-project-validation.md) | Keep installed topics out of project validation | Proposed |
+| [0050](0050-design-and-review-guardrails-for-ordinary-mistakes.md) | Design and review guardrails for ordinary mistakes | Active |

@@ -14,7 +14,7 @@ Use the [in-tree records tool](../../AGENTS.md#decision-and-bug-records) with `n
 - **Found:** YYYY-MM-DD, in PR #n (review, audit, deployment, or the owner)
 - **Fixed in:** PR #n
 - **Area:** the files or folders involved, each in backticks
-- **Rule:** the guidance section that now prevents it
+- **Rule:** link the guidance file, then quote each rule label there in double quotes
 - **Class:** optional, a link to the class heading or "none; no class fits" after checking
 
 ## Symptom
@@ -75,3 +75,7 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0035](0035-python-setup-could-not-find-a-freshly-installed-uv.md) | Python setup could not find a freshly installed uv | [Installer watch PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Atest%2Fwatch-ubuntu-install) |
 | [0036](0036-large-file-lists-exceeded-the-command-output-buffer.md) | Large file lists exceeded the command output buffer | PR #15 |
 | [0037](0037-path-aliases-hid-matching-records.md) | Path aliases hid matching records | PR #15 |
+| [0038](0038-examples-and-titles-masked-current-rule-text.md) | Examples and titles masked current rule text | PR #42 |
+| [0039](0039-partial-references-hid-older-bug-guidance.md) | Partial references hid older bug guidance | PR #42 |
+| [0040](0040-equivalent-paths-split-the-guidance-index.md) | Equivalent paths split the guidance index | PR #42 |
+| [0041](0041-unrelated-documents-shared-a-guidance-filename.md) | Unrelated documents shared a guidance filename | PR #42 |

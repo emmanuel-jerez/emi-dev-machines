@@ -183,7 +183,9 @@ that protect those areas, follow the repository's pull request review iterator.
 When the current agent runner can launch internal reviewers, it repeats fresh,
 independent, read-only reviews, each running the imported `code-review` skill
 against the target branch with the originating request as the spec, until the
-newest review reports no issues. An issue is a bug, a complete contradiction,
+newest review reports no issues. Both reviewers and the implementer use
+[Assume good faith](../skills/records/SKILL.md#assume-good-faith)
+when considering guardrails. An issue is a bug, a complete contradiction,
 or a failure of a requirement, including a request carried out only partly.
 Documentation that still describes behavior from before the pull request is
 stale and waits for the staleness cleanup. Everything else is a note, recorded
@@ -285,8 +287,9 @@ imported skill wins, and the bootstrap guidance defers to it:
   `improve-codebase-architecture`, and `prototype` define, and for the
   decision and bug records the bootstrap's `records` skill writes.
 
-The one exception is the shared instructions' "Approval before coding" rule.
-It applies before any imported skill starts a coding task. For example, when
+The shared instructions' "Approval before coding" and "Assume good faith"
+rules apply inside imported skills. The first applies before any imported
+skill starts a coding task. For example, when
 you report a bug without asking for a fix, `diagnosing-bugs` waits for your
 go-ahead before it writes its first failing test.
 
@@ -1301,8 +1304,8 @@ Codex copy otherwise. It needs Node.js and no packages.
 
 | Command | Behavior |
 | --- | --- |
-| `agent-records <paths>` | Lists topic files, decisions and bug records, including their Rule and Class pointers and any older lesson. Paths resolve where typed. |
-| `agent-records check` | Checks record structure, paths, class guards, links, cited IDs, topic routing, generated indexes and any entry file budget. A description of a guard does not prove coverage. |
+| `agent-records <paths>` | Lists project and installed topics, decisions and bug records. Prints the current rule and class pointer, falling back to any older lesson when resolution is incomplete. Paths resolve where typed. |
+| `agent-records check` | Checks record structure, paths, class guards, links, cited IDs, topic routing, generated indexes, entry budgets and configured Rule targets, principle tags and code references. Installed home topics never affect the check. A description of a guard does not prove coverage. |
 | `agent-records index` | Writes the generated index tables and bug-class lists. |
 | `agent-records new bug\|decision <title>` | Creates the next numbered record from its template. |
 | `agent-records init` | Creates missing configuration, record folders, templates and the classes file. Existing files stay untouched. |

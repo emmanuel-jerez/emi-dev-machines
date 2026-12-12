@@ -27,7 +27,7 @@ machine brings it up to date without overwriting your own changes.
   nvm is no longer installed; the reference explains how to move a Mac off it.
 - **Shared agent skills and instructions**: one set of skills in `skills/` and
   one set of global instructions, installed for both Claude Code and Codex, so
-  both agents follow the same workflows (git, pull requests, docs, testing,
+  both agents build and review tools for ordinary mistakes and follow the same workflows (git, pull requests, docs, testing,
   code review). The shared instructions point to separate guides for database
   tests and service access in `~/.agents/`. Pull request work runs through the `git-proceed` workflow by
   default unless you say otherwise. On GitHub, agents send pull requests to an
@@ -37,7 +37,7 @@ machine brings it up to date without overwriting your own changes.
   starting a coding task you did not directly ask for. Full test suites take
   turns on a machine, through the `suite-slot` command. Where a repository
   keeps records, they record its decisions and non-obvious bugs, and they
-  use `agent-records` to find the relevant rules. Agents address recurring
+  use `agent-records` to read current rules and find project and shared guides. Agents address recurring
   causes in the design, retire redundant checks and report what they saw
   working and what they could not verify.
 - **Guardrails**: Claude Code sessions start in auto mode on macOS and in
