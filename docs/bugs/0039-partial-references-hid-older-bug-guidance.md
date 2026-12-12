@@ -12,8 +12,8 @@ A record passed validation and lost its fallback lesson in lookup even though th
 
 ## Cause
 
-Searching for complete pairs found the first label and skipped the unfinished part. Both callers inferred completeness from the same partial result.
+Searching for complete pairs found the first label and skipped the unfinished part. Both callers inferred completeness from the same partial result. Splitting the input at each link also lost parentheses around historical links. Treating only existing files as guidance let a deleted topic vanish from the result.
 
 ## Fix
 
-Read quoted labels in order and return an error with any labels already found. Check reports the error, and lookup keeps the lesson. Tests follow the same record through both commands before and after completing the quote. Parenthetical history remains outside the rule list.
+Read quoted labels in order and return an error with any labels already found. Check reports the error, and lookup keeps the lesson. Tests follow the same record through both commands before and after completing the quote. Parenthetical history remains outside the rule list. Parse the whole Rule with one cursor, including links, quotes and parentheses. Classify project topic paths independently of which files still exist. Exercise a linked aside and a missing second topic.

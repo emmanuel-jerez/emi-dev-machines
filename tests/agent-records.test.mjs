@@ -510,3 +510,32 @@ test('an unfinished second rule quote fails the check and retains the fallback l
   assert.equal(run(root, 'check').code, 0);
   assert.doesNotMatch(run(root, 'scripts/install.sh').out, /Earlier lesson/);
 });
+
+test('CRLF examples cannot supply a live rule or hide the lesson', () => {
+  const root = labeledRepo({ tagged: { 'docs/agents/shell.md': {} }, ruleRecords: ['docs/bugs/0001-*.md'] });
+  write(root, 'docs/agents/shell.md', '# Shell\r\n- **Applies to:** `*.sh`\r\n\r\n~~~md\r\n- **Example:** Fake.\r\n~~~\r\n');
+  write(root, 'docs/bugs/0001-shell-error.md',
+    BUG('0001', 'Shell error', '`scripts/install.sh`').replace('Rule:** AGENTS.md',
+      'Rule:** [Shell](../agents/shell.md) "Example"') + '\n## How to avoid it\n\nEarlier lesson.\n');
+  const check = run(root, 'check');
+  assert.match(check.err, /names no bold label/);
+  assert.doesNotMatch(check.err, /Principle/);
+  const lookup = run(root, 'scripts/install.sh');
+  assert.doesNotMatch(lookup.out, /Fake/);
+  assert.match(lookup.out, /Lesson: Earlier lesson/);
+});
+
+test('lookup and check distinguish live and missing rules from linked history', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  const reference = '[Shell](../agents/shell.md) "Report"';
+  const record = (rule) => write(root, 'docs/bugs/0001-shell-error.md',
+    BUG('0001', 'Shell error', '`scripts/install.sh`').replace('Rule:** AGENTS.md', 'Rule:** ' + rule) +
+    '\n## How to avoid it\n\nEarlier lesson.\n');
+  record(reference + ' (formerly [Shell](../agents/shell.md) "Old rule")');
+  const check = run(root, 'check');
+  assert.equal(check.code, 0, check.err);
+  assert.doesNotMatch(run(root, 'scripts/install.sh').out, /Lesson:/);
+  record(reference + ' and [Other](../agents/deleted.md) "Missing"');
+  assert.match(run(root, 'check').err, /Rule line.*deleted\.md/);
+  assert.match(run(root, 'scripts/install.sh').out, /Lesson: Earlier lesson/);
+});

@@ -102,6 +102,10 @@ function makeRepo(root, config) {
 
 // --- parsing -----------------------------------------------------------------
 
+function normalizeLines(text) {
+  return text.replace(/\r\n?/g, '\n');
+}
+
 /**
  * A record or topic file, parsed once so that lookup, index and check all read the same thing.
  * The header is the text before the first `## ` heading: its `# ` title and its
@@ -109,7 +113,7 @@ function makeRepo(root, config) {
  * header line is kept in `unread`, and check() reports it, because no reader would see it.
  */
 function parseDoc(raw) {
-  const text = raw.replace(/\r\n?/g, '\n');
+  const text = normalizeLines(raw);
   const fields = new Map();
   const unread = [];
   let title;
@@ -187,7 +191,7 @@ function matchesPatterns(file, patterns) {
 /** Markdown outside fenced code blocks, where templates keep placeholder links and IDs. */
 function prose(text) {
   let fence;
-  return text.split('\n').map((line) => {
+  return normalizeLines(text).split('\n').map((line) => {
     const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (fence) {
       if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = undefined;
@@ -325,15 +329,16 @@ function which(named) {
 
 const PRINCIPLES = ['less', 'one-truth', 'know', 'watch', 'true', 'cause'];
 
-function checkTags(repo, problems) {
+function checkTags(repo, guidance, problems) {
   for (const [file, { except = [], only }] of Object.entries(repo.config.tagged)) {
-    if (!repo.isFile(file)) {
+    const document = guidance.files.get(file);
+    if (!document) {
       problems.push(`${file}: tagged guidance is not a file`);
       continue;
     }
     const headings = new Set();
     let section = '';
-    for (const [index, raw] of prose(repo.read(file)).split('\n').entries()) {
+    for (const [index, raw] of document.text.split('\n').entries()) {
       const line = raw.trimEnd();
       const heading = /^#{1,2} (.+)$/.exec(line);
       if (heading) {
@@ -354,8 +359,6 @@ function checkTags(repo, problems) {
 
 // Only check references to guidance. A quoted path on its own is a program constant.
 function checkCodeReferences(repo, file, guidance, problems) {
-  const names = new Set([...guidance.keys()].map((target) => path.posix.basename(target)));
-  const topics = repo.config.topics;
   const reference = /(?<![\w./-])([\w./-]+\.md)\b(?: "([^"\n]+)"|(?:'s|[:,])?\s?\(?['"‘“])?/g;
   for (const [index, line] of repo.read(file).split('\n').entries()) {
     for (const match of line.matchAll(reference)) {
@@ -363,8 +366,8 @@ function checkCodeReferences(repo, file, guidance, problems) {
       const before = line[match.index - 1];
       if (/^['"]$/.test(before) && before === line[match.index + target.length]) continue;
       const at = file + ':' + (index + 1) + ': ';
-      if (!guidance.has(target)) {
-        if (names.has(path.posix.basename(target)) || (topics && path.posix.dirname(target) === topics))
+      if (!guidance.files.has(target)) {
+        if (guidance.names.has(path.posix.basename(target)) || guidance.isGuidance(target))
           problems.push(at + 'use the full guidance path and label for ' + target);
       } else if (label !== undefined) {
         const { problem } = resolveLabel(guidance, target, label);
@@ -377,14 +380,23 @@ function checkCodeReferences(repo, file, guidance, problems) {
 }
 
 function labels(text) {
-  return [...prose(text).replace(/^# .*$/m, '').matchAll(/^(?:- \*\*(.+?)\*\*.*|#{1,6} (.+))$/gm)]
+  return [...text.replace(/^# .*$/m, '').matchAll(/^(?:- \*\*(.+?)\*\*.*|#{1,6} (.+))$/gm)]
     .map(([line, bold, heading]) => ({ line, key: labelKey(bold ?? heading) }));
 }
 
-function guidanceFiles(repo, topics) {
+function projectGuidance(repo, topics) {
   const { entry, tagged } = repo.config;
   const paths = new Set([entry, ...topics.map((topic) => topic.file), ...Object.keys(tagged)]);
-  return new Map([...paths].map((file) => [file, repo.isFile(file) ? labels(repo.read(file)) : null]));
+  const files = new Map();
+  for (const file of paths) {
+    if (!repo.isFile(file)) continue;
+    const text = prose(repo.read(file));
+    files.set(file, { text, labels: labels(text) });
+  }
+  const names = new Set([...paths].map((file) => path.posix.basename(file)));
+  const isGuidance = (file) => paths.has(file) ||
+    (file.endsWith('.md') && path.posix.dirname(file) === repo.config.topics);
+  return { files, names, isGuidance };
 }
 
 function labelKey(label) {
@@ -393,7 +405,7 @@ function labelKey(label) {
 
 // A complete label wins over another rule that starts with the same words.
 function resolveLabel(guidance, file, label) {
-  const candidates = guidance.get(file);
+  const candidates = guidance.files.get(file)?.labels;
   if (!candidates) return { problem: `${file} is not a file` };
   const key = labelKey(label);
   const exact = candidates.filter((item) => item.key === key);
@@ -404,37 +416,45 @@ function resolveLabel(guidance, file, label) {
   return { line: hits[0].line.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replaceAll('**', '') };
 }
 
-// Parenthetical history may quote an old rule or describe a rejected option.
-function quoted(text) {
-  const labels = [];
+// Consume links and labels together. Historical parentheses can contain both.
+function ruleForBug(record, guidance) {
+  const rule = field(record, 'Rule') ?? '';
+  const lines = [`Rule: ${rule || 'missing'}`];
+  const problems = [];
+  let file;
   let depth = 0;
-  for (let i = 0; i < text.length; i++) {
-    const mark = text[i];
-    if (mark === '(') depth++;
-    else if (mark === ')') depth = Math.max(0, depth - 1);
-    else if (!depth && '"“”'.includes(mark)) {
-      const end = text.indexOf(mark === '“' ? '”' : '"', i + 1);
-      if (mark === '”' || end < 0) return { labels, problem: 'has an unmatched quote' };
-      labels.push(text.slice(i + 1, end));
-      i = end;
+  let needsLabel = false;
+  const tokens = /\[[^\]]*\]\(([^)\s]+)\)|[()"“”]/g;
+  let match;
+  while ((match = tokens.exec(rule))) {
+    const [token, path] = match;
+    if (token === '(') depth++;
+    else if (token === ')') depth = Math.max(0, depth - 1);
+    else if (depth) continue;
+    else if (path) {
+      if (needsLabel) problems.push(`quotes no label after its link to ${file}`);
+      const target = linkTarget(record.file, path.split('#')[0]);
+      file = guidance.isGuidance(target) ? target : undefined;
+      needsLabel = Boolean(file);
+    } else if (file) {
+      const start = match.index + 1;
+      const end = rule.indexOf(token === '“' ? '”' : '"', start);
+      if (token === '”' || end < 0) {
+        problems.push('has an unmatched quote');
+        break;
+      }
+      const { line, problem } = resolveLabel(guidance, file, rule.slice(start, end));
+      if (problem) problems.push(problem);
+      else lines.push(`${file}: ${line}`);
+      needsLabel = false;
+      tokens.lastIndex = end + 1;
     }
   }
-  return { labels };
-}
-
-function ruleTargets(record, guidance) {
-  const rule = field(record, 'Rule') ?? '';
-  const links = [...rule.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)];
-  const targets = [];
-  for (const [index, link] of links.entries()) {
-    const file = linkTarget(record.file, link[1].split('#')[0]);
-    if (!guidance.has(file)) continue;
-    const { labels, problem } = quoted(rule.slice(link.index + link[0].length, links[index + 1]?.index));
-    if (problem) targets.push({ problem });
-    else if (!labels.length) targets.push({ problem: 'quotes no label after its link to ' + file });
-    for (const label of labels) targets.push({ file, ...resolveLabel(guidance, file, label) });
-  }
-  return targets.length ? targets : [{ problem: 'links no guidance file' }];
+  if (needsLabel) problems.push(`quotes no label after its link to ${file}`);
+  if (lines.length === 1 && !problems.length) problems.push('links no guidance file');
+  const lesson = record.doc.sections.get('How to avoid it');
+  if (lesson && problems.length) lines.push(`Lesson: ${lesson.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')}`);
+  return { lines, problems };
 }
 
 function linkTarget(document, target) {
@@ -446,12 +466,7 @@ function printRecords(found, guidance) {
     console.log(`  ${item.id} ${item.title} (${which(named)})`);
     console.log(`        ${item.file}`);
     if (item.folder === 'bugs') {
-      console.log(`        Rule: ${field(item, 'Rule') ?? 'missing'}`);
-      const targets = ruleTargets(item, guidance);
-      for (const { file, line } of targets)
-        if (line) console.log(`        ${file}: ${line}`);
-      const lesson = item.doc.sections.get('How to avoid it');
-      if (lesson && targets.some((target) => target.problem)) console.log(`        Lesson: ${lesson.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')}`);
+      for (const line of ruleForBug(item, guidance).lines) console.log(`        ${line}`);
       if (field(item, 'Class')) console.log(`        Class: ${field(item, 'Class')}`);
     }
   }
@@ -477,7 +492,7 @@ function lookup(repo, args) {
   }
   if (bugs.length > 0) {
     console.log('Bug records for them. Read their rules and class guards. Open the record when those leave a question:');
-    printRecords(bugs, guidanceFiles(repo, local));
+    printRecords(bugs, projectGuidance(repo, local));
   } else console.log('No bug record names these files.');
 }
 
@@ -655,11 +670,11 @@ function check(repo) {
   const router = config.router ?? config.entry;
   const routerText = repo.exists(router) ? repo.read(router) : '';
   const topics = readTopics(repo);
-  const guidance = guidanceFiles(repo, topics);
+  const guidance = projectGuidance(repo, topics);
   for (const record of records.values()) {
     if (record.folder !== 'bugs' || !matchesPatterns(record.file, config.ruleRecords)) continue;
-    for (const { problem } of ruleTargets(record, guidance))
-      if (problem) problems.push(`${record.file}: its Rule line ${problem}`);
+    for (const problem of ruleForBug(record, guidance).problems)
+      problems.push(`${record.file}: its Rule line ${problem}`);
   }
   // Every topic file says what it covers, and the router links it.
   for (const topic of topics) {
@@ -668,7 +683,7 @@ function check(repo) {
     if (!routerText.includes(path.posix.relative(path.posix.dirname(router), topic.file)))
       problems.push(`${router}: does not name ${topic.file}, so no agent is routed to it`);
   }
-  checkTags(repo, problems);
+  checkTags(repo, guidance, problems);
   for (const file of repoFiles)
     if (matchesPatterns(file, config.codeReferences) && repo.isFile(file))
       checkCodeReferences(repo, file, guidance, problems);
