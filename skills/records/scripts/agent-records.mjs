@@ -383,12 +383,14 @@ function checkTags(repo, guidance, problems) {
   }
 }
 
-// Only check references to guidance. A quoted path on its own is a program constant.
+// Topic paths name rules. Other files, including the seeds that installers copy,
+// can appear as data in a program. A following label makes them citations.
 function checkCodeReferences(repo, file, guidance, projectFiles, problems) {
-  const reference = /(?<![\w./-])([\w./-]+\.md)\b(?: "([^"\n]+)"|(?:'s|[:,])?\s?\(?['"‘“])?/g;
+  const reference = /(?<![\w./-])([\w./-]+\.md)\b(?: "([^"\n]+)"|(?:'s|[:,]|\s)\s?\(?['"‘“])?/g;
   for (const [index, line] of repo.read(file).split('\n').entries()) {
     for (const match of line.matchAll(reference)) {
       const [whole, target, label] = match;
+      if (whole === target && path.posix.dirname(target) !== repo.config.topics) continue;
       const before = line[match.index - 1];
       if (/^['"]$/.test(before) && before === line[match.index + target.length]) continue;
       const at = file + ':' + (index + 1) + ': ';
@@ -400,7 +402,7 @@ function checkCodeReferences(repo, file, guidance, projectFiles, problems) {
       } else if (label !== undefined) {
         const { problem } = resolveLabel(guidance, target, label);
         if (problem) problems.push(at + problem);
-      } else if (target !== repo.config.entry || whole !== target) {
+      } else {
         problems.push(at + 'write ' + target + ' "<bold label or heading>"');
       }
     }

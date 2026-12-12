@@ -1316,7 +1316,7 @@ Codex copy otherwise. It needs Node.js and no packages.
 | Command | Behavior |
 | --- | --- |
 | `agent-records <paths>` | Lists project and installed topics, decisions and bug records. Prints the current rule and class pointer, falling back to any older lesson when resolution is incomplete. Paths resolve where typed. |
-| `agent-records check` | Checks record structure, paths, class guards, links, cited IDs, topic routing, generated indexes, entry budgets and configured Rule targets, principle tags and code references. Installed home topics never affect the check. A description of a guard does not prove coverage. |
+| `agent-records check` | Checks record structure, paths, class guards, links, cited IDs, topic routing, generated indexes, entry budgets and configured Rule targets, principle tags and code references. Code can name an installer input by path and cite a rule with its path and quoted label. Installed home topics never affect the check. A description of a guard does not prove coverage. |
 | `agent-records index` | Writes the generated index tables and bug-class lists. |
 | `agent-records new bug\|decision <title>` | Creates the next numbered record from its template. |
 | `agent-records init` | Creates missing configuration, record folders, templates and the classes file. Existing files stay untouched. |

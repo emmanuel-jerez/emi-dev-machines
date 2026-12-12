@@ -15,9 +15,34 @@
     ".agents/skills/emi-dev-machines/workflows/mr-review-loop.md",
     ".agents/skills/emi-dev-machines/workflows/system-mr-review.md"
   ],
-  "tagged": {},
-  "ruleRecords": [],
-  "codeReferences": [],
+  "tagged": {
+    "agents/config/AGENTS.md": {
+      "except": [
+        "Constitution"
+      ]
+    },
+    "agents/config/checks.md": {},
+    "agents/config/database-tests.md": {},
+    "agents/config/tools.md": {},
+    "agents/config/writing.md": {},
+    "claude/config/CLAUDE.md": {}
+  },
+  "ruleRecords": [
+    "docs/bugs/0017-*.md",
+    "docs/bugs/0018-*.md",
+    "docs/bugs/0029-*.md",
+    "docs/bugs/0042-*.md"
+  ],
+  "codeReferences": [
+    "scripts/**/*.sh",
+    "tests/test-install.sh",
+    "hooks/**/*.mjs",
+    "hooks/**/*.sh",
+    "bin/*",
+    ".githooks/*",
+    "shell/*",
+    "skills/*/scripts/*.mjs"
+  ],
   "citers": [
     "scripts/**/*.sh",
     "tests/test-install.sh",
@@ -26,7 +51,9 @@
     "bin/*"
   ],
   "budgets": {
-    "entry": { "file": 9000 }
+    "entry": {
+      "file": 9000
+    }
   },
   "checkAreas": true
 }

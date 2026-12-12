@@ -3,7 +3,7 @@
 - **Status:** Active
 - **Date:** 2026-12-04
 - **Decided by:** the owner
-- **Where:** Alignment plan step 2.3, [When to write a record](../../skills/records/SKILL.md#when-to-write-a-record)
+- **Where:** Alignment plan step 2.3, [When to write a record](../../skills/records/SKILL.md#when-to-write-a-record). [0055](0055-distinguish-program-paths-from-citations.md) proposes how to distinguish program paths from code citations.
 - **Area:** `skills/records/`, `.agents/records.json`, `tests/agent-records.test.mjs`
 
 ## Context

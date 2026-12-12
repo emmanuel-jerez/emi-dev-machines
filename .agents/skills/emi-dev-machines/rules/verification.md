@@ -58,6 +58,7 @@
   level, and keeps the text before and after it, because the rest is the
   project's. A setup command leaves files that already existed
   untouched. Test both with project text after the generated section.
+- **Code citations:** Distinguish a path used as program input from a pointer to a rule. Exercise both on the same file so installers can copy guidance without claiming to cite it (B0042, D0055). (Principle: know)
 - **Path identity:** Resolve directory symlinks on both sides of a path comparison so aliases match. Preserve the final name because Git tracks a symlink itself. Normalize paths once at input, including selectors after their exclusion marker and links relative to the project root. Compare whole project paths so different documents can share a name. Test equivalent spellings, tracked links and distinct paths with the same final name (B0037, B0040, B0041).
 - **File inputs:** Check that paths supplied as data name files before reading them. A directory can abort the whole check.
 - Keep `./scripts/check.sh` limited to non-privileged, reproducible

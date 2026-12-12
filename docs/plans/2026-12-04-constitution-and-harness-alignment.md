@@ -287,8 +287,11 @@ The owner requested the design-first review across both projects on 2026-12-11. 
 | 2.3 Rules instead of lessons | D0043 made lessons optional. Lookups now resolve labels and route shared topics. The new checks are ready for file-by-file adoption. Implementers and reviewers apply the owner's good-faith standard to guardrails. | #42 |
 | 3.1 Constitution and floor | Added the agreed constitution to the shared instructions and compared its slugs with the records tool. | #43 |
 | 4.1 Global writing and checks | The installer now ships writing and check guides for agents to read on demand. Saved plan guidance now covers evidence and progress. | #44 |
-| 4.2 This repository's structure | The entry point routes topics. A tracked pre-commit hook checks the working tree when enabled in a clone. Next is 4.3. | [PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Afeat%2Fproject-guide-and-hook) |
-| 4.3 One rule per bullet, tagged | not started | |
+| 4.2 This repository's structure | The entry point routes topics. A tracked pre-commit hook checks the working tree when enabled in a clone. | #45 |
+| 4.3a Shared instructions and topics | Tagged both seeds and the installed topics. Enabled source citations and resolved the first record group. Next is the project entry. | [PR](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Afeat%2Ftag-shared-guidance) |
+| 4.3b Project entry | not started | |
+| 4.3c Project rules | not started | |
+| 4.3d Bootstrap skills | not started | |
 | 5.1 Verification is watching | D0043 adds the working-results rule and PR evidence. Repoint it when the constitution moves. | #34 |
 | 6 Check cases | not started | |
 | 7 Fantasy app alignment | not started | |

@@ -144,8 +144,10 @@ the design.
     files in `tagged`.
   - `codeReferences`: globs of source files to check for references to those
     targets. Use the full project path and a quoted label, for example
-    `docs/agents/shell.md "Install"`. A bare entry path and paths that
-    are complete quoted string constants are plain mentions.
+    `docs/agents/shell.md "Install"`. A project topic path needs a label
+    unless it is a quoted string constant. Other files such as instruction
+    seeds can also be program inputs. Cite a rule there with the same quoted
+    label and use a bare path to name just the file.
   - `budgets.entry.file`: optional byte limit for the always-loaded entry.
   - `checkAreas` (default `true`): whether every Area entry must match a file.
 

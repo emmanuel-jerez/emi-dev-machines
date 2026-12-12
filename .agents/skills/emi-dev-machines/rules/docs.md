@@ -62,7 +62,9 @@
   that conflicts with its base, make the command the agent already runs at
   that step report the condition, with a distinct exit code or message. A
   trigger nothing surfaces never fires.
+- **Rule labels:** Give independently triggered duties separate labels that are unique across the file, including its constitution, so a citation retrieves just the duty it names. (Principle: know)
 - **Rule boundaries:** Carry exclusions through every list that names the item. A reader may follow the first list alone (B0019). Move a rule only where every task it governs reaches it, including tasks that need local tools or consent.
+- **Required work:** State mandatory tasks in always-loaded guidance by the work involved, including borderline cases. Identify insufficient evidence in the relevant procedure, since wording alone can miss an entire kind of request (B0017, B0018). (Principle: know)
 - **Routing:** Trace requests on both sides of each trigger through every section of the destination skill, including work that changes category because of existing state (B0022).
 - **Defaults and conflicts:** Check every outcome a tool default allows. Compare restrictions with required actions and name exceptions by heading so both remain possible (B0024). Resolve overlaps between precedence rules explicitly, including amendments to the decisions behind them.
 - **Rules inside skills:** When a shared rule must hold inside skills, say so in that rule. Follow "Specificity" in the shared constitution to resolve overlaps. Keep imported skills intact.
@@ -76,6 +78,4 @@
   (B0006). For a skills-only update, check pointers against the previous
   seed too. Keep new rules needed after that refresh in a skill
   it ships and point to them from the seed, so an older seed still works.
-- When you remove a tool's skill or guidance and the tool can stay installed,
-  or be installed from its own project, keep a line in the shared seed that
-  names it. An agent that cannot name a tool works around it (B0029).
+- **Retained tools:** Keep a tool's name in the shared seed when removing its skill or guidance if the tool can stay installed or come from its own project. An agent that cannot name a tool works around it (B0029). (Principle: know)

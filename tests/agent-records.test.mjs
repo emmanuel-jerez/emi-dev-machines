@@ -613,3 +613,16 @@ test('a second guidance link switches the rule and validates its anchor', () => 
   assert.equal(check.code, 0, check.err);
   assert.match(run(root, 'scripts/install.sh').out, /Report errors: Show failures/);
 });
+
+test('installer paths name files, while citations to the same files resolve a label', () => {
+  const root = labeledRepo({ tagged: { 'agents/config/AGENTS.md': {} }, codeReferences: ['scripts/*.sh'] });
+  write(root, 'agents/config/AGENTS.md', '# Shared\n## Safety\n');
+  const check = (label) => {
+    write(root, 'scripts/install.sh', 'cp "$repo/agents/config/AGENTS.md" "$HOME/.agents/AGENTS.md"\n' +
+      'check_size agents/config/AGENTS.md\n# agents/config/AGENTS.md "' + label + '"\n');
+    return run(root, 'check');
+  };
+  const valid = check('Safety');
+  assert.equal(valid.code, 0, valid.err);
+  assert.match(check('Removed').err, /install\.sh:3:.*names no bold label/);
+});
