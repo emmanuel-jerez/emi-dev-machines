@@ -448,14 +448,28 @@ function resolveLabel(guidance, file, label) {
 // Code is opaque to both readers. Keep offsets so a quoted label retains its original spelling.
 function* references(document, text) {
   const visible = prose(text).replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g, (code) => ' '.repeat(code.length));
-  const tokens = /\[[^\]\n]*\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)|[()"“”]/g;
-  for (const { 0: token, 1: path, index } of visible.matchAll(tokens)) {
-    if (!path) yield { token, index };
-    else {
-      const [target, anchor] = path.split('#');
-      yield { target, anchor, resolved: linkTarget(document, target) };
-    }
+  let cursor = 0;
+  function* punctuation(end) {
+    for (const match of visible.slice(cursor, end).matchAll(/[()"“”]/g))
+      yield { token: match[0], index: cursor + match.index };
   }
+
+  // Find destinations independently of captions, which can wrap or contain brackets.
+  for (const match of visible.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g)) {
+    let depth = 1;
+    let start = match.index;
+    while (depth && start > cursor) {
+      const char = visible[--start];
+      if (visible[start - 1] === '\\') continue;
+      if (char === ']') depth++;
+      if (char === '[') depth--;
+    }
+    yield* punctuation(depth ? match.index : start);
+    const [target, anchor] = match[1].split('#');
+    yield { target, anchor, resolved: linkTarget(document, target) };
+    cursor = match.index + match[0].length;
+  }
+  yield* punctuation(visible.length);
 }
 
 // Consume links and labels together. Historical parentheses can contain both.

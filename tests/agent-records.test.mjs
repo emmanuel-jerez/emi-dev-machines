@@ -628,3 +628,21 @@ test('literal examples cannot supply a link or label, but rule names can include
   assert.equal(check.code, 0, check.err);
   assert.match(run(root, 'scripts/install.sh').out, /Run `tools`: Use locally/);
 });
+
+test('wrapped and nested link captions preserve the target for rules and anchors', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  write(root, 'AGENTS.md', '# Guidance\n\nSee [Shell](docs/agents/shell.md).\n\n- **Apply:** Follow the entry.\n');
+  for (const caption of ['Team rules', 'Team\n  rules', 'Team [new [v2]] “rules”']) {
+    const point = (heading, label) => setRule(root,
+      `[Entry](../../AGENTS.md) "Apply" [${caption}](../agents/shell.md#${heading}) "${label}"`);
+    point('missing', 'Report');
+    assert.match(run(root, 'check').err, /#missing, which has no such heading/);
+    point('install', 'Apply');
+    assert.match(run(root, 'check').err, /names no bold label or heading in docs\/agents\/shell.md/);
+    assert.match(run(root, 'scripts/install.sh').out, /Earlier lesson/);
+    point('install', 'Report');
+    const check = run(root, 'check');
+    assert.equal(check.code, 0, check.err);
+    assert.match(run(root, 'scripts/install.sh').out, /Report errors: Show failures/);
+  }
+});
