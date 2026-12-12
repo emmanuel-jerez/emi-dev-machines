@@ -441,6 +441,8 @@ function resolveLabel(guidance, file, label) {
   return { line: hits[0].line.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replaceAll('**', '') };
 }
 
+const MARKDOWN_LINK = /(?:\[[^\]\n]*)?\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g;
+
 // Consume links and labels together. Historical parentheses can contain both.
 function ruleForBug(record, guidance) {
   const rule = field(record, 'Rule') ?? '';
@@ -449,7 +451,7 @@ function ruleForBug(record, guidance) {
   let file;
   let depth = 0;
   let needsLabel = false;
-  const tokens = /\[[^\]]*\]\(([^)\s]+)\)|[()"“”]/g;
+  const tokens = new RegExp(MARKDOWN_LINK.source + '|[()"“”]', 'g');
   let match;
   while ((match = tokens.exec(rule))) {
     const [token, path] = match;
@@ -630,7 +632,7 @@ function checkRecord(repo, record, known, files, problems) {
 
 function checkLinks(repo, document, text, problems) {
   const linkText = prose(text).replace(/`[^`\n]*`/g, '');
-  for (const match of linkText.matchAll(/\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g)) {
+  for (const match of linkText.matchAll(MARKDOWN_LINK)) {
     const [target = '', anchor] = match[1].split('#');
     if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
     const resolved = linkTarget(document, target);
