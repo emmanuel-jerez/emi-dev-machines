@@ -30,7 +30,17 @@
     ".agents/skills/emi-dev-machines/rules/docs.md": {},
     ".agents/skills/emi-dev-machines/rules/git.md": {},
     ".agents/skills/emi-dev-machines/rules/security-env.md": {},
-    ".agents/skills/emi-dev-machines/rules/verification.md": {}
+    ".agents/skills/emi-dev-machines/rules/verification.md": {},
+    "skills/docs-maintenance/SKILL.md": {},
+    "skills/find-docs/SKILL.md": {},
+    "skills/git-proceed/SKILL.md": {},
+    "skills/github-pr/SKILL.md": {},
+    "skills/mr-pr-description/SKILL.md": {},
+    "skills/pnpm-only/SKILL.md": {},
+    "skills/records/SKILL.md": {},
+    "skills/slack-block-kit/SKILL.md": {},
+    "skills/slack-formatting/SKILL.md": {},
+    "skills/test-audit/SKILL.md": {}
   },
   "ruleRecords": [
     "docs/bugs/*.md"
