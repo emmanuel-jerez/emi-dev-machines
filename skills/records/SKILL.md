@@ -115,7 +115,7 @@ the design.
 - Run `agent-records check` from the project's check command. It checks
   record structure, links, references, class descriptions, indexes, topic
   routing and the configured entry size. It cannot judge coverage.
-- `.agents/records.json` sets the layout. Every key is optional, and unknown
+- `.agents/records.json` sets the layout. Use project-relative paths and globs. A later matching glob wins, with `!` for exclusions. Every key is optional, and unknown
   keys are an error:
   - `entry` (default `AGENTS.md`): the guidance entrypoint.
   - `router` (default the entry): the file that must name every topic file.

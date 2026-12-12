@@ -561,3 +561,36 @@ test('a full path to another document with the same basename is a plain mention'
   assert.match(errors, /install\.sh:1: use the full guidance path/);
   assert.match(errors, /install\.sh:2: use the full guidance path/);
 });
+
+test('project selectors apply the same spelling rules to includes and exclusions', () => {
+  const root = labeledRepo({
+    ruleRecords: ['./docs/bugs/*.md', '!./docs/bugs/0002-*.md'],
+    codeReferences: ['./scripts/**/*.sh', '!./scripts/excluded.sh'],
+  });
+  write(root, 'scripts/install.sh', '# docs/agents/shell.md "Missing"\n');
+  write(root, 'scripts/excluded.sh', '# docs/agents/shell.md "Missing"\n');
+  const check = run(root, 'check');
+  assert.match(check.err, /0001-shell-error\.md: its Rule line/);
+  assert.match(check.err, /scripts\/install\.sh:1:/);
+  assert.doesNotMatch(check.err, /0002-missing-command|excluded\.sh/);
+});
+
+test('rooted links resolve dot segments before determining whether guidance is complete', () => {
+  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  const point = (label) => write(root, 'docs/bugs/0001-shell-error.md',
+    BUG('0001', 'Shell error', '`scripts/install.sh`').replace('Rule:** AGENTS.md',
+      'Rule:** [One](../agents/shell.md) "Report" [Two](/./docs/agents/shell.md) "' + label + '"') +
+      '\n## How to avoid it\n\nEarlier lesson.\n');
+  point('Missing');
+  assert.match(run(root, 'check').err, /names no bold label/);
+  assert.match(run(root, 'scripts/install.sh').out, /Lesson: Earlier lesson/);
+  point('Use tools');
+  assert.equal(run(root, 'check').code, 0);
+  assert.match(run(root, 'scripts/install.sh').out, /Use tools: Read the manual/);
+});
+
+test('equivalent tagged paths cannot silently replace a scope', () => {
+  const root = repo();
+  write(root, '.agents/records.json', JSON.stringify({ tagged: { 'AGENTS.md': {}, './AGENTS.md': {} } }));
+  assert.match(run(root, 'check').err, /duplicate tagged path AGENTS.md/);
+});

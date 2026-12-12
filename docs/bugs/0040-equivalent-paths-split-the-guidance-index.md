@@ -16,4 +16,4 @@ Joining a configured directory and a name with a literal slash could introduce a
 
 ## Fix
 
-Normalize project paths when reading the configuration and join topic paths through the path library. Both commands exercise a directory with leading and trailing separators.
+The first fix normalized individual fields but missed selectors and rooted links, which could silently skip checks or hide a fallback lesson. Project paths now share one conversion at input. Selector compilation separates the exclusion marker first. Tests cover both commands, ordered exclusions, duplicate tag keys and rooted links.

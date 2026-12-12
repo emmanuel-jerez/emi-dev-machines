@@ -67,7 +67,7 @@ function loadConfig(root, configPath) {
   const file = configPath ? path.resolve(typedIn(), configPath) : path.join(root, CONFIG_FILE);
   if (!existsSync(file)) {
     if (configPath) throw new UsageError(`agent-records: ${configPath} does not exist.`);
-    return { ...DEFAULTS, configFile: null };
+    return projectConfig({ ...DEFAULTS, configFile: null });
   }
   let parsed;
   try {
@@ -83,12 +83,26 @@ function loadConfig(root, configPath) {
   if (parsed.budgets?.topic !== undefined) retired.push('budgets.topic');
   if (parsed.budgets?.entry?.bullet !== undefined) retired.push('budgets.entry.bullet');
   if (retired.length) console.error(`agent-records: remove unused settings from ${file}: ${retired.join(', ')}`);
-  const config = { ...DEFAULTS, ...parsed, configFile: file, legacy: retired.length > 0 };
-  // Compare project paths in the same spelling as Git and Markdown links.
-  const canonical = (value) => path.posix.normalize(value).replace(/\/$/, '');
+  return projectConfig({ ...DEFAULTS, ...parsed, configFile: file, legacy: retired.length > 0 });
+}
+
+// Git keys are relative to the project root. Keep typed filesystem paths separate.
+function projectPath(...parts) {
+  return path.posix.join(...parts).replace(/\/$/, '');
+}
+
+function projectConfig(config) {
   for (const key of ['entry', 'topics', 'bugs', 'decisions', 'classes', 'router'])
-    if (config[key]) config[key] = canonical(config[key]);
-  config.tagged = Object.fromEntries(Object.entries(config.tagged).map(([name, scope]) => [canonical(name), scope]));
+    if (config[key]) config[key] = projectPath(config[key]);
+  config.documents = config.documents.map((file) => projectPath(file));
+  const tagged = Object.create(null);
+  for (const [name, scope] of Object.entries(config.tagged)) {
+    const file = projectPath(name);
+    if (Object.hasOwn(tagged, file)) throw new UsageError(`agent-records: duplicate tagged path ${file}`);
+    tagged[file] = scope;
+  }
+  config.tagged = tagged;
+  for (const key of ['ruleRecords', 'codeReferences', 'citers']) config[key] = selector(config[key]);
   return config;
 }
 
@@ -184,14 +198,17 @@ function globRegex(glob) {
 }
 
 /** Whether a path matches a pattern list, where a later `!pattern` excludes. */
-function matchesPatterns(file, patterns) {
-  let matched = false;
-  for (const pattern of patterns) {
-    if (pattern.startsWith('!')) {
-      if (globRegex(pattern.slice(1)).test(file)) matched = false;
-    } else if (globRegex(pattern).test(file)) matched = true;
-  }
-  return matched;
+function selector(patterns) {
+  const rules = patterns.map((pattern) => {
+    const exclude = pattern.startsWith('!');
+    return { exclude, regex: globRegex(projectPath(exclude ? pattern.slice(1) : pattern)) };
+  });
+  return (file) => {
+    let selected = false;
+    for (const { exclude, regex } of rules)
+      if (regex.test(file)) selected = !exclude;
+    return selected;
+  };
 }
 
 /** Markdown outside fenced code blocks, where templates keep placeholder links and IDs. */
@@ -237,7 +254,7 @@ function readRecords(repo, folder) {
     .filter((name) => RECORD_FILE.test(name))
     .sort()
     .map((name) => {
-      const file = `${dir}/${name}`;
+      const file = projectPath(dir, name);
       const doc = parseDoc(repo.read(file));
       const title = /^\d{4}\. (.+)$/.exec(doc.title ?? '')?.[1] ?? name;
       return { id: FIELDS[folder].prefix + name.slice(0, 4), file, title, doc, folder };
@@ -258,7 +275,7 @@ function readTopics(repo, shared = false) {
     .sort()
     .map((name) => {
       const doc = parseDoc(readFileSync(path.join(folder, name), 'utf8'));
-      return { file: path.posix.join(dir, name), title: doc.title ?? name, doc, areas: backticked(doc.fields.get('Applies to')) };
+      return { file: projectPath(dir, name), title: doc.title ?? name, doc, areas: backticked(doc.fields.get('Applies to')) };
     });
 }
 
@@ -466,7 +483,8 @@ function ruleForBug(record, guidance) {
 }
 
 function linkTarget(document, target) {
-  return target === '' ? document : target.startsWith('/') ? target.slice(1) : path.posix.join(path.posix.dirname(document), target);
+  if (!target) return document;
+  return target.startsWith('/') ? projectPath(target.slice(1)) : projectPath(path.posix.dirname(document), target);
 }
 
 function printRecords(found, guidance) {
@@ -526,7 +544,7 @@ function indexCell(folder, record) {
 function generated(repo) {
   const files = new Map();
   for (const folder of Object.keys(FIELDS)) {
-    const file = `${repo.config[folder]}/README.md`;
+    const file = projectPath(repo.config[folder], 'README.md');
     if (!repo.exists(file)) continue;
     // Only the Index section is generated: the text before and after it is the project's own.
     // A README without that heading is left alone, and check() reports it.
@@ -632,7 +650,7 @@ function check(repo) {
     throw new UsageError('agent-records: this repository keeps no records yet; run agent-records init to start.');
 
   for (const folder of Object.keys(FIELDS)) {
-    const readmeFile = `${config[folder]}/README.md`;
+    const readmeFile = projectPath(config[folder], 'README.md');
     if (!repo.exists(readmeFile)) problems.push(`${readmeFile}: missing; run agent-records init`);
     else if (!indexSection(repo.read(readmeFile)))
       problems.push(`${readmeFile}: has no "## Index" heading for agent-records index to fill in`);
@@ -659,7 +677,7 @@ function check(repo) {
   for (const folder of Object.keys(FIELDS)) {
     const dir = config[folder];
     if (!repo.exists(dir)) continue;
-    documents.add(`${dir}/README.md`);
+    documents.add(projectPath(dir, 'README.md'));
     const special = new Set(['README.md', path.posix.basename(config.classes)]);
     for (const name of readdirSync(repo.abs(dir)))
       if (name.endsWith('.md') && !special.has(name) && !RECORD_FILE.test(name))
@@ -680,7 +698,7 @@ function check(repo) {
   const topics = readTopics(repo);
   const guidance = projectGuidance(repo, topics);
   for (const record of records.values()) {
-    if (record.folder !== 'bugs' || !matchesPatterns(record.file, config.ruleRecords)) continue;
+    if (record.folder !== 'bugs' || !config.ruleRecords(record.file)) continue;
     for (const problem of ruleForBug(record, guidance).problems)
       problems.push(`${record.file}: its Rule line ${problem}`);
   }
@@ -692,10 +710,11 @@ function check(repo) {
       problems.push(`${router}: does not name ${topic.file}, so no agent is routed to it`);
   }
   checkTags(repo, guidance, problems);
-  if (config.codeReferences.length) {
+  const sources = repoFiles.filter(config.codeReferences);
+  if (sources.length) {
     const projectFiles = new Set(repoFiles);
-    for (const file of projectFiles)
-      if (matchesPatterns(file, config.codeReferences) && repo.isFile(file))
+    for (const file of sources)
+      if (repo.isFile(file))
         checkCodeReferences(repo, file, guidance, projectFiles, problems);
   }
   const limit = config.budgets.entry?.file;
@@ -704,7 +723,7 @@ function check(repo) {
     if (size > limit) problems.push(`${config.entry}: ${size} bytes, over its ${limit}-byte budget. Move a section into a topic file.`);
   }
 
-  const citers = repoFiles.filter((file) => matchesPatterns(file, config.citers));
+  const citers = repoFiles.filter(config.citers);
   for (const document of new Set([...documents, ...citers])) {
     if (!repo.isFile(document)) {
       if (documents.has(document)) problems.push(`${document}: listed in the config but not a file`);
@@ -824,10 +843,10 @@ function newRecord(repo, kind, words) {
   const numbers = readdirSync(repo.abs(dir)).flatMap((name) => RECORD_FILE.exec(name)?.[1] ?? []).map(Number);
   const number = String(Math.max(0, ...numbers) + 1).padStart(4, '0');
   const fileSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 72).replace(/-$/, '');
-  const file = `${dir}/${number}-${fileSlug || 'record'}.md`;
+  const file = projectPath(dir, `${number}-${fileSlug || 'record'}.md`);
   // The folder README's template is the project's one copy; the built-in one serves only a
   // README without a template block.
-  const readmeFile = `${dir}/README.md`;
+  const readmeFile = projectPath(dir, 'README.md');
   const template = (repo.exists(readmeFile) && /^```markdown\n([\s\S]*?)^```/m.exec(repo.read(readmeFile))?.[1]) || TEMPLATES[folder];
   const [, ...rest] = template.split('\n');
   const body = [`# ${number}. ${title}`, ...rest].join('\n').replace('YYYY-MM-DD', today());
@@ -848,7 +867,7 @@ function init(repo) {
     const { router, ...rest } = DEFAULTS;
     write(CONFIG_FILE, `${JSON.stringify({ ...rest, ...(router ? { router } : {}) }, null, 2)}\n`);
   }
-  for (const folder of Object.keys(FIELDS)) write(`${config[folder]}/README.md`, readme(folder));
+  for (const folder of Object.keys(FIELDS)) write(projectPath(config[folder], 'README.md'), readme(folder));
   write(config.classes, CLASSES_TEMPLATE);
   // Index only what init itself wrote, so it never changes a file the project already had.
   writeIndexes(repo, created);
