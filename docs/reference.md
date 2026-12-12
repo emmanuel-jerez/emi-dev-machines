@@ -282,7 +282,7 @@ to resolve overlaps. Here is how it applies to these workflows.
   design-it-twice pattern.
 - Tests written during `git-proceed` follow `tdd`. The bootstrap's
   `test-audit` skill adds a value check and an audit workflow for existing
-  tests, and defers to `tdd` wherever both describe how to write a test.
+  tests.
 - `docs-maintenance` steps aside for the artifacts `research`,
   `improve-codebase-architecture`, and `prototype` define, and for the
   decision and bug records the bootstrap's `records` skill writes.
