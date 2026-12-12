@@ -15,7 +15,7 @@ fail() {
   exit 1
 }
 
-# Every search exercises its pattern first (D0056). The first sample lists
+# Each pattern runs against its examples first (D0057). The first sample lists
 # the lines it should select, the second a similar input it must leave out.
 # A required pattern fails on the second input, a forbidden one on the first.
 matches() {
@@ -35,11 +35,23 @@ matches() {
   return "$status"
 }
 
-# A literal must match in full. The same text one character short must not.
+# Structured inputs need both a successful read and a rejected input.
+checked_read() {
+  [[ $# -ge 5 && $4 == -- && -n $1 && -n $2 ]] || fail "missing reader examples"
+  local valid=$1 invalid=$2 expected=$3 actual
+  shift 4
+  actual=$("$@" <<<"$valid") && [[ "$actual" == "$expected" ]] || fail "$1 rejected the valid example"
+  if "$@" <<<"$invalid" >/dev/null; then fail "$1 accepted the invalid example"; fi
+  "$@"
+}
+
+# Fixed text is data. Exercise the shared operation once with punctuation
+# that would match the wrong filename as a regular expression (D0056).
 literal() {
-  local text=$1
-  shift
-  matches -F "$text" "$text" "${text%?}" -- "$@" >/dev/null
+  local status=0
+  grep -F -e "$1" "$2" >/dev/null || status=$?
+  [[ $status -le 1 ]] || fail "could not search $2 for $1"
+  return "$status"
 }
 
 shell_files=(
@@ -159,10 +171,10 @@ seed_hooks=$(matches -oE 'hooks/[[:alnum:]_.-]+' 'hooks/git-guard.mjs' 'hooks/' 
 if matches -vxE 'hooks/(npm|git)-guard\.mjs' 'hooks/other.mjs' $'hooks/npm-guard.mjs\nhooks/git-guard.mjs' -- - <<<"$seed_hooks"; then
   fail "the seeded Claude settings may enable only the npm and Git guards machine-wide"
 fi
-for seeded_guard in npm-guard git-guard; do
-  literal "hooks/$seeded_guard.mjs" "$repo_root/claude/config/settings.json" ||
-    fail "the seeded Claude settings must enable $seeded_guard"
-done
+checked_read 'hooks/git-guard.mjs' 'hooks/git-guard-mjs' '' -- literal 'hooks/git-guard.mjs' - \
+  < "$repo_root/claude/config/settings.json" || fail "the seeded Claude settings must enable git-guard"
+literal 'hooks/npm-guard.mjs' "$repo_root/claude/config/settings.json" ||
+  fail "the seeded Claude settings must enable npm-guard"
 # An allow rule or project setting cannot lift a deny, so a deny on main would
 # cancel the owner's exemption for a clone (D0035).
 if matches -E 'Bash\(git [^)]*main' 'Bash(git push origin main)' 'Bash(git push origin topic)' -- "$repo_root/claude/config/settings.json"; then
@@ -264,16 +276,6 @@ for description_entrypoint in skills/github-pr/SKILL.md \
   literal 'mr-pr-description' "$repo_root/$description_entrypoint" ||
     fail "$description_entrypoint must reference mr-pr-description"
 done
-
-# Structured inputs need both a successful read and a rejected input.
-checked_read() {
-  [[ $# -ge 5 && $4 == -- && -n $1 && -n $2 ]] || fail "missing reader examples"
-  local valid=$1 invalid=$2 expected=$3 actual
-  shift 4
-  actual=$("$@" <<<"$valid") && [[ "$actual" == "$expected" ]] || fail "$1 rejected the valid example"
-  if "$@" <<<"$invalid" >/dev/null; then fail "$1 accepted the invalid example"; fi
-  "$@"
-}
 
 # The shared template and repository copy need the same headings and closing order.
 description_headings() {

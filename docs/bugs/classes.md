@@ -8,9 +8,9 @@ A bug record joins a class with a `Class` line that links its heading here. Give
 
 A skill, seed, or rule file that depends on a rule defined elsewhere summarises it, copies its steps, or copies its example requests instead of naming its heading. The copy drifts when the rule changes, and reviews find one copy at a time. Reduce every mention to a pointer to the exact heading in one sweep of every file that names the rule, and rewrite a passage that keeps regrowing rather than trimming it again.
 
-Its guard: `scripts/check.sh` makes seed pointers resolve to real skill headings; nothing detects a paraphrase, so this stays a review check.
+Its guard: Derive complete sets from their source, including shared headings and guides. `scripts/check.sh` checks seed pointers against skill headings. Review still has to catch paraphrases.
 
-Records: [B0011](0011-skills-restated-the-rebase-rule-and-drifted.md), [B0020](0020-rule-paraphrases-resurfaced-each-review.md), [B0021](0021-activation-text-copied-seed-example-requests.md), [B0045](0045-a-copied-heading-let-a-duplicate-section-pass.md).
+Records: [B0011](0011-skills-restated-the-rebase-rule-and-drifted.md), [B0020](0020-rule-paraphrases-resurfaced-each-review.md), [B0021](0021-activation-text-copied-seed-example-requests.md), [B0045](0045-a-copied-heading-let-a-duplicate-section-pass.md), [B0046](0046-new-shared-guides-could-skip-installation-and-checks.md).
 
 ## Guidance that disagrees on a boundary case
 

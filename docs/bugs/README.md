@@ -83,3 +83,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0043](0043-one-review-verdict-satisfied-both-checks.md) | One review verdict satisfied both checks | Alignment step 6 |
 | [0044](0044-shared-precedence-changed-project-decisions-and-cleanup.md) | Shared precedence changed project decisions and cleanup | PR #52 |
 | [0045](0045-a-copied-heading-let-a-duplicate-section-pass.md) | A copied heading let a duplicate section pass | PR #52 |
+| [0046](0046-new-shared-guides-could-skip-installation-and-checks.md) | New shared guides could skip installation and checks | [Shared guidance correction](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Afix%2Fsimplify-guidance) |

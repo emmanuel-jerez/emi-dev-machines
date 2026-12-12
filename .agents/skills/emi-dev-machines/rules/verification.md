@@ -3,7 +3,7 @@
 - **Applies to:** `.githooks/`, `scripts/check.sh`, `tests/`, `hooks/`, `bin/`, `*.sh`, `*.mjs`
 
 - **Repository checks:** Follow [Verification](../../../../AGENTS.md#verification) for every change. The repository has no CI. (Principle: true)
-- **Pattern examples:** In `scripts/check.sh`, use `matches` for searches, `literal` for fixed text and `checked_read` for structured reads. Pair a rejection with the closest valid input. Use overlapping names as each other’s counterexamples. Read names from their source when checking a whole set so the example cannot repeat a stale list (D0057, D0056, B0043, B0045). (Principle: watch)
+- **Pattern examples:** In `scripts/check.sh`, use `matches` for patterns, `literal` for plain substrings and `checked_read` for structured reads. Pair a rejection with the closest valid input. Exercise fixed text once with punctuation that matters. Use `matches` for overlapping names and give each the other as its counterexample. Read complete sets from their source so the example cannot repeat a stale list (D0057, D0056, B0043, B0045). (Principle: watch)
 - **Entry files:** Keep the shared and Claude seeds within the byte budgets in `scripts/check.sh` (D0047, D0046). When shortening, compare each trigger, exception and reason with the original. Move task-specific detail to a linked topic. (Principle: less)
 - **Records lookup:** Exercise the same record through lookup and check. Both must agree on the live guidance a complete Rule names and preserve older lessons when it cannot resolve. Only lookup depends on installed topics (B0038, B0039, D0048, D0049). (Principle: one-truth)
 - **Installer lookup:** When several installer steps locate the same tool, give them one shared lookup and test first use in the installing shell, before a profile reload. Require a regular executable in the installer and the shell. Test a case where separate lookups would disagree, such as a non-executable file on `PATH`. Exercise a relative path from either source before assuming it is absolute (B0010, B0035). (Principle: cause)
@@ -49,8 +49,6 @@
 - **Shell parsers:** `shell/zshrc.custom` needs `zsh -n`, not `bash -n`, and `scripts/prerequisites-macos.sh` needs both because it is pasted into the macOS default shell. (Principle: know)
 
 ## Installer watch
-
-- **Host safety:** Never test an installer or prerequisites script on the host. See "Where" for the disposable environment (D0045). (Principle: cause)
 
 - **When:** Before publishing a PR or update that changes installer behavior or the installed file set, watch the committed tip (D0045). This includes installers, prerequisites, shared helpers, shell files, hooks, commands, Codex rules, Claude settings, executable code shipped with skills and adding, removing or renaming an installed file. Wording alone in an existing seed or skill needs no watch. See "Waiver". (Principle: watch)
 - **Where:** In the owner's session, run `./scripts/watch-install.sh` in the background as [Step 5: Validate the checkout](../../../../docs/reference.md#step-5-validate-the-checkout) describes. Never delegate it. Only that disposable container may run the real Ubuntu installer for verification. Pin the inputs and local engine for the whole run. Never pass credentials or mount host files (D0045). (Principle: watch)

@@ -1,6 +1,6 @@
 # Tools and data sources
 
-- **Applies to:** `*.js`, `*.mjs`, `*.cjs`, `vercel.json`, `.github/workflows/`
+- **Applies to:** `vercel.json`, `.github/workflows/`
 
 ## Connected services
 
@@ -33,7 +33,6 @@
 ## Codex local tools
 
 - **Session tools:** Check the current tool list for shell, browser, web, image and plugin capabilities. (Principle: know)
-- **JavaScript:** Run JavaScript with `node` from the shell when needed. (Principle: know)
 - **Skills:** `~/.codex/skills` and `~/.claude/skills` receive the same skills from emi-dev-machines's `skills/` directory, so both agents see identical skill guidance. (Principle: one-truth)
 
 ## Not available

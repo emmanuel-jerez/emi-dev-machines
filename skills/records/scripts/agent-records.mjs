@@ -356,7 +356,7 @@ function which(named) {
 }
 
 function checkTags(repo, guidance, problems) {
-  for (const [file, { except = [], only }] of Object.entries(repo.config.tagged)) {
+  for (const [file, { except = [], only }] of Object.entries(guidance.tagged)) {
     const document = guidance.files.get(file);
     if (!document) {
       problems.push(`${file}: tagged guidance is not a file`);
@@ -414,9 +414,17 @@ function labels(text) {
     .map(([line, bold, heading]) => ({ line, key: labelKey(bold ?? heading) }));
 }
 
-function projectGuidance(repo, topics) {
-  const { entry, tagged } = repo.config;
-  const paths = new Set([entry, ...topics.map((topic) => topic.file), ...Object.keys(tagged)]);
+function projectGuidance(repo, topics, repoFiles) {
+  const tagged = { ...repo.config.tagged };
+  for (const [pattern, scope] of Object.entries(repo.config.tagged)) {
+    if (!/[*?]/.test(pattern)) continue;
+    delete tagged[pattern];
+    const regex = globRegex(pattern);
+    repoFiles ??= repo.files();
+    for (const file of repoFiles)
+      if (regex.test(file)) tagged[file] ??= scope;
+  }
+  const paths = new Set([repo.config.entry, ...topics.map((topic) => topic.file), ...Object.keys(tagged)]);
   const files = new Map();
   for (const file of paths) {
     if (!repo.isFile(file)) continue;
@@ -426,7 +434,7 @@ function projectGuidance(repo, topics) {
   const names = new Set([...paths].map((file) => path.posix.basename(file)));
   const isGuidance = (file) => paths.has(file) ||
     (topicName(path.posix.basename(file)) && path.posix.dirname(file) === repo.config.topics);
-  return { files, names, isGuidance };
+  return { files, names, isGuidance, tagged };
 }
 
 function labelKey(label) {
@@ -450,7 +458,7 @@ function resolveLabel(guidance, file, label) {
 function* references(document, text) {
   const visible = prose(text).replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g, (code) => ' '.repeat(code.length));
   // Match the destination even when the caption spans lines or contains brackets.
-  const tokens = /(?:\[[^\]]*)?\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)|[()"“”]/g;
+  const tokens = /(?:\[[^\]]*)?\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)|[()"]/g;
   for (const match of visible.matchAll(tokens)) {
     if (!match[1]) yield { token: match[0], index: match.index };
     else {
@@ -468,16 +476,16 @@ function ruleForBug(record, guidance) {
   let file;
   let depth = 0;
   let needsLabel = false;
-  let quote;
   let start;
-  for (const { token, index, resolved } of references(record.file, rule)) {
-    if (quote) {
-      if (token !== quote) continue;
+  const normalized = rule.replace(/[“”]/g, '"');
+  for (const { token, index, resolved } of references(record.file, normalized)) {
+    if (start !== undefined) {
+      if (token !== '"') continue;
       const { line, problem } = resolveLabel(guidance, file, rule.slice(start, index));
       if (problem) problems.push(problem);
       else lines.push(`${file}: ${line}`);
       needsLabel = false;
-      quote = undefined;
+      start = undefined;
     } else if (token === '(') depth++;
     else if (token === ')') depth = Math.max(0, depth - 1);
     else if (depth) continue;
@@ -486,16 +494,11 @@ function ruleForBug(record, guidance) {
       file = guidance.isGuidance(resolved) ? resolved : undefined;
       needsLabel = Boolean(file);
     } else if (file) {
-      if (token === '”') {
-        problems.push('has an unmatched quote');
-        break;
-      }
       start = index + 1;
-      quote = token === '“' ? '”' : '"';
     }
   }
-  if (quote) problems.push('has an unmatched quote');
-  if (needsLabel) problems.push(`quotes no label after its link to ${file}`);
+  if (start !== undefined) problems.push('has an unmatched quote');
+  else if (needsLabel) problems.push(`quotes no label after its link to ${file}`);
   if (lines.length === 1 && !problems.length) problems.push('links no guidance file');
   const lesson = record.doc.sections.get('How to avoid it');
   if (lesson && problems.length) lines.push(`Lesson: ${lesson.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')}`);
@@ -713,7 +716,7 @@ function check(repo) {
   const router = config.router ?? config.entry;
   const routerText = repo.exists(router) ? repo.read(router) : '';
   const topics = readTopics(repo);
-  const guidance = projectGuidance(repo, topics);
+  const guidance = projectGuidance(repo, topics, repoFiles);
   for (const record of records.values()) {
     if (record.folder !== 'bugs' || !config.ruleRecords(record.file)) continue;
     for (const problem of ruleForBug(record, guidance).problems)

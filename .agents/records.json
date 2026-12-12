@@ -21,10 +21,7 @@
         "Constitution"
       ]
     },
-    "agents/config/checks.md": {},
-    "agents/config/database-tests.md": {},
-    "agents/config/tools.md": {},
-    "agents/config/writing.md": {},
+    "agents/config/*.md": {},
     "claude/config/CLAUDE.md": {},
     "AGENTS.md": {},
     ".agents/skills/emi-dev-machines/rules/docs.md": {},

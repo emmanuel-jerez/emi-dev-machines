@@ -455,6 +455,15 @@ test('lookup and check resolve linked rules by exact label or unambiguous openin
   assert.match(run(root, 'check').err, /links no guidance file/);
 });
 
+test('a new guide inherits the tag check while an exact path keeps its section exception', () => {
+  const root = repo({ tagged: { 'shared/entry.md': { except: ['Intro'] }, 'shared/*.md': {} } });
+  write(root, 'shared/entry.md', '# Intro\n- **Start:** Welcome.\n');
+  write(root, 'shared/new.md', '# Guide\n- **Read:** Start here.\n');
+  assert.match(run(root, 'check').err, /shared\/new\.md:2:.*Principle/);
+  write(root, 'shared/new.md', '# Guide\n- **Read:** Start here. (Principle: know)\n');
+  assert.equal(run(root, 'check').code, 0);
+});
+
 test('principle tags are checked only on rule bullets in configured sections outside fences', () => {
   const root = repo({ tagged: { 'docs/agents/shell.md': { except: ['Examples'] } } });
   const mark = (end) => write(root, 'docs/agents/shell.md', '# Shell\n- **Applies to:** `*.sh`\n' +

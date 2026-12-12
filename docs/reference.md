@@ -1167,11 +1167,14 @@ new skills referring to "Specificity" while the old entry is still installed.
 If you maintain your own symlink, update its target to include the approved
 shared instructions.
 
-Full installs refresh the shared topics in `agents/config/` under `~/.agents/`
-with the same backup and symlink behavior. The entry file points to
+Full installs refresh every `agents/config/*.md` file under `~/.agents/`
+with the same backup and symlink behavior. Keep personal notes outside that
+source folder. Validation checks that the guides named in the shared entry
+exist before installation. The entry file points to
 `database-tests.md` for database fixtures, `tools.md` for service access,
 `writing.md` for agent-facing text and `checks.md` for checks, scripts and
-hooks. The records lookup also lists matching installed topics. The
+hooks. Look up service access when working with a service. Editing JavaScript
+alone no longer selects that guide. The records lookup also lists matching installed topics. The
 `docs-maintenance` skill's "Saved plans" describes how agents carry a
 plan across pull requests and retire it when complete.
 Run a full install to get the topic files. A skills-only refresh leaves them

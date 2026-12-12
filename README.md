@@ -36,7 +36,9 @@ machine brings it up to date without overwriting your own changes.
   integration branch, merge them there, and fix their own conflicts, so you
   squash-merge one integration pull request into `main` when you are ready.
   Agents wait for your go-ahead before
-  starting a coding task you did not directly ask for. Full test suites take
+  starting a coding task you did not directly ask for. Approval covers project
+  dependencies. Agents ask before adding or removing plugins or machine-wide
+  software. Full test suites take
   turns on a machine, through the `suite-slot` command. Where a repository
   keeps records, they record its decisions and non-obvious bugs, and they
   use `agent-records` to read current rules and find project and shared guides. Agents address recurring
