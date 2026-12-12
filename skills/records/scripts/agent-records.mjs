@@ -416,10 +416,12 @@ function labels(text) {
 
 function projectGuidance(repo, topics, repoFiles) {
   const tagged = { ...repo.config.tagged };
+  const patterns = [];
   for (const [pattern, scope] of Object.entries(repo.config.tagged)) {
     if (!/[*?]/.test(pattern)) continue;
     delete tagged[pattern];
     const regex = globRegex(pattern);
+    patterns.push(regex);
     repoFiles ??= repo.files();
     for (const file of repoFiles)
       if (regex.test(file)) tagged[file] ??= scope;
@@ -432,7 +434,8 @@ function projectGuidance(repo, topics, repoFiles) {
     files.set(file, { text, labels: labels(text) });
   }
   const names = new Set([...paths].map((file) => path.posix.basename(file)));
-  const isGuidance = (file) => paths.has(file) ||
+  // A citation can outlive the file that matched a pattern.
+  const isGuidance = (file) => paths.has(file) || patterns.some((regex) => regex.test(file)) ||
     (topicName(path.posix.basename(file)) && path.posix.dirname(file) === repo.config.topics);
   return { files, names, isGuidance, tagged };
 }

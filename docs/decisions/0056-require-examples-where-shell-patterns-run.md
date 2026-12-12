@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-11
 - **Decided by:** the implementer, pending owner confirmation of how to run the cases
-- **Where:** Alignment step 6 and [the review correction](https://github.com/emmanuel-jerez/emi-dev-machines/pulls?q=is%3Apr+head%3Afix%2Fsimplify-guidance), [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Pattern examples"
+- **Where:** Alignment step 6 and PR #53, [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Pattern examples"
 - **Area:** `scripts/check.sh`
 
 ## Context

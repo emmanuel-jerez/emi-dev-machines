@@ -534,16 +534,23 @@ test('CRLF examples cannot supply a live rule or hide the lesson', () => {
 });
 
 test('lookup and check distinguish live and missing rules from linked history', () => {
-  const root = labeledRepo({ ruleRecords: ['docs/bugs/0001-*.md'] });
+  const root = labeledRepo({
+    ruleRecords: ['docs/bugs/0001-*.md'], tagged: { 'shared/*.md': {} }, codeReferences: ['scripts/*.sh']
+  });
   const reference = '[Shell](../agents/shell.md) "Report"';
   const record = (rule) => setRule(root, rule);
   record(reference + ' (formerly [Shell](../agents/shell.md) "Old rule")');
   const check = run(root, 'check');
   assert.equal(check.code, 0, check.err);
   assert.doesNotMatch(run(root, 'scripts/install.sh').out, /Lesson:/);
-  record(reference + ' and [Other](../agents/deleted.md) "Missing"');
-  assert.match(run(root, 'check').err, /Rule line.*deleted\.md/);
-  assert.match(run(root, 'scripts/install.sh').out, /Lesson: Earlier lesson/);
+  for (const guide of ['docs/agents/deleted.md', 'shared/deleted.md']) {
+    record(reference + ` and [Other](../../${guide}) "Missing"`);
+    write(root, 'scripts/install.sh', `# ${guide} "Missing"\n`);
+    const errors = run(root, 'check').err;
+    assert.match(errors, /Rule line.*deleted\.md/);
+    assert.match(errors, /install\.sh:1:.*deleted\.md/);
+    assert.match(run(root, 'scripts/install.sh').out, /Lesson: Earlier lesson/);
+  }
 });
 
 test('equivalent configuration paths resolve the same rule in lookup and check', () => {
