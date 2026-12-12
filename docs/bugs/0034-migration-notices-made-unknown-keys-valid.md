@@ -3,7 +3,7 @@
 - **Found:** 2026-12-11, in PR #34 (review)
 - **Fixed in:** PR #34
 - **Area:** `skills/records/scripts/agent-records.mjs`, `tests/agent-records.test.mjs`
-- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) on separating accepted keys from diagnostic text
+- **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Diagnostic text"
 - **Class:** none; no class fits
 
 ## Symptom

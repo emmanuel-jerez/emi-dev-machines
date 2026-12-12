@@ -28,8 +28,3 @@ request updates it and so is PR work, so the two `git-proceed` sections no
 longer disagree. `rules/docs.md` now asks for each boundary case of a seed
 rule that routes work to a skill, or excludes work from it, to be checked
 against every section of that skill.
-
-## How to avoid it
-
-When a seed rule routes work to a skill or excludes work from it, walk each
-boundary case through every section of that skill and settle it in the seed.

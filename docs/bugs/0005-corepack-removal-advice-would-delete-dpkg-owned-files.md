@@ -16,7 +16,3 @@ Corepack looks like a global npm package, but NodeSource's Node.js package ships
 ## Fix
 
 The removal advice was dropped. The global `corepack` stays installed where the Node ships it, and the docs say so.
-
-## How to avoid it
-
-Check all package managers that may own the files before documenting how to remove them.

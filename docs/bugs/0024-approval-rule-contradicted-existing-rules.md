@@ -3,7 +3,7 @@
 - **Found:** 2026-11-20, in PR #14 (review)
 - **Fixed in:** PR #14
 - **Area:** `agents/config/AGENTS.md`, `skills/git-proceed/SKILL.md`, `AGENTS.md`, `.agents/skills/emi-dev-machines/SKILL.md`
-- **Rule:** [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Defaults and conflicts" and "Rules inside skills"
+- **Rule:** [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Conflicting rules" and "Rules inside skills"
 - **Class:** [Guidance that disagrees on a boundary case](classes.md#guidance-that-disagrees-on-a-boundary-case)
 
 ## Symptom
@@ -34,7 +34,3 @@ Policy, and `docs/reference.md`'s Imported Engineering Skills. The imported
 skills were left unedited, since they stay as upstream wrote them.
 `git-proceed` applies the rule before inferring a task and before its first
 worktree step.
-
-## How to avoid it
-
-Check a restriction against the actions other rules require. Name each exception where the rule applies, including its scope inside skills.
