@@ -58,7 +58,7 @@
   level, and keeps the text before and after it, because the rest is the
   project's. A setup command leaves files that already existed
   untouched. Test both with project text after the generated section.
-- **Path identity:** Resolve directory symlinks on both sides of a path comparison so aliases match. Preserve the final name because Git tracks a symlink itself. Test both an aliased directory and a tracked link (B0037).
+- **Path identity:** Resolve directory symlinks on both sides of a path comparison so aliases match. Preserve the final name because Git tracks a symlink itself. Normalize configured paths before matching. Compare whole project paths so different documents can share a name. Test equivalent spellings, tracked links and distinct paths with the same final name (B0037, B0040, B0041).
 - **File inputs:** Check that paths supplied as data name files before reading them. A directory can abort the whole check.
 - Keep `./scripts/check.sh` limited to non-privileged, reproducible
   validation. No BWS token, system mutation, or real installation belongs in

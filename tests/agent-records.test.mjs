@@ -539,3 +539,25 @@ test('lookup and check distinguish live and missing rules from linked history', 
   assert.match(run(root, 'check').err, /Rule line.*deleted\.md/);
   assert.match(run(root, 'scripts/install.sh').out, /Lesson: Earlier lesson/);
 });
+
+test('equivalent configuration paths resolve the same rule in lookup and check', () => {
+  const root = labeledRepo({ topics: './docs/agents/', ruleRecords: ['docs/bugs/0001-*.md'] });
+  write(root, 'docs/bugs/0001-shell-error.md',
+    BUG('0001', 'Shell error', '`scripts/install.sh`').replace('Rule:** AGENTS.md', 'Rule:** [Shell](../agents/shell.md) "Report"'));
+  const check = run(root, 'check');
+  assert.equal(check.code, 0, check.err);
+  assert.match(run(root, 'scripts/install.sh').out, /docs\/agents\/shell.md: - Report errors: Show failures/);
+});
+
+test('a full path to another document with the same basename is a plain mention', () => {
+  const root = repo({ tagged: { './skills/one/SKILL.md': {} }, codeReferences: ['scripts/*.sh'] });
+  write(root, 'skills/one/SKILL.md', '# One\n## Review\n');
+  write(root, 'skills/two/SKILL.md', '# Two\n');
+  write(root, 'scripts/install.sh', '# skills/two/SKILL.md\n# skills/one/SKILL.md "Review"\n');
+  const check = run(root, 'check');
+  assert.equal(check.code, 0, check.err);
+  write(root, 'scripts/install.sh', '# ../skills/one/SKILL.md "Review"\n# SKILL.md "Review"\n');
+  const errors = run(root, 'check').err;
+  assert.match(errors, /install\.sh:1: use the full guidance path/);
+  assert.match(errors, /install\.sh:2: use the full guidance path/);
+});

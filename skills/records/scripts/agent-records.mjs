@@ -83,7 +83,13 @@ function loadConfig(root, configPath) {
   if (parsed.budgets?.topic !== undefined) retired.push('budgets.topic');
   if (parsed.budgets?.entry?.bullet !== undefined) retired.push('budgets.entry.bullet');
   if (retired.length) console.error(`agent-records: remove unused settings from ${file}: ${retired.join(', ')}`);
-  return { ...DEFAULTS, ...parsed, configFile: file, legacy: retired.length > 0 };
+  const config = { ...DEFAULTS, ...parsed, configFile: file, legacy: retired.length > 0 };
+  // Compare project paths in the same spelling as Git and Markdown links.
+  const canonical = (value) => path.posix.normalize(value).replace(/\/$/, '');
+  for (const key of ['entry', 'topics', 'bugs', 'decisions', 'classes', 'router'])
+    if (config[key]) config[key] = canonical(config[key]);
+  config.tagged = Object.fromEntries(Object.entries(config.tagged).map(([name, scope]) => [canonical(name), scope]));
+  return config;
 }
 
 function makeRepo(root, config) {
@@ -252,7 +258,7 @@ function readTopics(repo, shared = false) {
     .sort()
     .map((name) => {
       const doc = parseDoc(readFileSync(path.join(folder, name), 'utf8'));
-      return { file: `${dir}/${name}`, title: doc.title ?? name, doc, areas: backticked(doc.fields.get('Applies to')) };
+      return { file: path.posix.join(dir, name), title: doc.title ?? name, doc, areas: backticked(doc.fields.get('Applies to')) };
     });
 }
 
@@ -358,7 +364,7 @@ function checkTags(repo, guidance, problems) {
 }
 
 // Only check references to guidance. A quoted path on its own is a program constant.
-function checkCodeReferences(repo, file, guidance, problems) {
+function checkCodeReferences(repo, file, guidance, projectFiles, problems) {
   const reference = /(?<![\w./-])([\w./-]+\.md)\b(?: "([^"\n]+)"|(?:'s|[:,])?\s?\(?['"‘“])?/g;
   for (const [index, line] of repo.read(file).split('\n').entries()) {
     for (const match of line.matchAll(reference)) {
@@ -367,7 +373,9 @@ function checkCodeReferences(repo, file, guidance, problems) {
       if (/^['"]$/.test(before) && before === line[match.index + target.length]) continue;
       const at = file + ':' + (index + 1) + ': ';
       if (!guidance.files.has(target)) {
-        if (guidance.names.has(path.posix.basename(target)) || guidance.isGuidance(target))
+        const sameName = guidance.names.has(path.posix.basename(target));
+        const otherDocument = target.includes('/') && projectFiles.has(target);
+        if (guidance.isGuidance(target) || (sameName && !otherDocument))
           problems.push(at + 'use the full guidance path and label for ' + target);
       } else if (label !== undefined) {
         const { problem } = resolveLabel(guidance, target, label);
@@ -684,9 +692,12 @@ function check(repo) {
       problems.push(`${router}: does not name ${topic.file}, so no agent is routed to it`);
   }
   checkTags(repo, guidance, problems);
-  for (const file of repoFiles)
-    if (matchesPatterns(file, config.codeReferences) && repo.isFile(file))
-      checkCodeReferences(repo, file, guidance, problems);
+  if (config.codeReferences.length) {
+    const projectFiles = new Set(repoFiles);
+    for (const file of projectFiles)
+      if (matchesPatterns(file, config.codeReferences) && repo.isFile(file))
+        checkCodeReferences(repo, file, guidance, projectFiles, problems);
+  }
   const limit = config.budgets.entry?.file;
   if (limit && repo.isFile(config.entry)) {
     const size = Buffer.byteLength(repo.read(config.entry));

@@ -4,7 +4,7 @@
 - **Fixed in:** PR #15
 - **Area:** `skills/records/scripts/agent-records.mjs`, `tests/agent-records.test.mjs`
 - **Rule:** `.agents/skills/emi-dev-machines/rules/verification.md` "Path identity"
-- **Class:** none; no class fits
+- **Class:** [Path identity lost in lookup](classes.md#path-identity-lost-in-lookup)
 
 ## Symptom
 
