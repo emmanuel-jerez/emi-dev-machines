@@ -28,7 +28,9 @@ machine brings it up to date without overwriting your own changes.
 - **Shared agent skills and instructions**: one set of skills in `skills/` and
   one set of global instructions, installed for both Claude Code and Codex, so
   both agents build and review tools for ordinary mistakes and follow the same workflows (git, pull requests, docs, testing,
-  code review). The shared instructions point to separate guides for database
+  code review). The shared constitution applies to each project and skill.
+  It makes checking the result and reporting what happened part of delivery.
+  Run the full installer to pick it up on an existing machine. The shared instructions point to separate guides for database
   tests and service access in `~/.agents/`. Pull request work runs through the `git-proceed` workflow by
   default unless you say otherwise. On GitHub, agents send pull requests to an
   integration branch, merge them there, and fix their own conflicts, so you

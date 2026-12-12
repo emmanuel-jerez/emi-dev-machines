@@ -18,8 +18,8 @@ their four questions in plain language:
 - What do I need to decide?
 - What do I need to do?
 
-A repository's own pull request rules or template override this audience and
-tone, as they override the format below.
+Use the local audience and tone where "Target Format" delegates those choices
+to the repository.
 
 ## Title
 

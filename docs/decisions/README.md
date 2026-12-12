@@ -94,3 +94,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0048](0048-resolve-rules-at-lookup-and-check-their-references.md) | Resolve rules at lookup and check their references | Active |
 | [0049](0049-keep-installed-topics-out-of-project-validation.md) | Keep installed topics out of project validation | Proposed |
 | [0050](0050-design-and-review-guardrails-for-ordinary-mistakes.md) | Design and review guardrails for ordinary mistakes | Active |
+| [0051](0051-use-one-constitution-across-projects-and-skills.md) | Use one constitution across projects and skills | Active |

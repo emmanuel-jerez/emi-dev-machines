@@ -20,6 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { PRINCIPLES } from './principles.mjs';
 
 const CONFIG_FILE = '.agents/records.json';
 const DEFAULTS = {
@@ -353,8 +354,6 @@ function which(named) {
   const shown = named.slice(0, 3).join(', ');
   return named.length > 3 ? `${shown} and ${named.length - 3} more` : shown;
 }
-
-const PRINCIPLES = ['less', 'one-truth', 'know', 'watch', 'true', 'cause'];
 
 function checkTags(repo, guidance, problems) {
   for (const [file, { except = [], only }] of Object.entries(repo.config.tagged)) {
