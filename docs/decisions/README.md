@@ -103,3 +103,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0057](0057-exercise-both-sides-of-each-pattern-check.md) | Exercise both sides of each pattern check | Active |
 | [0058](0058-respect-the-owner-s-standing-delegation.md) | Respect the owner’s standing delegation | Active |
 | [0059](0059-keep-installation-consent-specific-to-what-changes.md) | Keep installation consent specific to what changes | Active |
+| [0060](0060-carry-git-proceed-through-the-agreed-work.md) | Carry Git Proceed through the agreed work | Active |
