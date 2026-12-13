@@ -18,7 +18,7 @@ Two pieces of guidance settle the same case differently. A reader follows the fi
 
 Its guard: Review the boundary cases under the documentation rule "Rule boundaries". No check settles contradictions in meaning.
 
-Records: [B0019](0019-find-docs-counted-type-definitions-as-source.md), [B0022](0022-push-to-open-pr-branch-was-both-bounded-and-pr-work.md), [B0024](0024-approval-rule-contradicted-existing-rules.md), [B0044](0044-shared-precedence-changed-project-decisions-and-cleanup.md).
+Records: [B0019](0019-find-docs-counted-type-definitions-as-source.md), [B0022](0022-push-to-open-pr-branch-was-both-bounded-and-pr-work.md), [B0024](0024-approval-rule-contradicted-existing-rules.md), [B0044](0044-shared-precedence-changed-project-decisions-and-cleanup.md), [B0047](0047-an-intermediate-merge-ended-git-proceed-early.md).
 
 ## PATH shadowing in the shared shell block
 

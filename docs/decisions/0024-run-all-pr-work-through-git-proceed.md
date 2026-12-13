@@ -1,6 +1,6 @@
 # 0024. Run all pull request work through git-proceed by default
 
-- **Status:** Active
+- **Status:** Active, amended by [0060](0060-carry-git-proceed-through-the-agreed-work.md) for continuing Git Proceed
 - **Date:** 2026-11-18
 - **Decided by:** the owner
 - **Where:** PR #12; `agents/config/AGENTS.md` "Default for PR work", pointed to by `.agents/skills/emi-dev-machines/rules/git.md`; described in `docs/reference.md` "Maintaining Bootstrap Changes"

@@ -11,6 +11,10 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 
 - **Selection:** Use the shared instructions' "Default for PR work" for activation. Explicit `git-proceed`, `$git-proceed`, `/git-proceed` and plain-language invocations select this workflow even if the session did not list the skill. (Principle: one-truth)
 
+- **Continuing Git Proceed:** Run the full workflow for each approved part of an explicit Git Proceed request until the agreed work is complete. An intermediate merge, a go-ahead or answers to rule questions do not end the request because it covers the agreed scope across PRs. Respect any user limit or withdrawal immediately. (Principle: know)
+
+- **Publication consent:** Treat an explicit Git Proceed request as confirmation only for pushes and PR writes needed to deliver the work it covers. Coding approval alone grants no such consent. Apply the shared instructions' "External writes" to other actions and ask before publishing if coverage is unclear. (Principle: cause)
+
 - **Bounded requests:** For bounded Git work, use the relevant preparation, verification, commit and push steps. Stop at the requested boundary. Do not infer permission to open a PR, launch review or take other external actions. (Principle: cause)
 
 - **Approval:** Begin with read-only steps 1 and 2. Apply the shared instructions' "Approval before coding" before step 3 and follow [Ground Rules](#ground-rules) for isolation before editing. (Principle: cause)
@@ -83,7 +87,7 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 - **Before editing:** Follow the shared "Software documentation lookups" rule for the libraries, frameworks and tools the change uses. (Principle: know)
 - **Sources:** Put the sources the `find-docs` skill's "Before writing code" asks you to name under `## What to watch` in the PR description. (Principle: true)
 - **Step 6 · Verification:** Before review use the repository’s verification workflow for the changed behavior. Follow both "Working results" and "Reporting" in [Watch it work](#watch-it-work). (Principle: watch)
-- **Step 7 · Plan update:** For a saved execution plan update it after implementation and verification, before publication. Record verified facts, mark the delivered item complete and identify the next item without starting it. Keep post-merge or human-owned work explicit. Follow the `docs-maintenance` skill's "Saved plans" for the lifecycle. (Principle: true)
+- **Step 7 · Plan update:** For a saved execution plan update it after implementation and verification, before publication. Record verified facts, mark the delivered item complete and identify the next item without starting it in this PR. Recheck [Activation](#activation) when continuing after handoff. Keep post-merge or human-owned work explicit. Follow the `docs-maintenance` skill's "Saved plans" for the lifecycle. (Principle: true)
 - **Step 8 · Final checks:** Before committing inspect the working diff and existing branch commits for scope, accidental files, secrets, generated artifacts, migrations and user-facing docs. Finish deterministic validation and record the commands actually run. (Principle: true)
 - **Draft:** Draft the complete title and description from the stable diff using [PR Record](#pr-record). (Principle: true)
 - **Publication scope:** Prepare the smallest coherent batch. Do not create approval-only, review-request or review-result commits. (Principle: less)
