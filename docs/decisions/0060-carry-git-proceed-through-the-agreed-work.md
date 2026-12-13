@@ -3,7 +3,7 @@
 - **Status:** Active, amends [0024](0024-run-all-pr-work-through-git-proceed.md) and [0026](0026-require-approval-before-unrequested-coding.md)
 - **Date:** 2026-12-13
 - **Decided by:** the owner, asking to correct the early stop and carry Git Proceed through the remaining roadmap
-- **Where:** [Shared instructions](../../agents/config/AGENTS.md#pull-request-work) "Continuing work" and [Git Proceed](../../skills/git-proceed/SKILL.md#activation) "Activation"
+- **Where:** PR #57, [Shared instructions](../../agents/config/AGENTS.md#pull-request-work) "Continuing work" and [Git Proceed](../../skills/git-proceed/SKILL.md#activation) "Activation"
 - **Area:** `agents/config/AGENTS.md`, `skills/git-proceed/SKILL.md`
 
 ## Context

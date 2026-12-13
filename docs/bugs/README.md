@@ -84,4 +84,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0044](0044-shared-precedence-changed-project-decisions-and-cleanup.md) | Shared precedence changed project decisions and cleanup | PR #52 |
 | [0045](0045-a-copied-heading-let-a-duplicate-section-pass.md) | A copied heading let a duplicate section pass | PR #52 |
 | [0046](0046-new-shared-guides-could-skip-installation-and-checks.md) | New shared guides could skip installation and checks | PR #53 |
-| [0047](0047-an-intermediate-merge-ended-git-proceed-early.md) | An intermediate merge ended Git Proceed early | `fix/git-proceed-continuations` |
+| [0047](0047-an-intermediate-merge-ended-git-proceed-early.md) | An intermediate merge ended Git Proceed early | PR #57 |
