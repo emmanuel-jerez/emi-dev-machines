@@ -32,7 +32,8 @@ machine brings it up to date without overwriting your own changes.
   It makes checking the result and reporting what happened part of delivery.
   Run the full installer to pick it up on an existing machine. The shared instructions point to separate guides for database
   tests, service access, writing and checks in `~/.agents/`. Pull request work runs through the `git-proceed` workflow by
-  default unless you say otherwise. On GitHub, agents send pull requests to an
+  default unless you say otherwise. When you ask for Git Proceed across a plan,
+  you only need to ask once for the agreed work. On GitHub, agents send pull requests to an
   integration branch, merge them there, and fix their own conflicts, so you
   squash-merge one integration pull request into `main` when you are ready.
   Agents wait for your go-ahead before
