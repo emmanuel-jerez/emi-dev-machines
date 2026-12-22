@@ -1499,7 +1499,7 @@ for seeded_guard in npm-guard git-guard; do
     fail "seeded Claude settings must enable $seeded_guard"
 done
 
-for setting in '"autoMemoryEnabled": false,' '"autoDreamEnabled": false,' '"outputStyle": "Concise",'; do
+for setting in '"autoMemoryEnabled": false,' '"autoDreamEnabled": false,' '"outputStyle": "default",'; do
   assert_line "  $setting" "$claude_settings"
 done
 
@@ -1515,7 +1515,7 @@ assert.equal(settings.skipDangerousModePermissionPrompt, true);
 const hook = settings.hooks.PreToolUse[0];
 fs.writeFileSync(process.argv[2], JSON.stringify({
   custom: { nested: true }, autoMemoryEnabled: true, autoDreamEnabled: true,
-  outputStyle: 'Verbose',
+  outputStyle: 'Concise',
   permissions: { defaultMode: 'auto', custom: true, allow: ['user-command', settings.permissions.allow[0]], deny: ['user-deny'] },
   hooks: { Custom: [], PreToolUse: [{ matcher: 'user', hooks: [] }, { hooks: hook.hooks, matcher: hook.matcher }] },
 }));
@@ -1538,7 +1538,7 @@ assert.equal(settings.permissions.defaultMode, 'bypassPermissions');
 assert.equal(settings.skipDangerousModePermissionPrompt, true);
 assert.equal(settings.autoMemoryEnabled, false);
 assert.equal(settings.autoDreamEnabled, false);
-assert.equal(settings.outputStyle, 'Concise');
+assert.equal(settings.outputStyle, 'default');
 assert.deepEqual(settings.permissions.allow, ['user-command', ...seed.permissions.allow]);
 assert.deepEqual(settings.permissions.deny, ['user-deny', ...seed.permissions.deny]);
 assert.deepEqual(settings.hooks.Custom, []);
@@ -1589,7 +1589,7 @@ assert.equal(settings.skipDangerousModePermissionPrompt, false);
 assert.deepEqual(settings.permissions.allow, seed.permissions.allow);
 assert.deepEqual(settings.permissions.deny, seed.permissions.deny);
 assert.deepEqual(settings.hooks, seed.hooks);
-assert.equal(settings.outputStyle, 'Concise');
+assert.equal(settings.outputStyle, 'default');
 // The user switches to bypass mode and adds a key of their own.
 settings.permissions.defaultMode = 'bypassPermissions';
 settings.skipDangerousModePermissionPrompt = true;

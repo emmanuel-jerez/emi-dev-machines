@@ -607,7 +607,8 @@ Both installers:
   command allowlist, deny rules for env and secret files, `.envrc`, `~/.ssh/`,
   git commands that discard uncommitted work or force-push, and agent npm and
   npx package commands, the npm and Git guards as its only enabled hooks, automatic
-  memory and background memory consolidation disabled, and concise output; on
+  memory and background memory consolidation disabled, and the default output
+  style; on
   reinstall, merge the seed into existing settings, preserving user-only keys
   and backing up changed files;
 - refresh the [shared instructions](../agents/config/AGENTS.md) and their
@@ -1154,10 +1155,11 @@ and other string content. Only a plain `[features]` table or a root-level
 dotted keys, inline tables, and subtable or array-table headers also trigger
 the skip. Apply the two managed settings manually in these files.
 
-Reinstalling re-applies the managed memory and concise-output values for both
-Codex (when its syntax is supported) and Claude Code. If you re-enable memory or
-change the managed output style, the next full install resets those values,
-with a backup. A `--skills-only` refresh does not change these settings.
+Reinstalling re-applies the managed memory and output settings for both Codex
+(when its syntax is supported: low verbosity and memory disabled) and Claude
+Code (memory disabled and the default output style). If you re-enable memory or
+change those output settings, the next full install resets those values, with a
+backup. A `--skills-only` refresh does not change these settings.
 
 Every full install also writes `~/.agents/AGENTS.md`, the global instructions
 every agent on the machine shares. It is installed with mode 644 on a fresh
@@ -1456,9 +1458,9 @@ It also manages these machine-level assets in `~/.claude`:
   `--permission-mode` for that session or make `~/.claude/settings.json` a
   symlink, which the installer leaves alone. The seed also sets
   `autoMemoryEnabled: false`, `autoDreamEnabled: false` (background memory
-  consolidation), and `outputStyle: "Concise"`. Concise requires Claude Code
-  **2.1.237+**. The installer leaves an already-installed `claude` executable
-  at its current version; update it manually if it is older. Every full install
+  consolidation), and `outputStyle: "default"`, so fresh machines start on
+  Claude Code's standard output style and reinstalls switch existing machines
+  from `Concise` or another style back to `default`. Every full install
   merges the seed into existing regular settings files using Node: objects merge
   recursively, seed scalar values win, and arrays retain existing entries and
   append seed entries not already present by JSON equality. User-only keys

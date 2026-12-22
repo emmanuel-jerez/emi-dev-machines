@@ -1,7 +1,7 @@
 {
   "autoMemoryEnabled": false,
   "autoDreamEnabled": false,
-  "outputStyle": "Concise",
+  "outputStyle": "default",
   "skipDangerousModePermissionPrompt": true,
   "permissions": {
     "defaultMode": "bypassPermissions",

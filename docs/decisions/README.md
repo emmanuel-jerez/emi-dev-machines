@@ -104,3 +104,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0058](0058-respect-the-owner-s-standing-delegation.md) | Respect the owner’s standing delegation | Active |
 | [0059](0059-keep-installation-consent-specific-to-what-changes.md) | Keep installation consent specific to what changes | Active |
 | [0060](0060-carry-git-proceed-through-the-agreed-work.md) | Carry Git Proceed through the agreed work | Active |
+| [0061](0061-use-default-output-style-for-claude-code.md) | Use default output style for Claude Code | Active |
