@@ -180,8 +180,9 @@ literal 'hooks/npm-guard.mjs' "$repo_root/claude/config/settings.json" ||
 if matches -E 'Bash\(git [^)]*main' 'Bash(git push origin main)' 'Bash(git push origin topic)' -- "$repo_root/claude/config/settings.json"; then
   fail "the seeded Claude settings must leave pushes to main to git-guard"
 fi
-# The shared seed keeps bypass-permissions mode for Ubuntu (D0034).
-for managed_setting in '"autoMemoryEnabled": false' '"autoDreamEnabled": false' '"outputStyle": "Concise"' \
+# The shared seed keeps bypass-permissions mode for Ubuntu (D0034) and the
+# default Claude Code output style (D0061).
+for managed_setting in '"autoMemoryEnabled": false' '"autoDreamEnabled": false' '"outputStyle": "default"' \
   '"defaultMode": "bypassPermissions"' '"skipDangerousModePermissionPrompt": true'; do
   literal "$managed_setting" "$repo_root/claude/config/settings.json" ||
     fail "the seeded Claude settings must contain $managed_setting"
