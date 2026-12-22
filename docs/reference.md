@@ -132,13 +132,25 @@ out. A request that stops short of a pull request, such as committing and
 pushing on a branch without one, keeps the skill's bounded steps and never
 opens one.
 
-When you ask for Git Proceed on an entire roadmap, the request covers the
-pushes and pull requests needed for each approved part. You can merge the
+Asking an agent to create a pull request, or several, means the same as asking
+for Git Proceed. When you ask for either on an entire roadmap, the request covers
+the pushes and pull requests needed for each approved part. You can merge the
 roadmap, tell the agent to continue and answer open questions without
 repeating the request. You can narrow or cancel it at any time. It ends when
-the agreed work is complete. A request covering only the plan document ends
-with that document. Permission to code alone does not authorize publication,
+the agreed work is complete. A request covering only one part or the plan
+document ends with it. Permission to code alone does not authorize publication,
 and other external actions such as deployments still need confirmation.
+
+Each task pull request records what you asked for on a `Request:` line under
+`## Technical details`: what the request covers, which part this pull request
+delivers, any limits you set and whether you asked for Git Proceed or pull
+requests. After a merge, a new agent without the conversation can read it to
+find the remaining work. The line never starts work: the agent begins the next
+part only when you ask it to continue. If the line says you asked for Git
+Proceed or pull requests for that work, the agent then also publishes it without
+asking again. If it does not and you have not asked since, the agent asks before
+publishing. An agent writes the line, so have it corrected if it misstates your
+request. A saved plan that already holds the scope is linked instead of repeated.
 
 For each pull request, agents isolate the work, keep one requested outcome
 per review unit, verify
@@ -167,8 +179,8 @@ limits.
 
 The companion `mr-pr-description` and `github-pr` skills turn the
 stable branch into a record for the person who manages agents and merges
-their work, who is assumed not to be a developer: plain language above an
-optional, collapsed `## Technical details` section, a
+their work, who is assumed not to be a developer: plain language above a
+collapsed `## Technical details` section, a
 `## What needs your decision` section for the choices that person makes, and
 `Before merge:` and `After merge:` steps they can follow. The shared writing skill delegates
 audience and format to repository pull request rules or templates. A
