@@ -3,8 +3,8 @@
 - **Status:** Active, amends [0060](0060-carry-git-proceed-through-the-agreed-work.md) and [0042](0042-write-pull-requests-for-the-person-managing-agents.md)
 - **Date:** 2026-12-22
 - **Decided by:** the owner, approving the proposed line and a test of a fresh agent resuming from the pull request. Review then asked whether a recorded request should carry consent to publish. The owner said what counts as asking ([0063](0063-treat-asking-for-pull-requests-as-asking-for-git-proceed.md)) and confirmed that a recorded explicit request carries that consent once they ask to continue
-- **Where:** PR #60, [Git Proceed](../../skills/git-proceed/SKILL.md) "Missing task", "Publication consent", "Request scope", "Request line" and "Recorded request", described in [Maintaining Bootstrap Changes](../reference.md#maintaining-bootstrap-changes). The lesson for similar rules is in [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Recorded consent"
-- **Area:** `skills/git-proceed/SKILL.md`
+- **Where:** PR #60, [Git Proceed](../../skills/git-proceed/SKILL.md) "Missing task", "Publication consent", "Request scope", "Request line" and "Recorded request", described in [Maintaining Bootstrap Changes](../reference.md#maintaining-bootstrap-changes). The section is required in `skills/mr-pr-description/SKILL.md` "Required headings" and "Required sections" and in `.github/pull_request_template.md`. The lesson for similar rules is in [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Recorded consent"
+- **Area:** `skills/git-proceed/SKILL.md`, `skills/mr-pr-description/SKILL.md`, `.github/pull_request_template.md`
 
 ## Context
 
