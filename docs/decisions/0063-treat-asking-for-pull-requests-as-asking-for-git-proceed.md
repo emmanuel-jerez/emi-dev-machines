@@ -3,7 +3,7 @@
 - **Status:** Active, amends [0024](0024-run-all-pr-work-through-git-proceed.md) and [0060](0060-carry-git-proceed-through-the-agreed-work.md)
 - **Date:** 2026-12-22
 - **Decided by:** the owner: "git proceed is essentially a 'create pr' workflow. so saying either git proceed or 'create pr/s' should invoke". The implementer proposed that a request for one part covers only that part, following 0060's narrower instructions, and the owner confirmed it
-- **Where:** [Git Proceed](../../skills/git-proceed/SKILL.md#activation) "Explicit request", described in [Maintaining Bootstrap Changes](../reference.md#maintaining-bootstrap-changes)
+- **Where:** PR #60, [Git Proceed](../../skills/git-proceed/SKILL.md#activation) "Explicit request", described in [Maintaining Bootstrap Changes](../reference.md#maintaining-bootstrap-changes)
 - **Area:** `skills/git-proceed/SKILL.md`
 
 ## Context
