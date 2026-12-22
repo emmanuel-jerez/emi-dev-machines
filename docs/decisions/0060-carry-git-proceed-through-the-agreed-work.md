@@ -1,6 +1,6 @@
 # 0060. Carry Git Proceed through the agreed work
 
-- **Status:** Active, amends [0024](0024-run-all-pr-work-through-git-proceed.md) and [0026](0026-require-approval-before-unrequested-coding.md)
+- **Status:** Active, amends [0024](0024-run-all-pr-work-through-git-proceed.md) and [0026](0026-require-approval-before-unrequested-coding.md), amended by [0062](0062-record-what-the-request-covers-in-each-task-pull-request.md): each task pull request records the request and a later agent relies on it, and by [0063](0063-treat-asking-for-pull-requests-as-asking-for-git-proceed.md): asking for pull requests is an explicit Git Proceed request
 - **Date:** 2026-12-13
 - **Decided by:** the owner, asking to correct the early stop and carry Git Proceed through the remaining roadmap
 - **Where:** PR #57, [Shared instructions](../../agents/config/AGENTS.md#pull-request-work) "Continuing work" and [Git Proceed](../../skills/git-proceed/SKILL.md#activation) "Activation"

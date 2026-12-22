@@ -105,3 +105,5 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0059](0059-keep-installation-consent-specific-to-what-changes.md) | Keep installation consent specific to what changes | Active |
 | [0060](0060-carry-git-proceed-through-the-agreed-work.md) | Carry Git Proceed through the agreed work | Active |
 | [0061](0061-use-default-output-style-for-claude-code.md) | Use default output style for Claude Code | Active |
+| [0062](0062-record-what-the-request-covers-in-each-task-pull-request.md) | Record what the request covers in each task pull request | Active |
+| [0063](0063-treat-asking-for-pull-requests-as-asking-for-git-proceed.md) | Treat asking for pull requests as asking for Git Proceed | Active |

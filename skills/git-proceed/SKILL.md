@@ -11,9 +11,11 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 
 - **Selection:** Use the shared instructions' "Default for PR work" for activation. Explicit `git-proceed`, `$git-proceed`, `/git-proceed` and plain-language invocations select this workflow even if the session did not list the skill. (Principle: one-truth)
 
+- **Explicit request:** Asking to create a PR or PRs, in any wording, is an explicit Git Proceed request, the same as naming the skill. Either one covers the work the user asked for with it, so a PR requested for one part does not cover the other parts. (Principle: know)
+
 - **Continuing Git Proceed:** Run the full workflow for each approved part of an explicit Git Proceed request until the agreed work is complete. An intermediate merge, a go-ahead or answers to rule questions do not end the request because it covers the agreed scope across PRs. Respect any user limit or withdrawal immediately. (Principle: know)
 
-- **Publication consent:** Treat an explicit Git Proceed request as confirmation only for pushes and PR writes needed to deliver the work it covers. Coding approval alone grants no such consent. Apply the shared instructions' "External writes" to other actions and ask before publishing if coverage is unclear. (Principle: cause)
+- **Publication consent:** Treat an explicit Git Proceed request as confirmation only for pushes and PR writes needed to deliver the work it covers. Coding approval alone grants no such consent. Apply the shared instructions' "External writes" to other actions and ask before publishing if coverage is unclear. See "Request scope" in step 1 for a request made in an earlier conversation. (Principle: cause)
 
 - **Bounded requests:** For bounded Git work, use the relevant preparation, verification, commit and push steps. Stop at the requested boundary. Do not infer permission to open a PR, launch review or take other external actions. (Principle: cause)
 
@@ -21,7 +23,7 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 
 - **Discovery shim:** If `git-proceed` is on `PATH` in `~/.local/bin`, it is only a discovery shim for this skill. Do not treat it as an autonomous implementation command. (Principle: know)
 
-- **Missing task:** If the user gives no task beyond `git-proceed`, infer the task from the current branch name, dirty files, and recent conversation when possible, then apply the shared instructions' "Approval before coding" rule to it. If the task cannot be inferred safely, ask one concise clarification question after the repository-state inspection. Do not continue implementation in the primary clone just because the request was terse. (Principle: know)
+- **Missing task:** If the user gives no task beyond `git-proceed` or asks to continue work this conversation does not describe, infer the task from "Request scope" in step 1, the current branch name, dirty files, and recent conversation when possible, then apply the shared instructions' "Approval before coding" rule to it. If the task cannot be inferred safely, ask one concise clarification question after the repository-state inspection. Do not continue implementation in the primary clone just because the request was terse. (Principle: know)
 
 ## Ground Rules
 
@@ -76,6 +78,7 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 - **Step 1 · Repository state:** Inspect the current path, branch, worktrees, remotes, dirty files, default base and forge host. (Principle: know)
 - **GitHub protection:** On GitHub with `gh-agent` installed, check the `Rulesets` line of `gh-agent status`. When it reports none, report `UNPROTECTED MAIN` in the branch and worktree update because GitHub shows nothing that would stop an agent’s push to the default branch. (Principle: true)
 - **Matching work:** Check open PRs and remote branches for the requested objective or plan item. Reuse a matching source branch and its PR to avoid duplicates. (Principle: less)
+- **Request scope:** When resuming earlier work, read what the request covers before asking the user for the task. Use its saved plan or, without one, the `Request:` line of its latest task PR, even after it merged. An integration PR names its task PRs. Neither record can start work: start only when the user asks in this conversation. Once they do, a recorded explicit request for Git Proceed or to create PRs continues under [Activation](#activation) for the work and limits it names, including publishing. If neither the record nor this conversation holds one for that work, ask before publishing. (Principle: know)
 - **Step 2 · Branch name:** Derive `<type>/<kebab-case-slug>` from the task. Common types are `feat`, `fix`, `docs`, `chore`, `refactor` and `test`. (Principle: know)
 - **Step 3 · Worktree:** From the primary clone run `git fetch` and choose a sibling path outside the primary checkout, such as `../<repo-name>-<branch-slug>`. Create it as below and `cd` into it before implementation. See "Ground Rules" for an existing isolated worktree. (Principle: cause)
 - **New branch:** Use `git worktree add <path> -b <branch-name> <base-ref>`. Use the integration base when "Integration Branch" applies. (Principle: one-truth)
@@ -130,6 +133,8 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 - **Description:** Follow "PR titles and descriptions" in the shared instructions. For every draft and update, use the `mr-pr-description` skill's "Who reads it", "Target Format", "Workflow", "Title" and "Pre-publish Self-check". See [Existing PR Follow-ups](#existing-pr-follow-ups) for when to revise it. (Principle: one-truth)
 
 - **Evidence:** Under `## How we know it works`, follow "Reporting" in [Watch it work](#watch-it-work) so readers can judge the limits of the evidence. (Principle: watch)
+- **Request line:** Under `## Technical details` in every task PR, record what the user's request covers on one line, for example `Request: Git Proceed with three output options: 1) JSON, 2) CSV, 3) a date filter. This PR: part 2 of 3. Limits: no new dependencies.` Link a saved plan that holds the scope and approval; otherwise name every part, because a later agent may have only this PR. Update the line when the user changes the scope. (Principle: true)
+- **Recorded request:** In that line or its linked plan, say whether the user explicitly asked for Git Proceed or to create PRs, and for which parts, because a later agent relies on it to publish. Running this workflow by default without that request does not count. (Principle: true)
 - **Deferred work:** Include deferred work and judgment calls that affect the reader. (Principle: true)
 - **Guidance lessons:** Name the agent guidance added or changed under the shared `Lessons from audits and reviews` instructions. (Principle: cause)
 - **Scope decisions:** Explain material scope decisions and corrections to stale plan assumptions so the reader can tell why adjacent work is deliberately absent. (Principle: true)

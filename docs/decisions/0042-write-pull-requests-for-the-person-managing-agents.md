@@ -1,6 +1,6 @@
 # 0042. Write pull requests for the person managing agents
 
-- **Status:** Active
+- **Status:** Active, amended by [0062](0062-record-what-the-request-covers-in-each-task-pull-request.md): task pull requests always include the technical details section
 - **Date:** 2026-12-07
 - **Decided by:** the owner
 - **Where:** `skills/mr-pr-description/SKILL.md`'s "Who reads it" and

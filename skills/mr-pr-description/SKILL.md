@@ -38,7 +38,7 @@ description: Load and follow before writing or updating any GitHub pull request 
 - **Behavior:** Describe behavior and outcomes, never the edit itself. Do not give a file list, symbol list, commit walkthrough, or paraphrase of the diff. (Principle: true)
 - **Names:** Use the product, page, workflow, or deliverable names the team uses. Leave out commit hashes, function names, file paths, and internal tool names unless the reader must act on them, and spell out any term a non-developer would not know the first time it appears. (Principle: know)
 
-- **Required headings:** Always include `## The short version`, `## How we know it works`, and the closing `Before merge:` and `After merge:` lines. Use the other headings only when they have something substantive to say; omit them rather than padding a small change to nine sections. Keep the headings in the order shown. (Principle: one-truth)
+- **Required headings:** Always include `## The short version`, `## How we know it works`, and the closing `Before merge:` and `After merge:` lines. A task PR also always includes `## Technical details` for its `Request:` line, as the `git-proceed` skill's "PR Record" describes. Use the other headings only when they have something substantive to say; omit them rather than padding a small change to nine sections. Keep the headings in the order shown. (Principle: one-truth)
 
 ```markdown
 ## The short version
@@ -146,7 +146,7 @@ After merge: No additional action required.
 
 - **Final read:** Check each item below before passing the final description file to the CLI. (Principle: watch)
 
-- **Required sections:** `## The short version`, `## How we know it works`, `Before merge:`, and `After merge:` are present, and the headings follow the template order, unless a repository template or explicit user format applies. (Principle: true)
+- **Required sections:** `## The short version`, `## How we know it works`, `Before merge:`, and `After merge:` are present, a task PR also has `## Technical details` with its `Request:` line, and the headings follow the template order, unless a repository template or explicit user format applies. (Principle: true)
 - **Verification items:** Verification items use `- [ ]` task-list checkboxes and say what each check proves, unless the user or project convention requests checked boxes. (Principle: true)
 - **Plain language:** A non-developer can follow every section above `## Technical details`: no unexplained jargon, commit hashes, or code names they need not act on. (Principle: know)
 - **Technical scope:** The body describes behavior, with no file-by-file or symbol changelog sections such as `## Changes`. (Principle: less)
@@ -171,6 +171,15 @@ reports could send an agent to an outdated fix.
 - [ ] Looking up the shared shell file showed the same current rule for two bugs about tool order. I did not try the lookup on macOS.
 - [ ] All 42 project bug records linked to existing rules (`node skills/records/scripts/agent-records.mjs check`).
 - [ ] In a temporary copy, removing a referenced label made the check name the broken reference.
+
+## Technical details
+
+<details>
+<summary>For developers and agents</summary>
+
+Request: create a PR that makes bug lookups show the current instructions. This PR: all of it. Limits: none.
+
+</details>
 
 Before merge: No additional action required.
 
