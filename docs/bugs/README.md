@@ -86,3 +86,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0046](0046-new-shared-guides-could-skip-installation-and-checks.md) | New shared guides could skip installation and checks | PR #53 |
 | [0047](0047-an-intermediate-merge-ended-git-proceed-early.md) | An intermediate merge ended Git Proceed early | PR #57 |
 | [0048](0048-negated-assertions-in-watch-install-never-failed-under-set-e.md) | Negated assertions in watch-install never failed under set -e | PR #61 |
+| [0049](0049-codex-toml-line-editor-misclassified-bom-and-multiline-containers.md) | Codex TOML line editor misclassified BOM and multiline containers | PR #61 |

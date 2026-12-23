@@ -589,15 +589,25 @@ fi
 
 # B0048: under `set -e`, shells ignore errexit on pipelines negated with `!`.
 # Standalone negated assertions silently pass even when the checked condition
-# holds. Track multi-line `if`/`elif`/`while`/`until` conditions only across
-# explicit line continuations (`&&`, `||`, `|`, `\`, or a bare keyword line) so
-# embedded Python/AWK `if` blocks cannot mask later shell assertions, and do not
-# treat `&&` as an error handler outside a condition.
+# holds. Strip quoted strings before comment removal, strip `[[ ... ]]` test
+# blocks so internal `||` operands are not mistaken for error handlers, track
+# multi-line `if`/`elif`/`while`/`until` conditions only across explicit line
+# continuations (`&&`, `||`, `|`, `\`, or a bare keyword line), and accept only
+# an outer `||` handler outside conditions.
 no_standalone_negated() {
   awk '
     {
       line = $0
+      gsub(/"([^"\\]|\\.)*"|\047[^\047]*\047/, "", line)
       sub(/[[:space:]]+#.*/, "", line)
+      sub(/^[[:space:]]*#.*/, "", line)
+      sub(/[[:space:]]+$/, "", line)
+      while ((s = index(line, "[[")) > 0) {
+        rest = substr(line, s + 2)
+        e = index(rest, "]]")
+        if (e == 0) break
+        line = substr(line, 1, s - 1) substr(rest, e + 2)
+      }
       sub(/[[:space:]]+$/, "", line)
       continues = (line ~ /(\&\&|\|\||\||\\)$/)
       if (in_cond) {
@@ -613,7 +623,7 @@ no_standalone_negated() {
         }
         next
       }
-      if (line ~ /^[[:space:]]*![[:space:]]/ && line !~ /\|\|/) {
+      if (line ~ /^[[:space:]]*!([[:space:]]|$)/ && line !~ /\|\|/) {
         print NR ": " $0
         found = 1
       }
@@ -621,10 +631,11 @@ no_standalone_negated() {
     END { exit found }
   '
 }
-valid_negated_example=$'if true &&\n  ! grep -q foo bar; then\n  exit 1\nfi\n! grep -q foo bar || fail "bad"'
+valid_negated_example=$'if true &&\n  ! grep -q foo bar; then\n  exit 1\nfi\n! grep -Fq "memories = true # comment" f || fail "bad"\n! [[ -e f || -L f ]] || fail "exists"'
 for invalid_negated_example in \
   '! grep -q foo bar' \
   '! grep -q a f && ! grep -q b f' \
+  '! [[ -e f || -L f ]]' \
   $'if "custom" in values:\n    pass\n! grep -q foo bar' \
   $'if (match(x, /a/)) {\n  y = 1\n}\n! grep -q foo bar'; do
   checked_read "$valid_negated_example" "$invalid_negated_example" '' -- no_standalone_negated </dev/null ||

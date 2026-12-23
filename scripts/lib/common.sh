@@ -226,22 +226,20 @@ install_codex_config() {
         stripped = $0
         gsub(/"([^"\\]|\\.)*"|\047[^\047]*\047/, "", stripped)
         sub(/#.*/, "", stripped)
-        if (stripped ~ /[{}[\]]/) {
-          n = length(stripped)
-          for (i = 1; i <= n; i++) {
-            c = substr(stripped, i, 1)
-            if (c == "{") brace_depth++
-            else if (c == "}") {
-              brace_depth--
-              if (brace_depth < 0) exit 1
-            } else if (c == "[") bracket_depth++
-            else if (c == "]") {
-              bracket_depth--
-              if (bracket_depth < 0) exit 1
-            }
+        n = length(stripped)
+        for (i = 1; i <= n; i++) {
+          c = substr(stripped, i, 1)
+          if (c == "{") brace_depth++
+          else if (c == "}") {
+            brace_depth--
+            if (brace_depth < 0) exit 1
+          } else if (c == "[") bracket_depth++
+          else if (c == "]") {
+            bracket_depth--
+            if (bracket_depth < 0) exit 1
           }
-          if (brace_depth != 0 || bracket_depth != 0) exit 1
         }
+        if (brace_depth != 0 || bracket_depth != 0) exit 1
       }
       /^[[:space:]]*\[/ {
         in_table = 1
