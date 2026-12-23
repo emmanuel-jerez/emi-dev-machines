@@ -1212,6 +1212,8 @@ if "memories" in values.get("other", {}):
     assert values["other"]["model_verbosity"] == "high"
 if "verbose" in values.get("profiles", {}):
     assert values["profiles"]["verbose"]["model_verbosity"] == "high"
+if "inline" in values.get("profiles", {}):
+    assert values["profiles"]["inline"]["model_verbosity"] == "high"
 PY
 }
 assert_codex_values "$codex_config"
@@ -1453,6 +1455,16 @@ profiles.verbose = {
 [features]
 memories = false
 TOML
+assert_codex_skipped multiline-array <<'TOML'
+matrix = [
+  [1, 2]
+]
+model_verbosity = "low"
+[features]
+memories = false
+TOML
+printf '\357\273\277[profiles.work]\nmodel_verbosity = "low"\n[features]\nmemories = false\n' |
+  assert_codex_skipped utf8-bom-profile
 
 install_codex_hooks
 codex_hooks="$HOME/.codex/hooks.json"

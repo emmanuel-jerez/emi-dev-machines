@@ -216,25 +216,31 @@ install_codex_config() {
   if [[ -f "$config_file" ]]; then
     # This line editor is deliberately not a TOML parser. Reject unsupported
     # syntax anywhere in the file before creating a temporary file or backup;
-    # in particular, table-looking text inside multiline strings is user data.
-    if ! awk '
+    # in particular, table-looking text inside multiline strings, multiline
+    # containers, or a leading UTF-8 BOM can mislead line-based scope tracking.
+    if ! LC_ALL=C awk '
+      NR == 1 && /^\357\273\277/ { exit 1 }
       /"""|\047\047\047/ { exit 1 }
       /["\047](model_verbosity|features|memories)["\047]/ { exit 1 }
       {
         stripped = $0
         gsub(/"([^"\\]|\\.)*"|\047[^\047]*\047/, "", stripped)
         sub(/#.*/, "", stripped)
-        if (stripped ~ /[{}]/) {
+        if (stripped ~ /[{}[\]]/) {
           n = length(stripped)
           for (i = 1; i <= n; i++) {
             c = substr(stripped, i, 1)
-            if (c == "{") depth++
+            if (c == "{") brace_depth++
             else if (c == "}") {
-              depth--
-              if (depth < 0) exit 1
+              brace_depth--
+              if (brace_depth < 0) exit 1
+            } else if (c == "[") bracket_depth++
+            else if (c == "]") {
+              bracket_depth--
+              if (bracket_depth < 0) exit 1
             }
           }
-          if (depth != 0) exit 1
+          if (brace_depth != 0 || bracket_depth != 0) exit 1
         }
       }
       /^[[:space:]]*\[/ {
