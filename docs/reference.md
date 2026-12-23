@@ -132,13 +132,25 @@ out. A request that stops short of a pull request, such as committing and
 pushing on a branch without one, keeps the skill's bounded steps and never
 opens one.
 
-When you ask for Git Proceed on an entire roadmap, the request covers the
-pushes and pull requests needed for each approved part. You can merge the
+Asking an agent to create a pull request, or several, means the same as asking
+for Git Proceed. When you ask for either on an entire roadmap, the request covers
+the pushes and pull requests needed for each approved part. You can merge the
 roadmap, tell the agent to continue and answer open questions without
 repeating the request. You can narrow or cancel it at any time. It ends when
-the agreed work is complete. A request covering only the plan document ends
-with that document. Permission to code alone does not authorize publication,
+the agreed work is complete. A request covering only one part or the plan
+document ends with it. Permission to code alone does not authorize publication,
 and other external actions such as deployments still need confirmation.
+
+Each task pull request records what you asked for on a `Request:` line under
+`## Technical details`: what the request covers, which part this pull request
+delivers, any limits you set and whether you asked for Git Proceed or pull
+requests. After a merge, a new agent without the conversation can read it to
+find the remaining work. The line never starts work: the agent begins the next
+part only when you ask it to continue. If the line says you asked for Git
+Proceed or pull requests for that work, the agent then also publishes it without
+asking again. If it does not and you have not asked since, the agent asks before
+publishing. An agent writes the line, so have it corrected if it misstates your
+request. A saved plan that already holds the scope is linked instead of repeated.
 
 For each pull request, agents isolate the work, keep one requested outcome
 per review unit, verify
@@ -167,8 +179,8 @@ limits.
 
 The companion `mr-pr-description` and `github-pr` skills turn the
 stable branch into a record for the person who manages agents and merges
-their work, who is assumed not to be a developer: plain language above an
-optional, collapsed `## Technical details` section, a
+their work, who is assumed not to be a developer: plain language above a
+collapsed `## Technical details` section, a
 `## What needs your decision` section for the choices that person makes, and
 `Before merge:` and `After merge:` steps they can follow. The shared writing skill delegates
 audience and format to repository pull request rules or templates. A
@@ -515,10 +527,17 @@ IDs before setup and copies those exact revisions into a disposable Ubuntu 24.04
 and passes no credentials. It downloads real packages and removes the container
 on exit. The Ubuntu user has passwordless sudo inside that container only.
 
-The watch checks a fresh install, compares user and system files and
-backups after a second run, then checks that user settings survive a third run. It starts a
-new login shell after each run. It cannot verify macOS, other architectures,
-systemd timers, interactive sudo or steps that need account tokens.
+The watch checks a fresh install (including the seeded Codex default config
+without a top-level `model_verbosity` override and with `[features]`
+`memories = false` and `omit_skill_descriptions = false`), compares user and
+system files and backups after a second run, then checks on a third run that
+user settings survive while legacy `model_verbosity = "low"` is removed,
+`memories = false` and `omit_skill_descriptions = false` are enforced, and a
+backup is created. It also checks `codex debug prompt-input` so the rendered
+Codex prompt includes `find-docs`'s full description without truncation. It
+starts a new login shell after each run. It cannot verify macOS, other
+architectures, systemd timers, interactive sudo or steps that need account
+tokens.
 
 ### Step 6: Install
 
@@ -593,10 +612,12 @@ Both installers:
   `~/.config/emi-dev-machines`;
 - create `~/.codex/config.toml` if it is missing, with medium reasoning,
   on-request approvals, workspace-write sandboxing without network access, a
-  three-agent concurrency limit, fast mode opted out, low output verbosity, and
-  memory disabled; on reinstall, re-apply only verbosity and memory settings
-  for supported TOML syntax, preserving other user keys and backing up changed
-  files (see [Codex CLI](#codex-cli));
+  three-agent concurrency limit, fast mode opted out, default model verbosity
+  (unset), memory disabled, and skill descriptions enabled
+  (`omit_skill_descriptions = false`); on reinstall, remove any top-level
+  `model_verbosity` override and re-apply memory disabled and skill
+  descriptions enabled for supported TOML syntax, preserving other user keys
+  and backing up changed files (see [Codex CLI](#codex-cli));
 - create `~/.codex/hooks.json` if it is missing, enabling the npm and Git guards
   for Codex, or add a missing Git guard to an existing file after backing it up,
   and install `~/.codex/hooks/npm-guard.mjs`, `~/.codex/hooks/git-guard.mjs`,
@@ -607,7 +628,8 @@ Both installers:
   command allowlist, deny rules for env and secret files, `.envrc`, `~/.ssh/`,
   git commands that discard uncommitted work or force-push, and agent npm and
   npx package commands, the npm and Git guards as its only enabled hooks, automatic
-  memory and background memory consolidation disabled, and concise output; on
+  memory and background memory consolidation disabled, and the default output
+  style; on
   reinstall, merge the seed into existing settings, preserving user-only keys
   and backing up changed files;
 - refresh the [shared instructions](../agents/config/AGENTS.md) and their
@@ -1118,12 +1140,12 @@ If `~/.codex/config.toml` is missing, the installer seeds these Codex defaults:
 
 ```toml
 model_reasoning_effort = "medium"
-model_verbosity = "low"
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
 
 [features]
 memories = false
+omit_skill_descriptions = false
 
 [agents]
 max_concurrent_threads_per_session = 3
@@ -1136,28 +1158,49 @@ fast_default_opt_out = true
 ```
 
 On every full install on Ubuntu and macOS, existing regular Codex config files
-have only `model_verbosity = "low"` and `[features]`'s `memories = false`
-re-applied. The top-level dotted form `features.memories` is updated in place
-when present. Other keys, including the model, approval policy, and sandbox
-mode, remain user-owned. Changed files are backed up next to the original as
-`config.toml.backup-<timestamp>` and retain their file mode. Unchanged files,
-symlinks (including dangling ones), and non-regular files are left alone.
-Review other defaults manually if an existing config needs to adopt them.
+have any top-level `model_verbosity` assignment removed (so Codex uses the
+model or preset default) and have `[features]`'s `memories = false` and
+`omit_skill_descriptions = false` re-applied. Setting
+`omit_skill_descriptions = false` deliberately overrides Codex 0.176.0+'s
+default so Codex receives the managed skill descriptions alongside Claude Code
+(adding roughly 6.6 KB of prompt context per session). When a file uses the
+top-level dotted form (`features.memories` or
+`features.omit_skill_descriptions`), the installer updates existing dotted keys
+in place and inserts any missing managed sibling before the first table header
+(or at the end of the file when there are no tables) instead of appending a
+conflicting `[features]` table. Other keys, including the model, approval
+policy, sandbox mode, and table-scoped `model_verbosity` entries such as
+profiles, remain user-owned. Changed files are backed up next to the original
+as `config.toml.backup-<timestamp>` and retain their file mode. Unchanged
+files, symlinks (including dangling ones), and non-regular files are left
+alone. Review other defaults manually if an existing config needs to adopt
+them.
 
 The Codex config editor is conservative: it warns with the file path and leaves
-the entire file untouched, without a backup, if it contains triple-quote
-delimiters (`"""` or `'''`), quoted forms of `model_verbosity`, `features`, or
-`memories`, or a `model_verbosity` assignment whose value is not a simple
-single-line basic or literal string. These quote checks also apply to comments
-and other string content. Only a plain `[features]` table or a root-level
-`features.memories = true|false` assignment is supported; other `features`
-dotted keys, inline tables, and subtable or array-table headers also trigger
-the skip. Apply the two managed settings manually in these files.
+the entire file untouched, without a backup, if it starts with a UTF-8 BOM or
+contains triple-quote delimiters (`"""` or `'''`), multiline inline tables or
+arrays, quoted forms of `model_verbosity`, `features`, `memories`, or
+`omit_skill_descriptions`, or a `model_verbosity` assignment whose value is not
+a simple single-line basic or literal string. These quote checks also apply to
+comments and other string content. Only a single plain `[features]` table (containing only unique bare boolean
+`key = true|false` assignments) or top-level dotted
+`features.memories = true|false` /
+`features.omit_skill_descriptions = true|false` assignments (with no duplicates
+and no `[features]` table in the same file) are supported; other `features`
+dotted keys, inline tables, subkeys, mixed dotted and table forms, duplicate
+headers, feature keys, or top-level `model_verbosity` assignments, non-boolean
+values, and subtable or array-table headers also trigger the skip. Apply the
+managed settings manually in these files.
 
-Reinstalling re-applies the managed memory and concise-output values for both
-Codex (when its syntax is supported) and Claude Code. If you re-enable memory or
-change the managed output style, the next full install resets those values,
-with a backup. A `--skills-only` refresh does not change these settings.
+Reinstalling re-applies the managed memory, skill-description, and output
+settings for both Codex (when its syntax is supported: removing any top-level
+`model_verbosity` override so Codex uses its default, keeping memory disabled,
+and keeping skill descriptions enabled) and Claude Code (memory disabled and
+the default output style). If you change those managed settings, the next full
+install resets them, with a backup. A `--skills-only` refresh does not change
+these settings. `./scripts/check.sh` also caps every `skills/*/SKILL.md`
+frontmatter `description` at 1,024 characters so Codex does not truncate skill
+descriptions and skills stay within the Agent Skills specification.
 
 Every full install also writes `~/.agents/AGENTS.md`, the global instructions
 every agent on the machine shares. It is installed with mode 644 on a fresh
@@ -1208,7 +1251,10 @@ service access. Use the linked source for the current rules and exceptions.
 For machine-level setup see [Integration Branches](#integration-branches)
 and [Full Test Suites](#full-test-suites). In a workspace-write sandbox
 without network access, Codex may ask for approval to fetch. A refusal
-falls under "Failures" in the shared instructions.
+falls under "Failures" in the shared instructions. T3 Code's full-access
+sessions override these seeded defaults per turn, running with
+`danger-full-access` and a granular approval policy; see the boundary note
+under [Claude Code](#claude-code) for how that interacts with secret files.
 
 The installer also seeds `~/.codex/hooks.json` when it is missing, adds a
 missing Git guard to an existing one, and refreshes
@@ -1456,9 +1502,9 @@ It also manages these machine-level assets in `~/.claude`:
   `--permission-mode` for that session or make `~/.claude/settings.json` a
   symlink, which the installer leaves alone. The seed also sets
   `autoMemoryEnabled: false`, `autoDreamEnabled: false` (background memory
-  consolidation), and `outputStyle: "Concise"`. Concise requires Claude Code
-  **2.1.237+**. The installer leaves an already-installed `claude` executable
-  at its current version; update it manually if it is older. Every full install
+  consolidation), and `outputStyle: "default"`, so fresh machines start on
+  Claude Code's standard output style and reinstalls switch existing machines
+  from `Concise` or another style back to `default`. Every full install
   merges the seed into existing regular settings files using Node: objects merge
   recursively, seed scalar values win, and arrays retain existing entries and
   append seed entries not already present by JSON equality. User-only keys
@@ -1535,6 +1581,20 @@ files agents can reach: treat the `bws-env` skill and `bws-secret-run` as the
 operative protection, and enable `bws-guard.mjs` in projects that use BWS
 through an agent. bws-agent installs all three. `git-guard.mjs` catches the
 shell-wrapped git commands.
+
+The bootstrap's seeded Codex configuration provides no filename-based
+read-denial backstop (unlike Claude Code's seeded `Read` deny rules): even in
+the seeded `workspace-write` sandbox, Codex can read files inside the workspace
+and generally across readable paths outside it (such as in the home directory),
+and in T3 Code's full-access sessions Codex runs with `danger-full-access`
+(with OS sandboxing disabled, network access enabled, and a granular approval
+policy overriding the seeded `workspace-write` and `on-request` defaults in
+`~/.codex/config.toml`). The bootstrap's installed Codex `PreToolUse` guards
+(`npm-guard.mjs` and `git-guard.mjs`) still check shell commands once trusted
+through `/hooks`, but they guard package-manager and Git commands rather than
+secret-file reads. Keep real secrets in Bitwarden Secrets Manager behind
+`bws-secret-run` on both Ubuntu and macOS rather than relying on client-side
+read denials or Codex's seeded sandbox.
 
 The seed does not enable Claude Code's sandbox. On Linux it enforces only
 concrete paths, not glob rules such as `//**/.env`, so it does not close the

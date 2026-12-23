@@ -63,6 +63,7 @@ shell_files=(
   scripts/prerequisites.sh
   scripts/prerequisites-macos.sh
   scripts/lib/common.sh
+  scripts/lib/skill-frontmatter.sh
   shell/common.sh
   shell/bashrc.custom
   shell/profile.custom
@@ -97,6 +98,7 @@ portable_files=(
   scripts/install-macos.sh
   scripts/prerequisites.sh
   scripts/prerequisites-macos.sh
+  scripts/lib/skill-frontmatter.sh
   shell/common.sh
   shell/bashrc.custom
   shell/zshrc.custom
@@ -151,6 +153,7 @@ required_paths=(
   "shell/zshrc.custom"
   "shell/profile.custom"
   "tests/test-install.sh"
+  "scripts/lib/skill-frontmatter.sh"
   "tests/suite-slot.test.mjs"
   "skills/git-proceed/scripts/integration-branch.mjs"
   "tests/integration-branch.test.mjs"
@@ -180,8 +183,9 @@ literal 'hooks/npm-guard.mjs' "$repo_root/claude/config/settings.json" ||
 if matches -E 'Bash\(git [^)]*main' 'Bash(git push origin main)' 'Bash(git push origin topic)' -- "$repo_root/claude/config/settings.json"; then
   fail "the seeded Claude settings must leave pushes to main to git-guard"
 fi
-# The shared seed keeps bypass-permissions mode for Ubuntu (D0034).
-for managed_setting in '"autoMemoryEnabled": false' '"autoDreamEnabled": false' '"outputStyle": "Concise"' \
+# The shared seed keeps bypass-permissions mode for Ubuntu (D0034) and the
+# default Claude Code output style (D0061).
+for managed_setting in '"autoMemoryEnabled": false' '"autoDreamEnabled": false' '"outputStyle": "default"' \
   '"defaultMode": "bypassPermissions"' '"skipDangerousModePermissionPrompt": true'; do
   literal "$managed_setting" "$repo_root/claude/config/settings.json" ||
     fail "the seeded Claude settings must contain $managed_setting"
@@ -230,6 +234,43 @@ check_seed_budget() {
 }
 check_seed_budget agents/config/AGENTS.md 16000
 check_seed_budget claude/config/CLAUDE.md 2000
+
+# Codex truncates skill descriptions past 1,024 characters, matching the Agent
+# Skills specification (D0065). Every real skill file flows through
+# checked_read with the exact boundary pair, and representative real skills
+# carry each YAML scalar style's paired examples (D0057, D0065, D0066).
+source "$repo_root/scripts/lib/skill-frontmatter.sh"
+
+desc_at_limit="$(awk -v limit="$SKILL_DESCRIPTION_MAX_CHARS" 'BEGIN { for (i = 0; i < limit; i++) printf "é" }')"
+
+skill_description_fail() {
+  fail "${1#"$repo_root"/} failed skill description check (limit $SKILL_DESCRIPTION_MAX_CHARS characters; use plain, single/double-quoted, or >-, >, |-, | YAML syntax)"
+}
+
+check_skill_with_examples() {
+  local valid="$1" invalid="$2" expected="$3" skill_file="$4"
+  [[ -f "$skill_file" ]] || fail "missing ${skill_file#"$repo_root"/}"
+  checked_read "$valid" "$invalid" "$expected" \
+    -- skill_description "$SKILL_DESCRIPTION_MAX_CHARS" < "$skill_file" >/dev/null ||
+    skill_description_fail "$skill_file"
+}
+
+check_skill_with_examples $'---\ndescription: ab\n---' $'---\ndescription: ab\n  cd\n---' 'ab' \
+  "$repo_root/skills/tdd/SKILL.md"
+check_skill_with_examples $'---\ndescription: \x27a\x27\x27b\x27\n---' $'---\ndescription: \x27ab\n---' "a'b" \
+  "$repo_root/skills/git-proceed/SKILL.md"
+check_skill_with_examples $'---\ndescription: "a\\"b"\n---' $'---\ndescription: "\\u0041"\n---' 'a"b' \
+  "$repo_root/skills/code-review/SKILL.md"
+check_skill_with_examples $'---\ndescription: >-\n  ab\n  cd\n\n  ef\n---' $'---\ndescription: >-\n  ab\n    \n  cd\n---' 'ab cd ef' \
+  "$repo_root/skills/find-docs/SKILL.md"
+
+for skill_file in "$repo_root"/skills/*/SKILL.md; do
+  [[ -f "$skill_file" ]] || fail "missing skill files under skills/*/SKILL.md"
+  check_skill_with_examples $'---\ndescription: '"$desc_at_limit"$'\n---' \
+    $'---\ndescription: '"$desc_at_limit"$'é\n---' \
+    "$desc_at_limit" \
+    "$skill_file"
+done
 
 # The seed names the local tool and the search rule. The service guide
 # points back to that rule before reporting missing access (B0029).

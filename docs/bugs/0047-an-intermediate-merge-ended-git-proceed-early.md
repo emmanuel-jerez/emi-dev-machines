@@ -3,7 +3,7 @@
 - **Found:** 2026-12-13, reported by the owner
 - **Fixed in:** PR #57
 - **Area:** `agents/config/AGENTS.md`, `skills/git-proceed/SKILL.md`
-- **Rule:** [Shared instructions](../../agents/config/AGENTS.md) "Continuing work", [Git Proceed](../../skills/git-proceed/SKILL.md) "Continuing Git Proceed" and "Publication consent", [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Approval boundaries"
+- **Rule:** [Shared instructions](../../agents/config/AGENTS.md) "Continuing work", [Git Proceed](../../skills/git-proceed/SKILL.md) "Explicit request", "Continuing Git Proceed", "Publication consent", "Request scope", "Request line" and "Recorded request", [Documentation rules](../../.agents/skills/emi-dev-machines/rules/docs.md) "Approval boundaries"
 - **Class:** [Guidance that disagrees on a boundary case](classes.md#guidance-that-disagrees-on-a-boundary-case)
 
 ## Symptom

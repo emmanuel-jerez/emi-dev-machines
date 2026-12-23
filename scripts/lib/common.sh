@@ -216,20 +216,66 @@ install_codex_config() {
   if [[ -f "$config_file" ]]; then
     # This line editor is deliberately not a TOML parser. Reject unsupported
     # syntax anywhere in the file before creating a temporary file or backup;
-    # in particular, table-looking text inside multiline strings is user data.
-    if ! awk '
+    # in particular, table-looking text inside multiline strings, multiline
+    # containers, or a leading UTF-8 BOM can mislead line-based scope tracking.
+    if ! LC_ALL=C awk '
+      NR == 1 && /^\357\273\277/ { exit 1 }
       /"""|\047\047\047/ { exit 1 }
-      /["\047](model_verbosity|features|memories)["\047]/ { exit 1 }
+      /["\047](model_verbosity|features|memories|omit_skill_descriptions)["\047]/ { exit 1 }
+      {
+        stripped = $0
+        gsub(/"([^"\\]|\\.)*"|\047[^\047]*\047/, "", stripped)
+        sub(/#.*/, "", stripped)
+        n = length(stripped)
+        for (i = 1; i <= n; i++) {
+          c = substr(stripped, i, 1)
+          if (c == "{") brace_depth++
+          else if (c == "}") {
+            brace_depth--
+            if (brace_depth < 0) exit 1
+          } else if (c == "[") bracket_depth++
+          else if (c == "]") {
+            bracket_depth--
+            if (bracket_depth < 0) exit 1
+          }
+        }
+        if (brace_depth != 0 || bracket_depth != 0) exit 1
+      }
       /^[[:space:]]*\[/ {
         in_table = 1
-        if ($0 ~ /^[[:space:]]*\[+[[:space:]]*features([[:space:].]|\]|$)/ &&
-            $0 !~ /^[[:space:]]*\[[[:space:]]*features[[:space:]]*\][[:space:]]*(#.*)?$/) exit 1
+        in_features = 0
+        if ($0 ~ /^[[:space:]]*\[+[[:space:]]*features([[:space:].]|\]|$)/) {
+          if ($0 !~ /^[[:space:]]*\[[[:space:]]*features[[:space:]]*\][[:space:]]*(#.*)?$/) exit 1
+          if (seen_features || seen_dotted) exit 1
+          in_features = 1
+          seen_features = 1
+        }
+        next
       }
       /^[[:space:]]*features[[:space:]]*[.=]/ {
-        if (in_table || $0 !~ /^[[:space:]]*features[[:space:]]*\.[[:space:]]*memories[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/) exit 1
+        if (in_table) exit 1
+        if ($0 ~ /^[[:space:]]*features[[:space:]]*\.[[:space:]]*memories[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/) {
+          if (seen_dotted_memories) exit 1
+          seen_dotted_memories = 1
+          seen_dotted = 1
+        } else if ($0 ~ /^[[:space:]]*features[[:space:]]*\.[[:space:]]*omit_skill_descriptions[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/) {
+          if (seen_dotted_omit) exit 1
+          seen_dotted_omit = 1
+          seen_dotted = 1
+        } else {
+          exit 1
+        }
+      }
+      in_features && $0 !~ /^[[:space:]]*(#.*)?$/ {
+        if ($0 !~ /^[[:space:]]*[A-Za-z0-9_-]+[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/) exit 1
+        key = $0
+        sub(/^[[:space:]]*/, "", key)
+        sub(/[[:space:]]*=.*/, "", key)
+        if (seen_feature_key[key]++) exit 1
       }
       /^[[:space:]]*model_verbosity[[:space:]]*=/ {
         if ($0 !~ /^[[:space:]]*model_verbosity[[:space:]]*=[[:space:]]*("([^"\\]|\\.)*"|\047[^\047]*\047)[[:space:]]*(#.*)?$/) exit 1
+        if (!in_table && seen_root_verbosity++) exit 1
       }
     ' "$config_file"; then
       printf 'Warning: leaving %s unchanged: unsupported TOML syntax; managed keys were not applied.\n' "$config_file" >&2
@@ -237,42 +283,103 @@ install_codex_config() {
     fi
     mode="$(file_mode "$config_file")"
     temp_file="$(mktemp "$config_file.tmp.XXXXXX")"
-    # Only these two keys are managed on reinstall. Track table scope so
-    # similarly named keys in other tables remain user-owned.
-    if ! awk '
-      function verbosity() {
-        if (!seen_verbosity) print "model_verbosity = \"low\""
-        seen_verbosity = 1
+    # Only top-level model_verbosity (removed so Codex uses its default),
+    # features.memories, and features.omit_skill_descriptions are managed on
+    # reinstall. Track table scope so similarly named keys in other tables
+    # remain user-owned, and track actual edits so semantic no-ops (including
+    # files without a trailing newline) stay untouched without a backup.
+    local awk_status=0
+    LC_ALL=C awk '
+      function flush_features() {
+        if (in_features) {
+          if (!seen_memories) {
+            print "memories = false"
+            seen_memories = 1
+            changed = 1
+          }
+          if (!seen_omit) {
+            print "omit_skill_descriptions = false"
+            seen_omit = 1
+            changed = 1
+          }
+        }
       }
-      function memories() {
-        if (in_features && !seen_memories) print "memories = false"
+      function flush_dotted() {
+        if (seen_dotted) {
+          if (!seen_dotted_memories) {
+            print "features.memories = false"
+            seen_dotted_memories = 1
+            printed = 1
+            changed = 1
+          }
+          if (!seen_dotted_omit) {
+            print "features.omit_skill_descriptions = false"
+            seen_dotted_omit = 1
+            printed = 1
+            changed = 1
+          }
+        }
       }
       /^[[:space:]]*\[/ {
-        if (!in_table) verbosity()
-        memories()
+        if (!in_table) flush_dotted()
+        flush_features()
         in_table = 1
         in_features = ($0 ~ /^[[:space:]]*\[[[:space:]]*features[[:space:]]*\][[:space:]]*(#.*)?$/)
         if (in_features) seen_features = 1
       }
       !in_table && /^[[:space:]]*model_verbosity[[:space:]]*=/ {
-        sub(/=[[:space:]]*("([^"\\]|\\.)*"|\047[^\047]*\047)/, "= \"low\"")
-        seen_verbosity = 1
+        changed = 1
+        next
       }
       !in_table && /^[[:space:]]*features[[:space:]]*\.[[:space:]]*memories[[:space:]]*=/ {
-        sub(/=[[:space:]]*(true|false)/, "= false")
+        if ($0 ~ /^[[:space:]]*features[[:space:]]*\.[[:space:]]*memories[[:space:]]*=[[:space:]]*true([[:space:]]*(#.*)?)?$/) {
+          sub(/=[[:space:]]*true/, "= false")
+          changed = 1
+        }
         seen_dotted = 1
+        seen_dotted_memories = 1
+      }
+      !in_table && /^[[:space:]]*features[[:space:]]*\.[[:space:]]*omit_skill_descriptions[[:space:]]*=/ {
+        if ($0 ~ /^[[:space:]]*features[[:space:]]*\.[[:space:]]*omit_skill_descriptions[[:space:]]*=[[:space:]]*true([[:space:]]*(#.*)?)?$/) {
+          sub(/=[[:space:]]*true/, "= false")
+          changed = 1
+        }
+        seen_dotted = 1
+        seen_dotted_omit = 1
       }
       in_features && /^[[:space:]]*memories[[:space:]]*=/ {
-        sub(/=[[:space:]]*(true|false)/, "= false")
+        if ($0 ~ /^[[:space:]]*memories[[:space:]]*=[[:space:]]*true([[:space:]]*(#.*)?)?$/) {
+          sub(/=[[:space:]]*true/, "= false")
+          changed = 1
+        }
         seen_memories = 1
       }
-      { print }
-      END {
-        if (!in_table) verbosity()
-        memories()
-        if (!seen_features && !seen_dotted) print "\n[features]\nmemories = false"
+      in_features && /^[[:space:]]*omit_skill_descriptions[[:space:]]*=/ {
+        if ($0 ~ /^[[:space:]]*omit_skill_descriptions[[:space:]]*=[[:space:]]*true([[:space:]]*(#.*)?)?$/) {
+          sub(/=[[:space:]]*true/, "= false")
+          changed = 1
+        }
+        seen_omit = 1
       }
-    ' "$config_file" > "$temp_file"; then
+      {
+        print
+        printed = 1
+      }
+      END {
+        if (!in_table) flush_dotted()
+        flush_features()
+        if (!seen_features && !seen_dotted) {
+          printf "%s[features]\nmemories = false\nomit_skill_descriptions = false\n", (printed ? "\n" : "")
+          changed = 1
+        }
+        if (!changed) exit 10
+      }
+    ' "$config_file" > "$temp_file" || awk_status=$?
+    if [[ "$awk_status" -eq 10 ]]; then
+      rm -f "$temp_file"
+      return 0
+    fi
+    if [[ "$awk_status" -ne 0 ]]; then
       rm -f "$temp_file"
       return 1
     fi
@@ -291,12 +398,12 @@ install_codex_config() {
   install -m 600 /dev/null "$config_file"
   {
     printf 'model_reasoning_effort = "medium"\n'
-    printf 'model_verbosity = "low"\n'
     printf 'approval_policy = "on-request"\n'
     printf 'sandbox_mode = "workspace-write"\n'
     printf '\n'
     printf '[features]\n'
     printf 'memories = false\n'
+    printf 'omit_skill_descriptions = false\n'
     printf '\n'
     printf '[agents]\n'
     printf 'max_concurrent_threads_per_session = 3\n'

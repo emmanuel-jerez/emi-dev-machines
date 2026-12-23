@@ -32,8 +32,8 @@ machine brings it up to date without overwriting your own changes.
   It makes checking the result and reporting what happened part of delivery.
   Run the full installer to pick it up on an existing machine. The shared instructions point to separate guides for database
   tests, service access, writing and checks in `~/.agents/`. Pull request work runs through the `git-proceed` workflow by
-  default unless you say otherwise. When you ask for Git Proceed across a plan,
-  you only need to ask once for the agreed work. On GitHub, agents send pull requests to an
+  default unless you say otherwise. When you ask for Git Proceed or for pull requests
+  across a plan, you only need to ask once for the agreed work. On GitHub, agents send pull requests to an
   integration branch, merge them there, and fix their own conflicts, so you
   squash-merge one integration pull request into `main` when you are ready.
   Agents wait for your go-ahead before
@@ -173,8 +173,10 @@ runs the installer in a disposable Docker container.
 ./scripts/install-macos.sh   # macOS
 ```
 
-Run it again any time to update the machine. To refresh only the agent skills,
-add `--skills-only`.
+Run it again any time to update the machine. Existing machines need a full
+install (not `--skills-only`) to apply managed configuration updates such as
+restoring Codex skill descriptions. To refresh only the agent skills without
+changing configuration, add `--skills-only`.
 
 ### 7. Reload the shell and sign in
 
@@ -211,7 +213,7 @@ To give a project access to its own secrets, add its Bitwarden access token as
 
 | Command | What it updates |
 | --- | --- |
-| `git pull && ./scripts/install.sh` (or `install-macos.sh`) | This setup |
+| `git pull && ./scripts/install.sh` (or `install-macos.sh`) | This setup, including managed Codex and Claude defaults (verbosity and Codex skill descriptions) |
 | `claude update`, `codex-update` | The agent CLIs |
 | `pnpm-update` | pnpm |
 | `uv self update` (Ubuntu), `brew upgrade uv` (macOS) | uv |

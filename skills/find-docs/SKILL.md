@@ -2,33 +2,19 @@
 name: find-docs
 description: >-
   Retrieves current documentation, API references, and code examples for any
-  developer technology from the vendor's own first-party sources: the official
-  docs site, the project's repository, changelogs and migration guides, and the
-  installed package. Use this skill for any software engineering question or
-  query about a language, library, framework, SDK, CLI, API, build tool,
-  database, or cloud service -- even for well-known ones like React, Next.js,
-  Prisma, Express, Tailwind, Django, or Spring Boot. Your training data may not
-  reflect recent API changes or version updates.
-
-  Always use for: API syntax questions, configuration options, version migration
-  issues, "how do I" questions mentioning a library name, debugging that involves
-  library-specific behavior, setup instructions, and CLI tool usage. Also use for
-  conceptual, overview, and comparison questions about software ("how does X
-  handle Y", "X vs Y", "how do X and Y work with Z"): look up every library the
-  question names before answering.
-
-  Also use before writing, changing, scaffolding, configuring, migrating, or
-  reviewing code that uses a library, framework, SDK, or tool: look up the APIs
-  and recommended patterns for the version the project uses before the first
-  edit, not after a type checker or linter rejects the code. Use it hardest
-  when that version may be newer than your training data.
-
-  Use even when you think you know the answer -- do not rely on training data
-  for any software answer, including API details, signatures, configuration
-  options, and conceptual comparisons, as it is frequently outdated. Always
-  verify against the vendor's current docs. Context7 is a last-resort fallback
-  for when first-party docs cannot be found or reached. For a lasting, cited
-  write-up rather than an inline answer, use the research skill.
+  language, library, framework, SDK, CLI, API, build tool, database, or cloud
+  service from the vendor's own first-party sources. Use for any software
+  engineering question: API syntax, configuration options, version migrations,
+  "how do I" questions, library-specific debugging, setup, CLI usage, and
+  conceptual, overview, or comparison questions ("how does X handle Y", "X vs
+  Y", "how do X and Y work with Z"), looking up every library the question
+  names before answering. Also use before writing, changing, scaffolding,
+  configuring, migrating, or reviewing code that uses a library, framework,
+  SDK, or tool: look up the APIs and recommended patterns for the version in
+  use before the first edit, not after a type checker or linter rejects the
+  code, especially for versions newer than your training data. Use even when
+  you think you know the answer; do not rely on training data. For a lasting,
+  cited write-up, use the research skill.
 ---
 
 # Documentation Lookup
