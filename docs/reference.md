@@ -1251,7 +1251,10 @@ service access. Use the linked source for the current rules and exceptions.
 For machine-level setup see [Integration Branches](#integration-branches)
 and [Full Test Suites](#full-test-suites). In a workspace-write sandbox
 without network access, Codex may ask for approval to fetch. A refusal
-falls under "Failures" in the shared instructions.
+falls under "Failures" in the shared instructions. T3 Code's full-access
+sessions override these seeded defaults per turn, running with
+`danger-full-access` and a granular approval policy; see the boundary note
+under [Claude Code](#claude-code) for how that interacts with secret files.
 
 The installer also seeds `~/.codex/hooks.json` when it is missing, adds a
 missing Git guard to an existing one, and refreshes
@@ -1578,6 +1581,20 @@ files agents can reach: treat the `bws-env` skill and `bws-secret-run` as the
 operative protection, and enable `bws-guard.mjs` in projects that use BWS
 through an agent. bws-agent installs all three. `git-guard.mjs` catches the
 shell-wrapped git commands.
+
+The bootstrap's seeded Codex configuration provides no filename-based
+read-denial backstop (unlike Claude Code's seeded `Read` deny rules): even in
+the seeded `workspace-write` sandbox, Codex can read files inside the workspace
+and generally across readable paths outside it (such as in the home directory),
+and in T3 Code's full-access sessions Codex runs with `danger-full-access`
+(with OS sandboxing disabled, network access enabled, and a granular approval
+policy overriding the seeded `workspace-write` and `on-request` defaults in
+`~/.codex/config.toml`). The bootstrap's installed Codex `PreToolUse` guards
+(`npm-guard.mjs` and `git-guard.mjs`) still check shell commands once trusted
+through `/hooks`, but they guard package-manager and Git commands rather than
+secret-file reads. Keep real secrets in Bitwarden Secrets Manager behind
+`bws-secret-run` on both Ubuntu and macOS rather than relying on client-side
+read denials or Codex's seeded sandbox.
 
 The seed does not enable Claude Code's sandbox. On Linux it enforces only
 concrete paths, not glob rules such as `//**/.env`, so it does not close the
