@@ -1251,10 +1251,10 @@ service access. Use the linked source for the current rules and exceptions.
 For machine-level setup see [Integration Branches](#integration-branches)
 and [Full Test Suites](#full-test-suites). In a workspace-write sandbox
 without network access, Codex may ask for approval to fetch. A refusal
-falls under "Failures" in the shared instructions. Launchers such as T3 Code
-in full-access sessions override these seeded sandbox and approval defaults per
-turn with `danger-full-access`; see the boundary note under
-[Claude Code](#claude-code) for how that interacts with secret files.
+falls under "Failures" in the shared instructions. T3 Code's full-access
+sessions override these seeded defaults per turn, running with
+`danger-full-access` and a granular approval policy; see the boundary note
+under [Claude Code](#claude-code) for how that interacts with secret files.
 
 The installer also seeds `~/.codex/hooks.json` when it is missing, adds a
 missing Git guard to an existing one, and refreshes
@@ -1582,11 +1582,13 @@ operative protection, and enable `bws-guard.mjs` in projects that use BWS
 through an agent. bws-agent installs all three. `git-guard.mjs` catches the
 shell-wrapped git commands.
 
-Codex has no filename-based `Read` deny backstop at all: even in the seeded
-`workspace-write` sandbox, Codex can read files inside the workspace (and
-readable paths the OS sandbox exposes), and in T3 Code's full-access sessions
-Codex runs with `danger-full-access` (no OS sandbox and network access enabled,
-overriding the seeded `workspace-write` and `on-request` defaults in
+The bootstrap's seeded Codex configuration provides no filename-based
+read-denial backstop (unlike Claude Code's seeded `Read` deny rules): even in
+the seeded `workspace-write` sandbox, Codex can read files inside the workspace
+and generally across readable paths outside it (such as in the home directory),
+and in T3 Code's full-access sessions Codex runs with `danger-full-access`
+(with OS sandboxing disabled, network access enabled, and a granular approval
+policy overriding the seeded `workspace-write` and `on-request` defaults in
 `~/.codex/config.toml`). The bootstrap's installed Codex `PreToolUse` guards
 (`npm-guard.mjs` and `git-guard.mjs`) still check shell commands once trusted
 through `/hooks`, but they guard package-manager and Git commands rather than
