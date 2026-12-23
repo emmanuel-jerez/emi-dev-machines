@@ -6,10 +6,13 @@
 # Read a SKILL.md document from stdin, validate its YAML frontmatter
 # `description:` scalar (plain, single-quoted, double-quoted, or `>-`, `>`,
 # `|-`, `|` block scalar), enforce a Unicode character limit on the decoded
-# scalar (default 1024), and print the Codex-normalized single-line description
-# (collapsed whitespace, trimmed).
+# scalar (default $SKILL_DESCRIPTION_MAX_CHARS), and print the
+# Codex-normalized single-line description (Unicode White_Space collapsed to
+# ASCII space and trimmed, matching Codex's Rust `split_whitespace`).
+SKILL_DESCRIPTION_MAX_CHARS=1024
+
 skill_description() {
-  local max_chars="${1:-1024}"
+  local max_chars="${1:-$SKILL_DESCRIPTION_MAX_CHARS}"
 
   LC_ALL=C awk -v max_chars="$max_chars" '
     function parse_single_quoted(raw,    i, n, c, out) {
@@ -220,6 +223,7 @@ skill_description() {
       chars = length(raw)
       if (chars == 0 || chars > max_chars) exit 1
       collapsed = desc
+      gsub(/\302[\205\240]|\341\232\200|\342\200[\200-\212\250\251\257]|\342\201\237|\343\200\200/, " ", collapsed)
       gsub(/[[:space:]]+/, " ", collapsed)
       sub(/^ /, "", collapsed)
       sub(/ $/, "", collapsed)

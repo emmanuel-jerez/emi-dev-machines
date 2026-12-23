@@ -1674,6 +1674,11 @@ printf '\357\273\277[profiles.work]\nmodel_verbosity = "low"\n[features]\nmemori
       fail "skill_description failed | clip form"
     [[ "$(skill_description 1024 <<<$'---\ndescription: "hello   \\t\\n\\"q\\" \\\\b"\n---')" == 'hello "q" \b' ]] ||
       fail "skill_description failed escape decoding and whitespace collapse"
+    [[ "$(printf -- '---\ndescription: API\302\240references\342\200\257here\n---\n' | skill_description)" == "API references here" ]] ||
+      fail "skill_description failed Unicode White_Space collapse"
+    if printf -- '---\ndescription: "\302\240\342\200\257"\n---\n' | skill_description >/dev/null; then
+      fail "skill_description accepted Unicode-whitespace-only description"
+    fi
     for invalid_skill in \
       $'---\ndescription: >2-\n  ab\n---' \
       $'---\ndescription: |\n  ab\n  \n  cd\n---' \
@@ -1718,6 +1723,11 @@ MD
     jq -n --arg line "- find-docs: First paragraph wrapped line. Second paragraph here. (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
       run_prompt_helper "$multi_para_skill" ||
       fail "watch-install prompt helper rejected valid multi-paragraph >- description"
+    unicode_ws_skill="$temp_root/unicode-ws-SKILL.md"
+    printf -- '---\nname: find-docs\ndescription: >-\n  API\302\240references and\342\200\257guides.\n---\n# Test\n' > "$unicode_ws_skill"
+    jq -n --arg line "- find-docs: API references and guides. (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
+      run_prompt_helper "$unicode_ws_skill" ||
+      fail "watch-install prompt helper rejected valid Unicode White_Space description"
     if jq -n --arg line "- find-docs: ${full_find_docs_desc:0:120}... (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
       run_prompt_helper "$repo_root/skills/find-docs/SKILL.md"; then
       fail "watch-install prompt helper accepted truncated find-docs description"

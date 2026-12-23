@@ -238,37 +238,38 @@ check_seed_budget claude/config/CLAUDE.md 2000
 # Codex truncates skill descriptions past 1,024 characters, matching the Agent
 # Skills specification (D0065). Every real skill file flows through
 # checked_read with the exact boundary pair, and representative real skills
-# carry each YAML scalar style's paired examples so no example can be removed
-# without removing a real check (D0057, D0065).
+# carry each YAML scalar style's paired examples (D0057, D0065, D0066).
 source "$repo_root/scripts/lib/skill-frontmatter.sh"
 
-SKILL_DESCRIPTION_MAX_CHARS=1024
 desc_at_limit="$(awk -v limit="$SKILL_DESCRIPTION_MAX_CHARS" 'BEGIN { for (i = 0; i < limit; i++) printf "é" }')"
 
 skill_description_fail() {
   fail "${1#"$repo_root"/} failed skill description check (limit $SKILL_DESCRIPTION_MAX_CHARS characters; use plain, single/double-quoted, or >-, >, |-, | YAML syntax)"
 }
 
-checked_read $'---\ndescription: ab\n---' $'---\ndescription: ab\n  cd\n---' 'ab' \
-  -- skill_description "$SKILL_DESCRIPTION_MAX_CHARS" < "$repo_root/skills/tdd/SKILL.md" >/dev/null ||
-  skill_description_fail "$repo_root/skills/tdd/SKILL.md"
-checked_read $'---\ndescription: \x27a\x27\x27b\x27\n---' $'---\ndescription: \x27ab\n---' "a'b" \
-  -- skill_description "$SKILL_DESCRIPTION_MAX_CHARS" < "$repo_root/skills/git-proceed/SKILL.md" >/dev/null ||
-  skill_description_fail "$repo_root/skills/git-proceed/SKILL.md"
-checked_read $'---\ndescription: "a\\"b"\n---' $'---\ndescription: "\\u0041"\n---' 'a"b' \
-  -- skill_description "$SKILL_DESCRIPTION_MAX_CHARS" < "$repo_root/skills/code-review/SKILL.md" >/dev/null ||
-  skill_description_fail "$repo_root/skills/code-review/SKILL.md"
-checked_read $'---\ndescription: >-\n  ab\n  cd\n\n  ef\n---' $'---\ndescription: >-\n  ab\n    \n  cd\n---' 'ab cd ef' \
-  -- skill_description "$SKILL_DESCRIPTION_MAX_CHARS" < "$repo_root/skills/find-docs/SKILL.md" >/dev/null ||
-  skill_description_fail "$repo_root/skills/find-docs/SKILL.md"
+check_skill_with_examples() {
+  local valid="$1" invalid="$2" expected="$3" skill_file="$4"
+  [[ -f "$skill_file" ]] || fail "missing ${skill_file#"$repo_root"/}"
+  checked_read "$valid" "$invalid" "$expected" \
+    -- skill_description "$SKILL_DESCRIPTION_MAX_CHARS" < "$skill_file" >/dev/null ||
+    skill_description_fail "$skill_file"
+}
+
+check_skill_with_examples $'---\ndescription: ab\n---' $'---\ndescription: ab\n  cd\n---' 'ab' \
+  "$repo_root/skills/tdd/SKILL.md"
+check_skill_with_examples $'---\ndescription: \x27a\x27\x27b\x27\n---' $'---\ndescription: \x27ab\n---' "a'b" \
+  "$repo_root/skills/git-proceed/SKILL.md"
+check_skill_with_examples $'---\ndescription: "a\\"b"\n---' $'---\ndescription: "\\u0041"\n---' 'a"b' \
+  "$repo_root/skills/code-review/SKILL.md"
+check_skill_with_examples $'---\ndescription: >-\n  ab\n  cd\n\n  ef\n---' $'---\ndescription: >-\n  ab\n    \n  cd\n---' 'ab cd ef' \
+  "$repo_root/skills/find-docs/SKILL.md"
 
 for skill_file in "$repo_root"/skills/*/SKILL.md; do
   [[ -f "$skill_file" ]] || fail "missing skill files under skills/*/SKILL.md"
-  checked_read $'---\ndescription: '"$desc_at_limit"$'\n---' \
+  check_skill_with_examples $'---\ndescription: '"$desc_at_limit"$'\n---' \
     $'---\ndescription: '"$desc_at_limit"$'é\n---' \
     "$desc_at_limit" \
-    -- skill_description "$SKILL_DESCRIPTION_MAX_CHARS" < "$skill_file" >/dev/null ||
-    skill_description_fail "$skill_file"
+    "$skill_file"
 done
 
 # The seed names the local tool and the search rule. The service guide
