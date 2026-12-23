@@ -2,7 +2,7 @@
 
 - **Applies to:** `*.md`
 
-- **Installer docs:** Keep `README.md` high level: why the bootstrap exists, what it sets up, and the step-by-step install. Keep `docs/reference.md` aligned with the exact prerequisite, installer, verification, and cleanup behavior, and keep the README's steps consistent with it (D0003). (Principle: one-truth)
+- **Installer docs:** Keep `README.md` high level: why the bootstrap exists, what it sets up, and the step-by-step install. Keep `docs/reference.md` aligned with the exact prerequisite, installer, verification, and cleanup behavior, and keep the README's steps and updating guidance consistent with it whenever installation behavior or managed defaults change (D0003). (Principle: one-truth)
 - **Manual commands:** Apply installer rules to documented commands such as migration and cleanup steps because readers run them directly (B0007). (Principle: cause)
 - **After rebasing:** Recheck documented commands and counted exceptions against changed rules because a clean rebase can leave contradictory instructions (B0007). (Principle: cause)
 - **Behavior changes:** Update the closest document in the same change as a behavior change; remove obsolete examples rather than leaving competing instructions. (Principle: one-truth)

@@ -1435,6 +1435,14 @@ TOML
 assert_codex_skipped verbosity-unterminated <<'TOML'
 model_verbosity = "high
 TOML
+assert_codex_skipped profile-verbosity-nonstring <<'TOML'
+[profiles.loud]
+model_verbosity = 42
+TOML
+assert_codex_skipped profile-verbosity-unterminated <<'TOML'
+[profiles.loud]
+model_verbosity = "high
+TOML
 
 install_codex_hooks
 codex_hooks="$HOME/.codex/hooks.json"

@@ -587,6 +587,14 @@ else
   printf 'skipping Codex rules check: codex is not installed\n'
 fi
 
+# B0048: under `set -e`, shells ignore errexit on pipelines negated with `!`.
+# Standalone negated assertions in watch/check/test scripts silently pass even
+# when the checked condition holds; require `|| ...` or an explicit `if` branch.
+if matches -E '^[[:space:]]*![[:space:]]([^|]|\|[^|])*$' $'! grep -q foo bar\n! cmd | grep -q foo' $'! grep -q foo bar || fail "bad"\nif ! grep -q foo bar; then' -- \
+  "$repo_root/scripts/watch-install.sh" "$repo_root/scripts/check.sh" "$repo_root/tests/test-install.sh"; then
+  fail "verification scripts must not use standalone negated commands under set -e (use || or if)"
+fi
+
 if matches -E '[[:blank:]]+$' 'word ' 'word' --tracked; then
   fail "tracked files contain trailing whitespace"
 fi

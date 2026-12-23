@@ -228,7 +228,7 @@ install_codex_config() {
       /^[[:space:]]*features[[:space:]]*[.=]/ {
         if (in_table || $0 !~ /^[[:space:]]*features[[:space:]]*\.[[:space:]]*memories[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/) exit 1
       }
-      !in_table && /^[[:space:]]*model_verbosity[[:space:]]*=/ {
+      /^[[:space:]]*model_verbosity[[:space:]]*=/ {
         if ($0 !~ /^[[:space:]]*model_verbosity[[:space:]]*=[[:space:]]*("([^"\\]|\\.)*"|\047[^\047]*\047)[[:space:]]*(#.*)?$/) exit 1
       }
     ' "$config_file"; then
