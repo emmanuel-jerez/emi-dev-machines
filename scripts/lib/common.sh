@@ -220,6 +220,23 @@ install_codex_config() {
     if ! awk '
       /"""|\047\047\047/ { exit 1 }
       /["\047](model_verbosity|features|memories)["\047]/ { exit 1 }
+      {
+        stripped = $0
+        gsub(/"([^"\\]|\\.)*"|\047[^\047]*\047/, "", stripped)
+        sub(/#.*/, "", stripped)
+        if (stripped ~ /[{}]/) {
+          n = length(stripped)
+          for (i = 1; i <= n; i++) {
+            c = substr(stripped, i, 1)
+            if (c == "{") depth++
+            else if (c == "}") {
+              depth--
+              if (depth < 0) exit 1
+            }
+          }
+          if (depth != 0) exit 1
+        }
+      }
       /^[[:space:]]*\[/ {
         in_table = 1
         if ($0 ~ /^[[:space:]]*\[+[[:space:]]*features([[:space:].]|\]|$)/ &&

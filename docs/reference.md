@@ -1161,13 +1161,14 @@ existing config needs to adopt them.
 
 The Codex config editor is conservative: it warns with the file path and leaves
 the entire file untouched, without a backup, if it contains triple-quote
-delimiters (`"""` or `'''`), quoted forms of `model_verbosity`, `features`, or
-`memories`, or a `model_verbosity` assignment whose value is not a
-simple single-line basic or literal string. These quote checks also apply to
-comments and other string content. Only a plain `[features]` table or a
-root-level `features.memories = true|false` assignment is supported; other
-`features` dotted keys, inline tables, and subtable or array-table headers also
-trigger the skip. Apply the managed settings manually in these files.
+delimiters (`"""` or `'''`), multiline inline tables, quoted forms of
+`model_verbosity`, `features`, or `memories`, or a `model_verbosity` assignment
+whose value is not a simple single-line basic or literal string. These quote
+checks also apply to comments and other string content. Only a plain
+`[features]` table or a root-level `features.memories = true|false` assignment
+is supported; other `features` dotted keys, inline tables, and subtable or
+array-table headers also trigger the skip. Apply the managed settings manually
+in these files.
 
 Reinstalling re-applies the managed memory and output settings for both Codex
 (when its syntax is supported: removing any top-level `model_verbosity`

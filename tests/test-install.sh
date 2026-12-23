@@ -1251,6 +1251,8 @@ TOML
     case "$variant" in
       table)
         cat >> "$config" <<'TOML'
+developer_instructions = "keep {brace} literal"
+profiles.inline = { model_verbosity = "high" }
 model_verbosity = 'high' # keep comment
 [features] # keep feature comment
 memories = true # keep memory comment
@@ -1442,6 +1444,14 @@ TOML
 assert_codex_skipped profile-verbosity-unterminated <<'TOML'
 [profiles.loud]
 model_verbosity = "high
+TOML
+assert_codex_skipped multiline-inline-profile <<'TOML'
+model_verbosity = "low"
+profiles.verbose = {
+  model_verbosity = "high"
+}
+[features]
+memories = false
 TOML
 
 install_codex_hooks

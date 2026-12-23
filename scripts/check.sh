@@ -588,12 +588,39 @@ else
 fi
 
 # B0048: under `set -e`, shells ignore errexit on pipelines negated with `!`.
-# Standalone negated assertions in watch/check/test scripts silently pass even
-# when the checked condition holds; require `|| ...` or an explicit `if` branch.
-if matches -E '^[[:space:]]*![[:space:]]([^|]|\|[^|])*$' $'! grep -q foo bar\n! cmd | grep -q foo' $'! grep -q foo bar || fail "bad"\nif ! grep -q foo bar; then' -- \
-  "$repo_root/scripts/watch-install.sh" "$repo_root/scripts/check.sh" "$repo_root/tests/test-install.sh"; then
-  fail "verification scripts must not use standalone negated commands under set -e (use || or if)"
-fi
+# Standalone negated assertions silently pass even when the checked condition
+# holds; reject them while allowing multi-line `if`/`elif`/`while`/`until`
+# conditions and explicit `||` / `&&` handlers.
+no_standalone_negated() {
+  awk '
+    {
+      line = $0
+      sub(/[[:space:]]+#.*/, "", line)
+      if (in_cond) {
+        if (line ~ /(^|[[:space:];])(then|do)([[:space:]]|$)/) in_cond = 0
+        next
+      }
+      if (line ~ /^[[:space:]]*(if|elif|while|until)[[:space:]]/) {
+        if (line !~ /(^|[[:space:];])(then|do)([[:space:]]|$)/) in_cond = 1
+        next
+      }
+      if (line ~ /^[[:space:]]*![[:space:]]/ &&
+          line !~ /(\|\||&&|;[[:space:]]*(then|do)([[:space:]]|$))/) {
+        print NR ": " $0
+        found = 1
+      }
+    }
+    END { exit found }
+  '
+}
+valid_negated_example=$'if true &&\n  ! grep -q foo bar; then\n  exit 1\nfi\n! grep -q foo bar || fail "bad"'
+invalid_negated_example=$'! grep -q foo bar'
+checked_read "$valid_negated_example" "$invalid_negated_example" '' -- no_standalone_negated </dev/null ||
+  fail "standalone negated command check failed its self-test"
+for shell_file in "${shell_files[@]}"; do
+  no_standalone_negated < "$repo_root/$shell_file" ||
+    fail "$shell_file uses a standalone negated command under set -e (use || or if)"
+done
 
 if matches -E '[[:blank:]]+$' 'word ' 'word' --tracked; then
   fail "tracked files contain trailing whitespace"
