@@ -1255,7 +1255,7 @@ TOML
         cat >> "$config" <<'TOML'
 developer_instructions = "keep {brace} literal"
 profiles.inline = { model_verbosity = "high" }
-model_verbosity = 'high' # keep comment
+model_verbosity = 'high' # removed with line
 [features] # keep feature comment
 memories = true # keep memory comment
 user_feature = true
@@ -1279,11 +1279,11 @@ TOML
         printf 'features.memories = true # dotted\n[other]\ncustom = 42\n' >> "$config"
         ;;
       basic)
-        printf 'model_verbosity = "high" # keep comment\n' >> "$config"
+        printf 'model_verbosity = "high" # removed with line\n' >> "$config"
         ;;
       escaped)
         cat >> "$config" <<'TOML'
-model_verbosity = "h\"igh" # keep comment
+model_verbosity = "h\"igh" # removed with line
 TOML
         ;;
       legacy-low)

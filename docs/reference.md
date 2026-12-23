@@ -527,10 +527,13 @@ IDs before setup and copies those exact revisions into a disposable Ubuntu 24.04
 and passes no credentials. It downloads real packages and removes the container
 on exit. The Ubuntu user has passwordless sudo inside that container only.
 
-The watch checks a fresh install, compares user and system files and
-backups after a second run, then checks that user settings survive a third run. It starts a
-new login shell after each run. It cannot verify macOS, other architectures,
-systemd timers, interactive sudo or steps that need account tokens.
+The watch checks a fresh install (including the seeded Codex default config
+without a top-level `model_verbosity` override), compares user and system files
+and backups after a second run, then checks on a third run that user settings
+survive while a legacy top-level `model_verbosity = "low"` override is removed
+and backed up. It starts a new login shell after each run. It cannot verify
+macOS, other architectures, systemd timers, interactive sudo or steps that need
+account tokens.
 
 ### Step 6: Install
 
