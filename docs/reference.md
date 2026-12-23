@@ -605,10 +605,11 @@ Both installers:
   `~/.config/emi-dev-machines`;
 - create `~/.codex/config.toml` if it is missing, with medium reasoning,
   on-request approvals, workspace-write sandboxing without network access, a
-  three-agent concurrency limit, fast mode opted out, low output verbosity, and
-  memory disabled; on reinstall, re-apply only verbosity and memory settings
-  for supported TOML syntax, preserving other user keys and backing up changed
-  files (see [Codex CLI](#codex-cli));
+  three-agent concurrency limit, fast mode opted out, default model verbosity
+  (unset), and memory disabled; on reinstall, remove any top-level
+  `model_verbosity` override and re-apply memory disabled for supported TOML
+  syntax, preserving other user keys and backing up changed files (see
+  [Codex CLI](#codex-cli));
 - create `~/.codex/hooks.json` if it is missing, enabling the npm and Git guards
   for Codex, or add a missing Git guard to an existing file after backing it up,
   and install `~/.codex/hooks/npm-guard.mjs`, `~/.codex/hooks/git-guard.mjs`,
@@ -1131,7 +1132,6 @@ If `~/.codex/config.toml` is missing, the installer seeds these Codex defaults:
 
 ```toml
 model_reasoning_effort = "medium"
-model_verbosity = "low"
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
 
@@ -1149,28 +1149,31 @@ fast_default_opt_out = true
 ```
 
 On every full install on Ubuntu and macOS, existing regular Codex config files
-have only `model_verbosity = "low"` and `[features]`'s `memories = false`
-re-applied. The top-level dotted form `features.memories` is updated in place
-when present. Other keys, including the model, approval policy, and sandbox
-mode, remain user-owned. Changed files are backed up next to the original as
-`config.toml.backup-<timestamp>` and retain their file mode. Unchanged files,
-symlinks (including dangling ones), and non-regular files are left alone.
-Review other defaults manually if an existing config needs to adopt them.
+remove any top-level `model_verbosity` assignment so Codex uses the model or
+preset default, and re-apply `[features]`'s `memories = false`. The top-level
+dotted form `features.memories` is updated in place when present. Other keys,
+including the model, approval policy, sandbox mode, and table-scoped
+`model_verbosity` entries such as profiles, remain user-owned. Changed files
+are backed up next to the original as `config.toml.backup-<timestamp>` and
+retain their file mode. Unchanged files, symlinks (including dangling ones),
+and non-regular files are left alone. Review other defaults manually if an
+existing config needs to adopt them.
 
 The Codex config editor is conservative: it warns with the file path and leaves
 the entire file untouched, without a backup, if it contains triple-quote
 delimiters (`"""` or `'''`), quoted forms of `model_verbosity`, `features`, or
-`memories`, or a `model_verbosity` assignment whose value is not a simple
-single-line basic or literal string. These quote checks also apply to comments
-and other string content. Only a plain `[features]` table or a root-level
-`features.memories = true|false` assignment is supported; other `features`
-dotted keys, inline tables, and subtable or array-table headers also trigger
-the skip. Apply the two managed settings manually in these files.
+`memories`, or a top-level `model_verbosity` assignment whose value is not a
+simple single-line basic or literal string. These quote checks also apply to
+comments and other string content. Only a plain `[features]` table or a
+root-level `features.memories = true|false` assignment is supported; other
+`features` dotted keys, inline tables, and subtable or array-table headers also
+trigger the skip. Apply the managed settings manually in these files.
 
 Reinstalling re-applies the managed memory and output settings for both Codex
-(when its syntax is supported: low verbosity and memory disabled) and Claude
+(when its syntax is supported: removing any top-level `model_verbosity`
+override so Codex uses its default, and keeping memory disabled) and Claude
 Code (memory disabled and the default output style). If you re-enable memory or
-change those output settings, the next full install resets those values, with a
+change those output settings, the next full install resets them, with a
 backup. A `--skills-only` refresh does not change these settings.
 
 Every full install also writes `~/.agents/AGENTS.md`, the global instructions

@@ -1178,7 +1178,8 @@ assert_line 'approval_policy = "on-request"' "$codex_config"
 assert_line 'sandbox_mode = "workspace-write"' "$codex_config"
 assert_line 'max_concurrent_threads_per_session = 3' "$codex_config"
 assert_line 'network_access = false' "$codex_config"
-assert_line 'model_verbosity = "low"' "$codex_config"
+! grep -q '^model_verbosity[[:space:]]*=' "$codex_config" ||
+  fail "fresh Codex config should leave model_verbosity unset"
 assert_line '[features]' "$codex_config"
 assert_line 'memories = false' "$codex_config"
 
@@ -1197,7 +1198,7 @@ import tomllib
 
 with open(sys.argv[1], "rb") as config:
     values = tomllib.load(config)
-assert values["model_verbosity"] == "low", values
+assert "model_verbosity" not in values, values
 assert values["features"]["memories"] is False, values
 if "custom" in values:
     assert values["custom"] is True
@@ -1209,6 +1210,8 @@ if "user_feature" in values["features"]:
 if "memories" in values.get("other", {}):
     assert values["other"]["memories"] is True
     assert values["other"]["model_verbosity"] == "high"
+if "verbose" in values.get("profiles", {}):
+    assert values["profiles"]["verbose"]["model_verbosity"] == "high"
 PY
 }
 assert_codex_values "$codex_config"
@@ -1228,19 +1231,23 @@ assert_config_unchanged() {
     fail "unchanged config was rewritten"
 }
 
-# Exercise absent keys, table insertion/replacement, dotted keys, and scope.
+# Exercise absent keys, table insertion/replacement, dotted keys, legacy verbosity removal, and scope.
 (
-  for variant in absent absent-table table empty-table table-end dotted basic escaped; do
+  for variant in absent absent-table table empty-table table-end dotted basic escaped legacy-low only-verbosity; do
     export HOME="$temp_root/codex-$variant"
     mkdir -p "$HOME/.codex"
     config="$HOME/.codex/config.toml"
-    cat > "$config" <<'TOML'
+    if [[ "$variant" != only-verbosity ]]; then
+      cat > "$config" <<'TOML'
 # user comment
 custom = true
 model = "user-model"
 approval_policy = "never"
 sandbox_mode = "read-only"
 TOML
+    else
+      : > "$config"
+    fi
     case "$variant" in
       table)
         cat >> "$config" <<'TOML'
@@ -1250,6 +1257,8 @@ memories = true # keep memory comment
 user_feature = true
 [other]
 memories = true
+model_verbosity = "high"
+[profiles.verbose]
 model_verbosity = "high"
 TOML
         ;;
@@ -1273,22 +1282,36 @@ TOML
 model_verbosity = "h\"igh" # keep comment
 TOML
         ;;
+      legacy-low)
+        cat >> "$config" <<'TOML'
+model_verbosity = "low"
+[features]
+memories = false
+TOML
+        ;;
+      only-verbosity)
+        printf 'model_verbosity = "low"\n' > "$config"
+        ;;
     esac
     cp "$config" "$temp_root/codex-original"
     chmod 640 "$config"
     install_codex_config
     assert_mode 640 "$config"
-    for line in '# user comment' 'custom = true' 'model = "user-model"' \
-      'approval_policy = "never"' 'sandbox_mode = "read-only"'; do
-      assert_line "$line" "$config"
-    done
+    if [[ "$variant" != only-verbosity ]]; then
+      for line in '# user comment' 'custom = true' 'model = "user-model"' \
+        'approval_policy = "never"' 'sandbox_mode = "read-only"'; do
+        assert_line "$line" "$config"
+      done
+    else
+      [[ "$(head -n 1 "$config")" == "[features]" ]] ||
+        fail "only-verbosity config gained unexpected leading blank line"
+    fi
     backups=("$config".backup-*)
     [[ "${#backups[@]}" -eq 1 && -f "${backups[0]}" ]] || fail "missing Codex backup"
     cmp -s "$temp_root/codex-original" "${backups[0]}" || fail "Codex backup changed"
     assert_mode 640 "${backups[0]}"
-    [[ "$(grep -c '^model_verbosity = "low"' "$config")" -eq 1 ]] || fail "duplicate/missing verbosity"
-    awk '/^\[/ { exit } /^model_verbosity = "low"/ { found = 1 } END { exit !found }' "$config" ||
-      fail "verbosity was not placed at the top level"
+    awk '/^\[/ { exit } /^[[:space:]]*model_verbosity[[:space:]]*=/ { exit 1 }' "$config" ||
+      fail "$variant: top-level model_verbosity was not removed"
     if [[ "$variant" == dotted ]]; then
       assert_line 'features.memories = false # dotted' "$config"
       ! grep -q '^\[features\]' "$config" || fail "dotted key gained conflicting table"
@@ -1300,10 +1323,10 @@ TOML
         fail "memories was not placed in the features table"
     fi
     if [[ "$variant" == table ]]; then
-      assert_line 'model_verbosity = "low" # keep comment' "$config"
       assert_line 'memories = false # keep memory comment' "$config"
       assert_line 'memories = true' "$config"
-      assert_line 'model_verbosity = "high"' "$config"
+      [[ "$(grep -c '^model_verbosity = "high"$' "$config")" -eq 2 ]] ||
+        fail "table/profile-scoped model_verbosity was not preserved"
     fi
     if [[ "$variant" == table || "$variant" == empty-table || "$variant" == table-end ]]; then
       assert_line 'user_feature = true' "$config"

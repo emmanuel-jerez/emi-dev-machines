@@ -228,7 +228,7 @@ install_codex_config() {
       /^[[:space:]]*features[[:space:]]*[.=]/ {
         if (in_table || $0 !~ /^[[:space:]]*features[[:space:]]*\.[[:space:]]*memories[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/) exit 1
       }
-      /^[[:space:]]*model_verbosity[[:space:]]*=/ {
+      !in_table && /^[[:space:]]*model_verbosity[[:space:]]*=/ {
         if ($0 !~ /^[[:space:]]*model_verbosity[[:space:]]*=[[:space:]]*("([^"\\]|\\.)*"|\047[^\047]*\047)[[:space:]]*(#.*)?$/) exit 1
       }
     ' "$config_file"; then
@@ -237,26 +237,24 @@ install_codex_config() {
     fi
     mode="$(file_mode "$config_file")"
     temp_file="$(mktemp "$config_file.tmp.XXXXXX")"
-    # Only these two keys are managed on reinstall. Track table scope so
+    # Only top-level model_verbosity (removed so Codex uses its default) and
+    # features.memories are managed on reinstall. Track table scope so
     # similarly named keys in other tables remain user-owned.
     if ! awk '
-      function verbosity() {
-        if (!seen_verbosity) print "model_verbosity = \"low\""
-        seen_verbosity = 1
-      }
       function memories() {
-        if (in_features && !seen_memories) print "memories = false"
+        if (in_features && !seen_memories) {
+          print "memories = false"
+          printed = 1
+        }
       }
       /^[[:space:]]*\[/ {
-        if (!in_table) verbosity()
         memories()
         in_table = 1
         in_features = ($0 ~ /^[[:space:]]*\[[[:space:]]*features[[:space:]]*\][[:space:]]*(#.*)?$/)
         if (in_features) seen_features = 1
       }
       !in_table && /^[[:space:]]*model_verbosity[[:space:]]*=/ {
-        sub(/=[[:space:]]*("([^"\\]|\\.)*"|\047[^\047]*\047)/, "= \"low\"")
-        seen_verbosity = 1
+        next
       }
       !in_table && /^[[:space:]]*features[[:space:]]*\.[[:space:]]*memories[[:space:]]*=/ {
         sub(/=[[:space:]]*(true|false)/, "= false")
@@ -266,11 +264,15 @@ install_codex_config() {
         sub(/=[[:space:]]*(true|false)/, "= false")
         seen_memories = 1
       }
-      { print }
+      {
+        print
+        printed = 1
+      }
       END {
-        if (!in_table) verbosity()
         memories()
-        if (!seen_features && !seen_dotted) print "\n[features]\nmemories = false"
+        if (!seen_features && !seen_dotted) {
+          printf "%s[features]\nmemories = false\n", (printed ? "\n" : "")
+        }
       }
     ' "$config_file" > "$temp_file"; then
       rm -f "$temp_file"
@@ -291,7 +293,6 @@ install_codex_config() {
   install -m 600 /dev/null "$config_file"
   {
     printf 'model_reasoning_effort = "medium"\n'
-    printf 'model_verbosity = "low"\n'
     printf 'approval_policy = "on-request"\n'
     printf 'sandbox_mode = "workspace-write"\n'
     printf '\n'

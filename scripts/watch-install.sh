@@ -70,15 +70,19 @@ snapshot() {
 }
 
 install_and_check 'Fresh install'
+! grep -q '^model_verbosity[[:space:]]*=' .codex/config.toml
+grep -Fx 'memories = false' .codex/config.toml
 snapshot >/tmp/first
 install_and_check 'Unchanged reinstall'
 snapshot >/tmp/second
 diff -u /tmp/first /tmp/second
-printf 'model = "watch-user"\n' >.codex/config.toml
+printf 'model = "watch-user"\nmodel_verbosity = "low"\n' >.codex/config.toml
 printf '{"env":{"WATCH_USER":"preserved"}}\n' >.claude/settings.json
 install_and_check 'User settings'
 grep -Fx 'model = "watch-user"' .codex/config.toml
-grep -Fx 'model_verbosity = "low"' .codex/config.toml
+! grep -q '^model_verbosity[[:space:]]*=' .codex/config.toml
+grep -Fx 'memories = false' .codex/config.toml
+compgen -G '.codex/config.toml.backup-*' >/dev/null
 jq -e '.env.WATCH_USER == "preserved" and (.hooks.PreToolUse | length > 0)' .claude/settings.json
 # Running Codex creates transient command links in its home. Do it after comparison.
 bash -lic 'codex --version'
