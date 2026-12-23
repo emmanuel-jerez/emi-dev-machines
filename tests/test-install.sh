@@ -1377,9 +1377,10 @@ TOML
     assert_codex_values "$config"
   done
 
-  # Already-correct configs with non-default spacing, reversed dotted order, or
-  # comments containing `= true` must not be rewritten or backed up.
-  for clean_variant in spacing-table reversed-dotted; do
+  # Already-correct configs with non-default spacing, reversed dotted order,
+  # comments containing `= true`, or no trailing newline must not be rewritten
+  # or backed up.
+  for clean_variant in spacing-table reversed-dotted no-newline-dotted no-newline-table; do
     export HOME="$temp_root/codex-clean-$clean_variant"
     mkdir -p "$HOME/.codex"
     config="$HOME/.codex/config.toml"
@@ -1398,6 +1399,12 @@ features.memories  =  false # = true
 [other]
 custom = 42
 TOML
+        ;;
+      no-newline-dotted)
+        printf 'features.omit_skill_descriptions=false\nfeatures.memories=false' > "$config"
+        ;;
+      no-newline-table)
+        printf '[features]\nmemories = false\nomit_skill_descriptions = false' > "$config"
         ;;
     esac
     assert_config_unchanged install_codex_config "$config"

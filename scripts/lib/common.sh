@@ -286,17 +286,21 @@ install_codex_config() {
     # Only top-level model_verbosity (removed so Codex uses its default),
     # features.memories, and features.omit_skill_descriptions are managed on
     # reinstall. Track table scope so similarly named keys in other tables
-    # remain user-owned.
-    if ! LC_ALL=C awk '
+    # remain user-owned, and track actual edits so semantic no-ops (including
+    # files without a trailing newline) stay untouched without a backup.
+    local awk_status=0
+    LC_ALL=C awk '
       function flush_features() {
         if (in_features) {
           if (!seen_memories) {
             print "memories = false"
             seen_memories = 1
+            changed = 1
           }
           if (!seen_omit) {
             print "omit_skill_descriptions = false"
             seen_omit = 1
+            changed = 1
           }
         }
       }
@@ -306,11 +310,13 @@ install_codex_config() {
             print "features.memories = false"
             seen_dotted_memories = 1
             printed = 1
+            changed = 1
           }
           if (!seen_dotted_omit) {
             print "features.omit_skill_descriptions = false"
             seen_dotted_omit = 1
             printed = 1
+            changed = 1
           }
         }
       }
@@ -322,11 +328,13 @@ install_codex_config() {
         if (in_features) seen_features = 1
       }
       !in_table && /^[[:space:]]*model_verbosity[[:space:]]*=/ {
+        changed = 1
         next
       }
       !in_table && /^[[:space:]]*features[[:space:]]*\.[[:space:]]*memories[[:space:]]*=/ {
         if ($0 ~ /^[[:space:]]*features[[:space:]]*\.[[:space:]]*memories[[:space:]]*=[[:space:]]*true([[:space:]]*(#.*)?)?$/) {
           sub(/=[[:space:]]*true/, "= false")
+          changed = 1
         }
         seen_dotted = 1
         seen_dotted_memories = 1
@@ -334,6 +342,7 @@ install_codex_config() {
       !in_table && /^[[:space:]]*features[[:space:]]*\.[[:space:]]*omit_skill_descriptions[[:space:]]*=/ {
         if ($0 ~ /^[[:space:]]*features[[:space:]]*\.[[:space:]]*omit_skill_descriptions[[:space:]]*=[[:space:]]*true([[:space:]]*(#.*)?)?$/) {
           sub(/=[[:space:]]*true/, "= false")
+          changed = 1
         }
         seen_dotted = 1
         seen_dotted_omit = 1
@@ -341,12 +350,14 @@ install_codex_config() {
       in_features && /^[[:space:]]*memories[[:space:]]*=/ {
         if ($0 ~ /^[[:space:]]*memories[[:space:]]*=[[:space:]]*true([[:space:]]*(#.*)?)?$/) {
           sub(/=[[:space:]]*true/, "= false")
+          changed = 1
         }
         seen_memories = 1
       }
       in_features && /^[[:space:]]*omit_skill_descriptions[[:space:]]*=/ {
         if ($0 ~ /^[[:space:]]*omit_skill_descriptions[[:space:]]*=[[:space:]]*true([[:space:]]*(#.*)?)?$/) {
           sub(/=[[:space:]]*true/, "= false")
+          changed = 1
         }
         seen_omit = 1
       }
@@ -359,9 +370,16 @@ install_codex_config() {
         flush_features()
         if (!seen_features && !seen_dotted) {
           printf "%s[features]\nmemories = false\nomit_skill_descriptions = false\n", (printed ? "\n" : "")
+          changed = 1
         }
+        if (!changed) exit 10
       }
-    ' "$config_file" > "$temp_file"; then
+    ' "$config_file" > "$temp_file" || awk_status=$?
+    if [[ "$awk_status" -eq 10 ]]; then
+      rm -f "$temp_file"
+      return 0
+    fi
+    if [[ "$awk_status" -ne 0 ]]; then
       rm -f "$temp_file"
       return 1
     fi

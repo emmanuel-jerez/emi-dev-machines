@@ -1,13 +1,13 @@
 # Shared YAML frontmatter description reader for skills/*/SKILL.md.
 # Sourced by scripts/check.sh, scripts/watch-install.sh, and tests/test-install.sh
-# so validation and prompt verification use one portable parser (D0065).
+# so validation and prompt verification use one portable parser (D0065, D0066).
 # Must stay portable across GNU (mawk/gawk), busybox, and BSD awk.
 
 # Read a SKILL.md document from stdin, validate its YAML frontmatter
 # `description:` scalar (plain, single-quoted, double-quoted, or `>-`, `>`,
-# `|-`, `|` block scalar), enforce an optional Unicode character limit on the
-# decoded scalar (default 1024; pass 0 for no limit), and print the
-# Codex-normalized single-line description (collapsed whitespace, trimmed).
+# `|-`, `|` block scalar), enforce a Unicode character limit on the decoded
+# scalar (default 1024), and print the Codex-normalized single-line description
+# (collapsed whitespace, trimmed).
 skill_description() {
   local max_chars="${1:-1024}"
 
@@ -218,7 +218,7 @@ skill_description() {
       raw = desc
       gsub(/[\200-\277]/, "", raw)
       chars = length(raw)
-      if (chars == 0 || (max_chars > 0 && chars > max_chars)) exit 1
+      if (chars == 0 || chars > max_chars) exit 1
       collapsed = desc
       gsub(/[[:space:]]+/, " ", collapsed)
       sub(/^ /, "", collapsed)
