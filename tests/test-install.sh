@@ -1182,6 +1182,7 @@ assert_line 'network_access = false' "$codex_config"
   fail "fresh Codex config should leave model_verbosity unset"
 assert_line '[features]' "$codex_config"
 assert_line 'memories = false' "$codex_config"
+assert_line 'omit_skill_descriptions = false' "$codex_config"
 
 tomllib_available=false
 if command -v python3 >/dev/null 2>&1 && python3 -c 'import tomllib' 2>/dev/null; then
@@ -1200,6 +1201,7 @@ with open(sys.argv[1], "rb") as config:
     values = tomllib.load(config)
 assert "model_verbosity" not in values, values
 assert values["features"]["memories"] is False, values
+assert values["features"]["omit_skill_descriptions"] is False, values
 if "custom" in values:
     assert values["custom"] is True
     assert values["model"] == "user-model"
@@ -1209,6 +1211,7 @@ if "user_feature" in values["features"]:
     assert values["features"]["user_feature"] is True
 if "memories" in values.get("other", {}):
     assert values["other"]["memories"] is True
+    assert values["other"]["omit_skill_descriptions"] is True
     assert values["other"]["model_verbosity"] == "high"
 if "verbose" in values.get("profiles", {}):
     assert values["profiles"]["verbose"]["model_verbosity"] == "high"
@@ -1235,7 +1238,7 @@ assert_config_unchanged() {
 
 # Exercise absent keys, table insertion/replacement, dotted keys, legacy verbosity removal, and scope.
 (
-  for variant in absent absent-table table empty-table table-end dotted basic escaped legacy-low only-verbosity; do
+  for variant in absent absent-table table table-missing-omit table-missing-memories empty-table table-end dotted dotted-omit-only dotted-both basic escaped legacy-low only-verbosity; do
     export HOME="$temp_root/codex-$variant"
     mkdir -p "$HOME/.codex"
     config="$HOME/.codex/config.toml"
@@ -1258,13 +1261,21 @@ profiles.inline = { model_verbosity = "high" }
 model_verbosity = 'high' # removed with line
 [features] # keep feature comment
 memories = true # keep memory comment
+omit_skill_descriptions = true # keep omit comment
 user_feature = true
 [other]
 memories = true
+omit_skill_descriptions = true
 model_verbosity = "high"
 [profiles.verbose]
 model_verbosity = "high"
 TOML
+        ;;
+      table-missing-omit)
+        printf '[features]\nmemories = false\n[other]\ncustom = 42\n' >> "$config"
+        ;;
+      table-missing-memories)
+        printf '[features]\nomit_skill_descriptions = false\n[other]\ncustom = 42\n' >> "$config"
         ;;
       empty-table)
         printf '[features]\nuser_feature = true\n[other]\ncustom = 42\n' >> "$config"
@@ -1277,6 +1288,12 @@ TOML
         ;;
       dotted)
         printf 'features.memories = true # dotted\n[other]\ncustom = 42\n' >> "$config"
+        ;;
+      dotted-omit-only)
+        printf 'features.omit_skill_descriptions = true # dotted omit\n' >> "$config"
+        ;;
+      dotted-both)
+        printf 'features.omit_skill_descriptions = true # dotted omit\nfeatures.memories = true # dotted\n[other]\ncustom = 42\n' >> "$config"
         ;;
       basic)
         printf 'model_verbosity = "high" # removed with line\n' >> "$config"
@@ -1314,21 +1331,41 @@ TOML
     [[ "${#backups[@]}" -eq 1 && -f "${backups[0]}" ]] || fail "missing Codex backup"
     cmp -s "$temp_root/codex-original" "${backups[0]}" || fail "Codex backup changed"
     assert_mode 640 "${backups[0]}"
-    awk '/^\[/ { exit } /^[[:space:]]*model_verbosity[[:space:]]*=/ { exit 1 }' "$config" ||
+    awk '/^[[:space:]]*\[/ { exit } /^[[:space:]]*model_verbosity[[:space:]]*=/ { exit 1 }' "$config" ||
       fail "$variant: top-level model_verbosity was not removed"
-    if [[ "$variant" == dotted ]]; then
-      assert_line 'features.memories = false # dotted' "$config"
-      ! grep -q '^\[features\]' "$config" || fail "dotted key gained conflicting table"
-    else
-      [[ "$(grep -c '^memories = false' "$config")" -eq 1 ]] || fail "duplicate/missing memories"
-      [[ "$(grep -c '^\[features\]' "$config")" -eq 1 ]] || fail "duplicate/missing features"
-      awk '/^\[/ { features = ($0 ~ /^\[features\]/) }
-        features && /^memories = false/ { found = 1 } END { exit !found }' "$config" ||
-        fail "memories was not placed in the features table"
-    fi
+    case "$variant" in
+      dotted)
+        assert_line 'features.memories = false # dotted' "$config"
+        assert_line 'features.omit_skill_descriptions = false' "$config"
+        ! grep -q '^\[features\]' "$config" || fail "dotted key gained conflicting table"
+        ;;
+      dotted-omit-only)
+        assert_line 'features.omit_skill_descriptions = false # dotted omit' "$config"
+        assert_line 'features.memories = false' "$config"
+        ! grep -q '^\[features\]' "$config" || fail "dotted-omit-only gained conflicting table"
+        ;;
+      dotted-both)
+        assert_line 'features.omit_skill_descriptions = false # dotted omit' "$config"
+        assert_line 'features.memories = false # dotted' "$config"
+        ! grep -q '^\[features\]' "$config" || fail "dotted-both gained conflicting table"
+        ;;
+      *)
+        [[ "$(grep -c '^memories = false' "$config")" -eq 1 ]] || fail "$variant: duplicate/missing memories"
+        [[ "$(grep -c '^omit_skill_descriptions = false' "$config")" -eq 1 ]] || fail "$variant: duplicate/missing omit_skill_descriptions"
+        [[ "$(grep -c '^\[features\]' "$config")" -eq 1 ]] || fail "$variant: duplicate/missing features"
+        awk '/^[[:space:]]*\[/ { features = ($0 ~ /^[[:space:]]*\[[[:space:]]*features[[:space:]]*\]/) }
+          features && /^memories = false/ { seen_mem = 1 }
+          features && /^omit_skill_descriptions = false/ { seen_omit = 1 }
+          END { exit !(seen_mem && seen_omit) }' "$config" ||
+          fail "$variant: managed feature keys were not placed in the features table"
+        ;;
+    esac
     if [[ "$variant" == table ]]; then
       assert_line 'memories = false # keep memory comment' "$config"
+      assert_line 'omit_skill_descriptions = false # keep omit comment' "$config"
       assert_line 'memories = true' "$config"
+      assert_line 'omit_skill_descriptions = true' "$config"
+      assert_line 'profiles.inline = { model_verbosity = "high" }' "$config"
       [[ "$(grep -c '^model_verbosity = "high"$' "$config")" -eq 2 ]] ||
         fail "table/profile-scoped model_verbosity was not preserved"
     fi
@@ -1336,6 +1373,40 @@ TOML
       assert_line 'user_feature = true' "$config"
     fi
     assert_codex_values "$config"
+    assert_config_unchanged install_codex_config "$config"
+    assert_codex_values "$config"
+  done
+
+  # Already-correct configs with non-default spacing, reversed dotted order,
+  # comments containing `= true`, or no trailing newline must not be rewritten
+  # or backed up.
+  for clean_variant in spacing-table reversed-dotted no-newline-dotted no-newline-table; do
+    export HOME="$temp_root/codex-clean-$clean_variant"
+    mkdir -p "$HOME/.codex"
+    config="$HOME/.codex/config.toml"
+    case "$clean_variant" in
+      spacing-table)
+        cat > "$config" <<'TOML'
+[features]
+memories=false # = true
+omit_skill_descriptions  =  false # = true
+TOML
+        ;;
+      reversed-dotted)
+        cat > "$config" <<'TOML'
+features.omit_skill_descriptions=false # = true
+features.memories  =  false # = true
+[other]
+custom = 42
+TOML
+        ;;
+      no-newline-dotted)
+        printf 'features.omit_skill_descriptions=false\nfeatures.memories=false' > "$config"
+        ;;
+      no-newline-table)
+        printf '[features]\nmemories = false\nomit_skill_descriptions = false' > "$config"
+        ;;
+    esac
     assert_config_unchanged install_codex_config "$config"
     assert_codex_values "$config"
   done
@@ -1405,6 +1476,14 @@ assert_codex_skipped quoted-memories-literal <<'TOML'
 [features]
 'memories' = true
 TOML
+assert_codex_skipped quoted-omit-basic <<'TOML'
+[features]
+"omit_skill_descriptions" = true
+TOML
+assert_codex_skipped quoted-omit-literal <<'TOML'
+[features]
+'omit_skill_descriptions' = true
+TOML
 assert_codex_skipped dotted-other <<'TOML'
 features.shell_tool = true
 TOML
@@ -1416,8 +1495,75 @@ assert_codex_skipped dotted-nested <<'TOML'
 [other]
 features.memories = true
 TOML
+assert_codex_skipped dotted-omit-nested <<'TOML'
+[other]
+features.omit_skill_descriptions = true
+TOML
 assert_codex_skipped dotted-nonboolean <<'TOML'
 features.memories = "true"
+TOML
+assert_codex_skipped dotted-omit-nonboolean <<'TOML'
+features.omit_skill_descriptions = "false"
+TOML
+assert_codex_skipped dotted-subkey <<'TOML'
+features.memories.foo = true
+TOML
+assert_codex_skipped dotted-duplicate-memories <<'TOML'
+features.memories = true
+features.memories = false
+TOML
+assert_codex_skipped dotted-duplicate-omit <<'TOML'
+features.omit_skill_descriptions = true
+features.omit_skill_descriptions = false
+TOML
+assert_codex_skipped dotted-and-table <<'TOML'
+features.memories = false
+[features]
+omit_skill_descriptions = false
+TOML
+assert_codex_skipped table-duplicate-features <<'TOML'
+[features]
+memories = false
+[features]
+omit_skill_descriptions = false
+TOML
+assert_codex_skipped table-memories-nonboolean <<'TOML'
+[features]
+memories = "true"
+TOML
+assert_codex_skipped table-omit-nonboolean <<'TOML'
+[features]
+omit_skill_descriptions = "false"
+TOML
+assert_codex_skipped table-memories-subkey <<'TOML'
+[features]
+memories.foo = true
+TOML
+assert_codex_skipped table-omit-subkey <<'TOML'
+[features]
+omit_skill_descriptions.foo = true
+TOML
+assert_codex_skipped table-duplicate-memories <<'TOML'
+[features]
+memories = true
+memories = false
+TOML
+assert_codex_skipped table-duplicate-omit <<'TOML'
+[features]
+omit_skill_descriptions = true
+omit_skill_descriptions = false
+TOML
+assert_codex_skipped table-other-nonboolean <<'TOML'
+[features]
+shell_tool = "true"
+TOML
+assert_codex_skipped table-other-subkey <<'TOML'
+[features]
+shell_tool.enabled = true
+TOML
+assert_codex_skipped table-other-inline <<'TOML'
+[features]
+foo = { enabled = true }
 TOML
 assert_codex_skipped inline <<'TOML'
 features = { memories = true }
@@ -1438,6 +1584,10 @@ model_verbosity = 42
 TOML
 assert_codex_skipped verbosity-unterminated <<'TOML'
 model_verbosity = "high
+TOML
+assert_codex_skipped duplicate-root-verbosity <<'TOML'
+model_verbosity = "low"
+model_verbosity = "high"
 TOML
 assert_codex_skipped profile-verbosity-nonstring <<'TOML'
 [profiles.loud]
@@ -1478,16 +1628,122 @@ printf '\357\273\277[profiles.work]\nmodel_verbosity = "low"\n[features]\nmemori
   [[ -n "$watch_helper" ]] || fail "missing assert_codex_default_config in watch-install.sh"
   export HOME="$temp_root/watch-helper-test"
   mkdir -p "$HOME/.codex"
-  printf 'model_verbosity = "low"\n[features]\nmemories = false\n' > "$HOME/.codex/config.toml"
-  if (cd "$HOME" && bash -se -c "$watch_helper"$'\nassert_codex_default_config') >/dev/null 2>&1; then
+  run_watch_helper() {
+    (cd "$HOME" && bash -se -c "$watch_helper"$'\nassert_codex_default_config') >/dev/null 2>&1
+  }
+  printf 'model_verbosity = "low"\n[features]\nmemories = false\nomit_skill_descriptions = false\n' > "$HOME/.codex/config.toml"
+  if run_watch_helper; then
     fail "watch-install helper passed when top-level model_verbosity was present"
   fi
-  printf '[features]\nmemories = false\n[profiles.loud]\nmodel_verbosity = "high"\n' > "$HOME/.codex/config.toml"
-  (cd "$HOME" && bash -se -c "$watch_helper"$'\nassert_codex_default_config') >/dev/null ||
-    fail "watch-install helper failed on clean config with profile verbosity"
-  printf '[features]\nmemories = true\n' > "$HOME/.codex/config.toml"
-  if (cd "$HOME" && bash -se -c "$watch_helper"$'\nassert_codex_default_config') >/dev/null 2>&1; then
+  printf '[features]\nmemories = false\nomit_skill_descriptions = false\n[profiles.loud]\nmodel_verbosity = "high"\n' > "$HOME/.codex/config.toml"
+  run_watch_helper || fail "watch-install helper failed on clean config with profile verbosity"
+  printf '[features]\nmemories = true\nomit_skill_descriptions = false\n' > "$HOME/.codex/config.toml"
+  if run_watch_helper; then
     fail "watch-install helper passed when memories was not false"
+  fi
+  printf '[features]\nmemories = false\n' > "$HOME/.codex/config.toml"
+  if run_watch_helper; then
+    fail "watch-install helper passed when omit_skill_descriptions was missing"
+  fi
+  printf '[features]\nmemories = false\nomit_skill_descriptions = true\n' > "$HOME/.codex/config.toml"
+  if run_watch_helper; then
+    fail "watch-install helper passed when omit_skill_descriptions was true"
+  fi
+  printf '[features]\nmemories = false\n[other]\nomit_skill_descriptions = false\n' > "$HOME/.codex/config.toml"
+  if run_watch_helper; then
+    fail "watch-install helper passed when omit_skill_descriptions was outside [features]"
+  fi
+
+  # Exercise the shared YAML frontmatter description parser across block
+  # chomping, escape decoding, whitespace collapsing, and rejected forms.
+  (
+    source "$repo_root/scripts/lib/skill-frontmatter.sh"
+    [[ "$(skill_description 5 <<<$'---\ndescription: >-\n  ab\n  cd\n---')" == "ab cd" ]] ||
+      fail "skill_description failed >- 5-char boundary"
+    if skill_description 5 <<<$'---\ndescription: >\n  ab\n  cd\n---' >/dev/null; then
+      fail "skill_description ignored trailing newline from > clip chomping"
+    fi
+    [[ "$(skill_description 6 <<<$'---\ndescription: >\n  ab\n  cd\n---')" == "ab cd" ]] ||
+      fail "skill_description failed > clip form"
+    [[ "$(skill_description 5 <<<$'---\ndescription: |-\n  ab\n  cd\n---')" == "ab cd" ]] ||
+      fail "skill_description failed |- literal form"
+    if skill_description 5 <<<$'---\ndescription: |\n  ab\n  cd\n---' >/dev/null; then
+      fail "skill_description ignored trailing newline from | clip chomping"
+    fi
+    [[ "$(skill_description 6 <<<$'---\ndescription: |\n  ab\n  cd\n---')" == "ab cd" ]] ||
+      fail "skill_description failed | clip form"
+    [[ "$(skill_description 1024 <<<$'---\ndescription: "hello   \\t\\n\\"q\\" \\\\b"\n---')" == 'hello "q" \b' ]] ||
+      fail "skill_description failed escape decoding and whitespace collapse"
+    [[ "$(printf -- '---\ndescription: API\302\240references\342\200\257here\n---\n' | skill_description)" == "API references here" ]] ||
+      fail "skill_description failed Unicode White_Space collapse"
+    if printf -- '---\ndescription: "\302\240\342\200\257"\n---\n' | skill_description >/dev/null; then
+      fail "skill_description accepted Unicode-whitespace-only description"
+    fi
+    for invalid_skill in \
+      $'---\ndescription: >2-\n  ab\n---' \
+      $'---\ndescription: |\n  ab\n  \n  cd\n---' \
+      $'---\ndescription: \x27ab\x27\n  cd\n---' \
+      $'---\ndescription: "ab"\n  cd\n---' \
+      $'---\nname: missing-desc\n---' \
+      $'---\ndescription: first\ndescription: second\n---' \
+      $'---\ndescription: "   "\n---'; do
+      if skill_description 1024 <<<"$invalid_skill" >/dev/null; then
+        fail "skill_description accepted invalid frontmatter"
+      fi
+    done
+  )
+
+  if command -v jq >/dev/null 2>&1; then
+    prompt_helper="$(awk '
+      /^assert_codex_find_docs_prompt\(\) \{/ { capture = 1 }
+      capture { print }
+      capture && /^\}$/ { exit }
+    ' "$repo_root/scripts/watch-install.sh")"
+    [[ -n "$prompt_helper" ]] || fail "missing assert_codex_find_docs_prompt in watch-install.sh"
+    source "$repo_root/scripts/lib/skill-frontmatter.sh"
+    full_find_docs_desc="$(skill_description < "$repo_root/skills/find-docs/SKILL.md")"
+    run_prompt_helper() {
+      bash -se -c "source \"\$1\"
+$prompt_helper
+assert_codex_find_docs_prompt \"\$2\"" _ "$repo_root/scripts/lib/skill-frontmatter.sh" "$1" >/dev/null 2>&1
+    }
+    jq -n --arg line "- find-docs: $full_find_docs_desc (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
+      run_prompt_helper "$repo_root/skills/find-docs/SKILL.md" ||
+      fail "watch-install prompt helper rejected exact full find-docs description"
+    multi_para_skill="$temp_root/multi-para-SKILL.md"
+    cat > "$multi_para_skill" <<'MD'
+---
+name: find-docs
+description: >-
+  First paragraph
+  wrapped line.
+
+  Second paragraph here.
+---
+# Test
+MD
+    jq -n --arg line "- find-docs: First paragraph wrapped line. Second paragraph here. (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
+      run_prompt_helper "$multi_para_skill" ||
+      fail "watch-install prompt helper rejected valid multi-paragraph >- description"
+    unicode_ws_skill="$temp_root/unicode-ws-SKILL.md"
+    printf -- '---\nname: find-docs\ndescription: >-\n  API\302\240references and\342\200\257guides.\n---\n# Test\n' > "$unicode_ws_skill"
+    jq -n --arg line "- find-docs: API references and guides. (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
+      run_prompt_helper "$unicode_ws_skill" ||
+      fail "watch-install prompt helper rejected valid Unicode White_Space description"
+    if jq -n --arg line "- find-docs: ${full_find_docs_desc:0:120}... (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
+      run_prompt_helper "$repo_root/skills/find-docs/SKILL.md"; then
+      fail "watch-install prompt helper accepted truncated find-docs description"
+    fi
+    if jq -n --arg line "- find-docs: Retrieves current documentation. For a lasting, cited write-up, use the research skill. (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
+      run_prompt_helper "$repo_root/skills/find-docs/SKILL.md"; then
+      fail "watch-install prompt helper accepted shortened find-docs description"
+    fi
+    if jq -n --arg line "- find-docs (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
+      run_prompt_helper "$repo_root/skills/find-docs/SKILL.md"; then
+      fail "watch-install prompt helper accepted omitted find-docs description"
+    fi
+  else
+    printf 'skipping watch-install prompt helper test: jq is unavailable\n'
   fi
 )
 

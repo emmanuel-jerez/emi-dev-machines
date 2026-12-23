@@ -33,6 +33,7 @@ docker exec "$container" chown -R ubuntu:ubuntu /home/ubuntu/projects
 docker exec -i -e USER=ubuntu -u ubuntu -w /home/ubuntu "$container" bash -se <<'WATCH'
 set -uo pipefail
 repo="$HOME/projects/emi-dev-machines"
+source "$repo/scripts/lib/skill-frontmatter.sh"
 install_and_check() {
   printf '\n== %s ==\n' "$1" || true
   # A returning user's profile loads the Node installed on the first run.
@@ -70,11 +71,30 @@ snapshot() {
 }
 
 assert_codex_default_config() {
-  if awk '/^\[/ { exit } /^[[:space:]]*model_verbosity[[:space:]]*=/ { found = 1; exit } END { exit !found }' .codex/config.toml; then
+  if awk '/^[[:space:]]*\[/ { exit } /^[[:space:]]*model_verbosity[[:space:]]*=/ { found = 1; exit } END { exit !found }' .codex/config.toml; then
     printf 'expected top-level model_verbosity to be absent from .codex/config.toml\n' >&2
     exit 1
   fi
-  grep -Fx 'memories = false' .codex/config.toml
+  if ! awk '
+    /^[[:space:]]*\[/ { in_features = ($0 ~ /^[[:space:]]*\[[[:space:]]*features[[:space:]]*\][[:space:]]*(#.*)?$/) }
+    in_features && $0 == "memories = false" { seen_memories = 1 }
+    in_features && $0 == "omit_skill_descriptions = false" { seen_omit = 1 }
+    END { exit !(seen_memories && seen_omit) }
+  ' .codex/config.toml; then
+    printf 'expected [features] memories = false and omit_skill_descriptions = false in .codex/config.toml\n' >&2
+    exit 1
+  fi
+}
+
+assert_codex_find_docs_prompt() {
+  local expected_desc
+  expected_desc="$(skill_description < "$1")"
+  jq -e --arg desc "$expected_desc" '
+    [.. | strings] | join("\n") | split("\n") |
+    map(select(startswith("- find-docs:"))) |
+    length == 1 and
+    (.[0] | startswith("- find-docs: " + $desc + " (file:"))
+  ' >/dev/null
 }
 
 install_and_check 'Fresh install'
@@ -83,7 +103,7 @@ snapshot >/tmp/first
 install_and_check 'Unchanged reinstall'
 snapshot >/tmp/second
 diff -u /tmp/first /tmp/second
-printf 'model = "watch-user"\nmodel_verbosity = "low"\n' >.codex/config.toml
+printf 'model = "watch-user"\nmodel_verbosity = "low"\n[features]\nomit_skill_descriptions = true\n' >.codex/config.toml
 printf '{"env":{"WATCH_USER":"preserved"}}\n' >.claude/settings.json
 install_and_check 'User settings'
 grep -Fx 'model = "watch-user"' .codex/config.toml
@@ -92,5 +112,6 @@ compgen -G '.codex/config.toml.backup-*' >/dev/null
 jq -e '.env.WATCH_USER == "preserved" and (.hooks.PreToolUse | length > 0)' .claude/settings.json
 # Running Codex creates transient command links in its home. Do it after comparison.
 bash -lic 'codex --version'
+bash -lic 'codex debug prompt-input' | assert_codex_find_docs_prompt "$repo/skills/find-docs/SKILL.md"
 echo 'Ubuntu installer watch passed.' || true
 WATCH

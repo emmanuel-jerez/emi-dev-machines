@@ -528,12 +528,16 @@ and passes no credentials. It downloads real packages and removes the container
 on exit. The Ubuntu user has passwordless sudo inside that container only.
 
 The watch checks a fresh install (including the seeded Codex default config
-without a top-level `model_verbosity` override), compares user and system files
-and backups after a second run, then checks on a third run that user settings
-survive while a legacy top-level `model_verbosity = "low"` override is removed
-and backed up. It starts a new login shell after each run. It cannot verify
-macOS, other architectures, systemd timers, interactive sudo or steps that need
-account tokens.
+without a top-level `model_verbosity` override and with `[features]`
+`memories = false` and `omit_skill_descriptions = false`), compares user and
+system files and backups after a second run, then checks on a third run that
+user settings survive while legacy `model_verbosity = "low"` is removed,
+`memories = false` and `omit_skill_descriptions = false` are enforced, and a
+backup is created. It also checks `codex debug prompt-input` so the rendered
+Codex prompt includes `find-docs`'s full description without truncation. It
+starts a new login shell after each run. It cannot verify macOS, other
+architectures, systemd timers, interactive sudo or steps that need account
+tokens.
 
 ### Step 6: Install
 
@@ -609,10 +613,11 @@ Both installers:
 - create `~/.codex/config.toml` if it is missing, with medium reasoning,
   on-request approvals, workspace-write sandboxing without network access, a
   three-agent concurrency limit, fast mode opted out, default model verbosity
-  (unset), and memory disabled; on reinstall, remove any top-level
-  `model_verbosity` override and re-apply memory disabled for supported TOML
-  syntax, preserving other user keys and backing up changed files (see
-  [Codex CLI](#codex-cli));
+  (unset), memory disabled, and skill descriptions enabled
+  (`omit_skill_descriptions = false`); on reinstall, remove any top-level
+  `model_verbosity` override and re-apply memory disabled and skill
+  descriptions enabled for supported TOML syntax, preserving other user keys
+  and backing up changed files (see [Codex CLI](#codex-cli));
 - create `~/.codex/hooks.json` if it is missing, enabling the npm and Git guards
   for Codex, or add a missing Git guard to an existing file after backing it up,
   and install `~/.codex/hooks/npm-guard.mjs`, `~/.codex/hooks/git-guard.mjs`,
@@ -1140,6 +1145,7 @@ sandbox_mode = "workspace-write"
 
 [features]
 memories = false
+omit_skill_descriptions = false
 
 [agents]
 max_concurrent_threads_per_session = 3
@@ -1152,33 +1158,49 @@ fast_default_opt_out = true
 ```
 
 On every full install on Ubuntu and macOS, existing regular Codex config files
-remove any top-level `model_verbosity` assignment so Codex uses the model or
-preset default, and re-apply `[features]`'s `memories = false`. The top-level
-dotted form `features.memories` is updated in place when present. Other keys,
-including the model, approval policy, sandbox mode, and table-scoped
-`model_verbosity` entries such as profiles, remain user-owned. Changed files
-are backed up next to the original as `config.toml.backup-<timestamp>` and
-retain their file mode. Unchanged files, symlinks (including dangling ones),
-and non-regular files are left alone. Review other defaults manually if an
-existing config needs to adopt them.
+have any top-level `model_verbosity` assignment removed (so Codex uses the
+model or preset default) and have `[features]`'s `memories = false` and
+`omit_skill_descriptions = false` re-applied. Setting
+`omit_skill_descriptions = false` deliberately overrides Codex 0.176.0+'s
+default so Codex receives the managed skill descriptions alongside Claude Code
+(adding roughly 6.6 KB of prompt context per session). When a file uses the
+top-level dotted form (`features.memories` or
+`features.omit_skill_descriptions`), the installer updates existing dotted keys
+in place and inserts any missing managed sibling before the first table header
+(or at the end of the file when there are no tables) instead of appending a
+conflicting `[features]` table. Other keys, including the model, approval
+policy, sandbox mode, and table-scoped `model_verbosity` entries such as
+profiles, remain user-owned. Changed files are backed up next to the original
+as `config.toml.backup-<timestamp>` and retain their file mode. Unchanged
+files, symlinks (including dangling ones), and non-regular files are left
+alone. Review other defaults manually if an existing config needs to adopt
+them.
 
 The Codex config editor is conservative: it warns with the file path and leaves
 the entire file untouched, without a backup, if it starts with a UTF-8 BOM or
 contains triple-quote delimiters (`"""` or `'''`), multiline inline tables or
-arrays, quoted forms of `model_verbosity`, `features`, or `memories`, or a
-`model_verbosity` assignment whose value is not a simple single-line basic or
-literal string. These quote checks also apply to comments and other string
-content. Only a plain `[features]` table or a root-level
-`features.memories = true|false` assignment is supported; other `features`
-dotted keys, inline tables, and subtable or array-table headers also trigger
-the skip. Apply the managed settings manually in these files.
+arrays, quoted forms of `model_verbosity`, `features`, `memories`, or
+`omit_skill_descriptions`, or a `model_verbosity` assignment whose value is not
+a simple single-line basic or literal string. These quote checks also apply to
+comments and other string content. Only a single plain `[features]` table (containing only unique bare boolean
+`key = true|false` assignments) or top-level dotted
+`features.memories = true|false` /
+`features.omit_skill_descriptions = true|false` assignments (with no duplicates
+and no `[features]` table in the same file) are supported; other `features`
+dotted keys, inline tables, subkeys, mixed dotted and table forms, duplicate
+headers, feature keys, or top-level `model_verbosity` assignments, non-boolean
+values, and subtable or array-table headers also trigger the skip. Apply the
+managed settings manually in these files.
 
-Reinstalling re-applies the managed memory and output settings for both Codex
-(when its syntax is supported: removing any top-level `model_verbosity`
-override so Codex uses its default, and keeping memory disabled) and Claude
-Code (memory disabled and the default output style). If you re-enable memory or
-change those output settings, the next full install resets them, with a
-backup. A `--skills-only` refresh does not change these settings.
+Reinstalling re-applies the managed memory, skill-description, and output
+settings for both Codex (when its syntax is supported: removing any top-level
+`model_verbosity` override so Codex uses its default, keeping memory disabled,
+and keeping skill descriptions enabled) and Claude Code (memory disabled and
+the default output style). If you change those managed settings, the next full
+install resets them, with a backup. A `--skills-only` refresh does not change
+these settings. `./scripts/check.sh` also caps every `skills/*/SKILL.md`
+frontmatter `description` at 1,024 characters so Codex does not truncate skill
+descriptions and skills stay within the Agent Skills specification.
 
 Every full install also writes `~/.agents/AGENTS.md`, the global instructions
 every agent on the machine shares. It is installed with mode 644 on a fresh

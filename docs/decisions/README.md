@@ -108,3 +108,5 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0062](0062-record-what-the-request-covers-in-each-task-pull-request.md) | Record what the request covers in each task pull request | Active |
 | [0063](0063-treat-asking-for-pull-requests-as-asking-for-git-proceed.md) | Treat asking for pull requests as asking for Git Proceed | Active |
 | [0064](0064-use-default-verbosity-for-codex.md) | Use default verbosity for Codex | Active |
+| [0065](0065-restore-codex-skill-descriptions-and-cap-skill-description-length.md) | Restore Codex skill descriptions and cap skill description length | Active |
+| [0066](0066-share-one-portable-skill-frontmatter-parser-across-checks-and-watch.md) | Share one portable skill frontmatter parser across checks and watch | Active |
