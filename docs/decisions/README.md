@@ -107,3 +107,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0061](0061-use-default-output-style-for-claude-code.md) | Use default output style for Claude Code | Active |
 | [0062](0062-record-what-the-request-covers-in-each-task-pull-request.md) | Record what the request covers in each task pull request | Active |
 | [0063](0063-treat-asking-for-pull-requests-as-asking-for-git-proceed.md) | Treat asking for pull requests as asking for Git Proceed | Active |
+| [0064](0064-use-default-verbosity-for-codex.md) | Use default verbosity for Codex | Active |

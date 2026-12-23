@@ -211,7 +211,7 @@ To give a project access to its own secrets, add its Bitwarden access token as
 
 | Command | What it updates |
 | --- | --- |
-| `git pull && ./scripts/install.sh` (or `install-macos.sh`) | This setup |
+| `git pull && ./scripts/install.sh` (or `install-macos.sh`) | This setup, including managed Codex and Claude defaults |
 | `claude update`, `codex-update` | The agent CLIs |
 | `pnpm-update` | pnpm |
 | `uv self update` (Ubuntu), `brew upgrade uv` (macOS) | uv |
