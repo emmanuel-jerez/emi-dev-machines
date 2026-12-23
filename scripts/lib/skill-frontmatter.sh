@@ -202,10 +202,12 @@ skill_description() {
       first = substr(val, 1, 1)
       if (first == "\047") {
         desc = parse_single_quoted(val)
+        expect_no_continuation = 1
         next
       }
       if (first == "\"") {
         desc = parse_double_quoted(val)
+        expect_no_continuation = 1
         next
       }
       if (index(">|&*!%@`#[]{}-?:", first) > 0 || val ~ /[[:space:]]#/) {

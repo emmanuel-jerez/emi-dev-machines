@@ -1682,6 +1682,8 @@ printf '\357\273\277[profiles.work]\nmodel_verbosity = "low"\n[features]\nmemori
     for invalid_skill in \
       $'---\ndescription: >2-\n  ab\n---' \
       $'---\ndescription: |\n  ab\n  \n  cd\n---' \
+      $'---\ndescription: \x27ab\x27\n  cd\n---' \
+      $'---\ndescription: "ab"\n  cd\n---' \
       $'---\nname: missing-desc\n---' \
       $'---\ndescription: first\ndescription: second\n---' \
       $'---\ndescription: "   "\n---'; do
