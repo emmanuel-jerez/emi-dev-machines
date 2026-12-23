@@ -33,7 +33,7 @@
 ## Codex local tools
 
 - **Session tools:** Check the current tool list for shell, browser, web, image and plugin capabilities. (Principle: know)
-- **Skills:** `~/.codex/skills` and `~/.claude/skills` receive the same skills from emi-dev-machines's `skills/` directory, so both agents see identical skill guidance. (Principle: one-truth)
+- **Skills:** `~/.codex/skills` and `~/.claude/skills` receive the same managed skills from emi-dev-machines's `skills/` directory, while each client may also load its own built-in or plugin skills. (Principle: one-truth)
 
 ## Not available
 

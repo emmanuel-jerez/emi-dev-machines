@@ -221,7 +221,7 @@ install_codex_config() {
     if ! LC_ALL=C awk '
       NR == 1 && /^\357\273\277/ { exit 1 }
       /"""|\047\047\047/ { exit 1 }
-      /["\047](model_verbosity|features|memories)["\047]/ { exit 1 }
+      /["\047](model_verbosity|features|memories|omit_skill_descriptions)["\047]/ { exit 1 }
       {
         stripped = $0
         gsub(/"([^"\\]|\\.)*"|\047[^\047]*\047/, "", stripped)
@@ -243,11 +243,37 @@ install_codex_config() {
       }
       /^[[:space:]]*\[/ {
         in_table = 1
-        if ($0 ~ /^[[:space:]]*\[+[[:space:]]*features([[:space:].]|\]|$)/ &&
-            $0 !~ /^[[:space:]]*\[[[:space:]]*features[[:space:]]*\][[:space:]]*(#.*)?$/) exit 1
+        in_features = 0
+        if ($0 ~ /^[[:space:]]*\[+[[:space:]]*features([[:space:].]|\]|$)/) {
+          if ($0 !~ /^[[:space:]]*\[[[:space:]]*features[[:space:]]*\][[:space:]]*(#.*)?$/) exit 1
+          if (seen_features || seen_dotted) exit 1
+          in_features = 1
+          seen_features = 1
+        }
       }
       /^[[:space:]]*features[[:space:]]*[.=]/ {
-        if (in_table || $0 !~ /^[[:space:]]*features[[:space:]]*\.[[:space:]]*memories[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/) exit 1
+        if (in_table) exit 1
+        if ($0 ~ /^[[:space:]]*features[[:space:]]*\.[[:space:]]*memories[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/) {
+          if (seen_dotted_memories) exit 1
+          seen_dotted_memories = 1
+          seen_dotted = 1
+        } else if ($0 ~ /^[[:space:]]*features[[:space:]]*\.[[:space:]]*omit_skill_descriptions[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/) {
+          if (seen_dotted_omit) exit 1
+          seen_dotted_omit = 1
+          seen_dotted = 1
+        } else {
+          exit 1
+        }
+      }
+      in_features && /^[[:space:]]*memories[[:space:]]*[.=]/ {
+        if ($0 !~ /^[[:space:]]*memories[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/) exit 1
+        if (seen_table_memories) exit 1
+        seen_table_memories = 1
+      }
+      in_features && /^[[:space:]]*omit_skill_descriptions[[:space:]]*[.=]/ {
+        if ($0 !~ /^[[:space:]]*omit_skill_descriptions[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/) exit 1
+        if (seen_table_omit) exit 1
+        seen_table_omit = 1
       }
       /^[[:space:]]*model_verbosity[[:space:]]*=/ {
         if ($0 !~ /^[[:space:]]*model_verbosity[[:space:]]*=[[:space:]]*("([^"\\]|\\.)*"|\047[^\047]*\047)[[:space:]]*(#.*)?$/) exit 1
@@ -258,18 +284,40 @@ install_codex_config() {
     fi
     mode="$(file_mode "$config_file")"
     temp_file="$(mktemp "$config_file.tmp.XXXXXX")"
-    # Only top-level model_verbosity (removed so Codex uses its default) and
-    # features.memories are managed on reinstall. Track table scope so
-    # similarly named keys in other tables remain user-owned.
-    if ! awk '
-      function memories() {
-        if (in_features && !seen_memories) {
-          print "memories = false"
-          printed = 1
+    # Only top-level model_verbosity (removed so Codex uses its default),
+    # features.memories, and features.omit_skill_descriptions are managed on
+    # reinstall. Track table scope so similarly named keys in other tables
+    # remain user-owned.
+    if ! LC_ALL=C awk '
+      function flush_features() {
+        if (in_features) {
+          if (!seen_memories) {
+            print "memories = false"
+            seen_memories = 1
+          }
+          if (!seen_omit) {
+            print "omit_skill_descriptions = false"
+            seen_omit = 1
+          }
+        }
+      }
+      function flush_dotted() {
+        if (seen_dotted) {
+          if (!seen_dotted_memories) {
+            print "features.memories = false"
+            seen_dotted_memories = 1
+            printed = 1
+          }
+          if (!seen_dotted_omit) {
+            print "features.omit_skill_descriptions = false"
+            seen_dotted_omit = 1
+            printed = 1
+          }
         }
       }
       /^[[:space:]]*\[/ {
-        memories()
+        if (!in_table) flush_dotted()
+        flush_features()
         in_table = 1
         in_features = ($0 ~ /^[[:space:]]*\[[[:space:]]*features[[:space:]]*\][[:space:]]*(#.*)?$/)
         if (in_features) seen_features = 1
@@ -278,21 +326,40 @@ install_codex_config() {
         next
       }
       !in_table && /^[[:space:]]*features[[:space:]]*\.[[:space:]]*memories[[:space:]]*=/ {
-        sub(/=[[:space:]]*(true|false)/, "= false")
+        if ($0 ~ /^[[:space:]]*features[[:space:]]*\.[[:space:]]*memories[[:space:]]*=[[:space:]]*true([[:space:]]*(#.*)?)?$/) {
+          sub(/=[[:space:]]*true/, "= false")
+        }
         seen_dotted = 1
+        seen_dotted_memories = 1
+      }
+      !in_table && /^[[:space:]]*features[[:space:]]*\.[[:space:]]*omit_skill_descriptions[[:space:]]*=/ {
+        if ($0 ~ /^[[:space:]]*features[[:space:]]*\.[[:space:]]*omit_skill_descriptions[[:space:]]*=[[:space:]]*true([[:space:]]*(#.*)?)?$/) {
+          sub(/=[[:space:]]*true/, "= false")
+        }
+        seen_dotted = 1
+        seen_dotted_omit = 1
       }
       in_features && /^[[:space:]]*memories[[:space:]]*=/ {
-        sub(/=[[:space:]]*(true|false)/, "= false")
+        if ($0 ~ /^[[:space:]]*memories[[:space:]]*=[[:space:]]*true([[:space:]]*(#.*)?)?$/) {
+          sub(/=[[:space:]]*true/, "= false")
+        }
         seen_memories = 1
+      }
+      in_features && /^[[:space:]]*omit_skill_descriptions[[:space:]]*=/ {
+        if ($0 ~ /^[[:space:]]*omit_skill_descriptions[[:space:]]*=[[:space:]]*true([[:space:]]*(#.*)?)?$/) {
+          sub(/=[[:space:]]*true/, "= false")
+        }
+        seen_omit = 1
       }
       {
         print
         printed = 1
       }
       END {
-        memories()
+        if (!in_table) flush_dotted()
+        flush_features()
         if (!seen_features && !seen_dotted) {
-          printf "%s[features]\nmemories = false\n", (printed ? "\n" : "")
+          printf "%s[features]\nmemories = false\nomit_skill_descriptions = false\n", (printed ? "\n" : "")
         }
       }
     ' "$config_file" > "$temp_file"; then
@@ -319,6 +386,7 @@ install_codex_config() {
     printf '\n'
     printf '[features]\n'
     printf 'memories = false\n'
+    printf 'omit_skill_descriptions = false\n'
     printf '\n'
     printf '[agents]\n'
     printf 'max_concurrent_threads_per_session = 3\n'
