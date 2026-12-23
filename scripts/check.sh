@@ -587,69 +587,6 @@ else
   printf 'skipping Codex rules check: codex is not installed\n'
 fi
 
-# B0048: under `set -e`, shells ignore errexit on pipelines negated with `!`.
-# Standalone negated assertions silently pass even when the checked condition
-# holds. Strip quoted strings before comment removal, preserve pending
-# continuations across blank/comment lines, remove POSIX character classes
-# (`[[:...:]]`) before stripping `[[ ... ]]` blocks so internal `||` operands
-# are not mistaken for error handlers, track multi-line `if`/`elif`/`while`/
-# `until` conditions across explicit continuations (`&&`, `||`, `|`, `\`, or a
-# bare keyword line), and accept only an outer `||` handler outside conditions.
-no_standalone_negated() {
-  awk '
-    {
-      line = $0
-      gsub(/"([^"\\]|\\.)*"|\047[^\047]*\047/, "", line)
-      sub(/[[:space:]]+#.*/, "", line)
-      sub(/^[[:space:]]*#.*/, "", line)
-      sub(/[[:space:]]+$/, "", line)
-      if (line == "") next
-      gsub(/\[\[:[a-z]+:\]\]/, "", line)
-      while ((s = index(line, "[[")) > 0) {
-        rest = substr(line, s + 2)
-        e = index(rest, "]]")
-        if (e == 0) break
-        line = substr(line, 1, s - 1) substr(rest, e + 2)
-      }
-      sub(/[[:space:]]+$/, "", line)
-      continues = (line ~ /(&&|\|\||\||\\)$/)
-      if (in_cond) {
-        if (line ~ /(^|[[:space:];])(then|do)([[:space:]]|$)/ || !continues) {
-          in_cond = 0
-        }
-        next
-      }
-      if (line ~ /^[[:space:]]*(if|elif|while|until)([[:space:]]|$)/) {
-        if (line !~ /(^|[[:space:];])(then|do)([[:space:]]|$)/ &&
-            (continues || line ~ /^[[:space:]]*(if|elif|while|until)$/)) {
-          in_cond = 1
-        }
-        next
-      }
-      if (line ~ /^[[:space:]]*!([[:space:]]|$)/ && line !~ /\|\|/) {
-        print NR ": " $0
-        found = 1
-      }
-    }
-    END { exit found }
-  '
-}
-valid_negated_example=$'if true &&\n  # explain condition\n  ! grep -q foo bar; then\n  exit 1\nfi\n! grep -Fq "memories = true # comment" f || fail "bad"\n! [[ $name =~ [[:space:]] || -z $name ]] || fail "exists"'
-for invalid_negated_example in \
-  '! grep -q foo bar' \
-  '! grep -q a f && ! grep -q b f' \
-  '! [[ -e f || -L f ]]' \
-  '! [[ $name =~ [[:space:]] || -z $name ]]' \
-  $'if "custom" in values:\n    pass\n! grep -q foo bar' \
-  $'if (match(x, /a/)) {\n  y = 1\n}\n! grep -q foo bar'; do
-  checked_read "$valid_negated_example" "$invalid_negated_example" '' -- no_standalone_negated </dev/null ||
-    fail "standalone negated command check failed its self-test"
-done
-for shell_file in "${shell_files[@]}"; do
-  no_standalone_negated < "$repo_root/$shell_file" ||
-    fail "$shell_file uses a standalone negated command under set -e (use || or if)"
-done
-
 if matches -E '[[:blank:]]+$' 'word ' 'word' --tracked; then
   fail "tracked files contain trailing whitespace"
 fi

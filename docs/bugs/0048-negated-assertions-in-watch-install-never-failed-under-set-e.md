@@ -2,13 +2,13 @@
 
 - **Found:** 2026-12-23, in PR #61 (review)
 - **Fixed in:** PR #61
-- **Area:** `scripts/watch-install.sh`, `scripts/check.sh`, `tests/test-install.sh`
+- **Area:** `scripts/watch-install.sh`, `tests/test-install.sh`
 - **Rule:** [Verification rules](../../.agents/skills/emi-dev-machines/rules/verification.md) "Negated checks under errexit"
 - **Class:** none; no class fits
 
 ## Symptom
 
-The Ubuntu installer watch passed on a fixture that still contained `model_verbosity = "low"` in `.codex/config.toml`, even though `scripts/watch-install.sh` asserted `! grep -q '^model_verbosity[[:space:]]*=' .codex/config.toml` inside a `bash -se` block.
+A standalone `! grep -q '^model_verbosity[[:space:]]*=' .codex/config.toml` assertion in `scripts/watch-install.sh`'s `bash -se` block would have passed silently even if `model_verbosity = "low"` remained in `.codex/config.toml` (reproduced directly under `bash -se`).
 
 ## Cause
 
@@ -16,4 +16,4 @@ POSIX shells and Bash exempt any pipeline prefixed with `!` from `set -e` (`erre
 
 ## Fix
 
-Replaced the negated assertions in `scripts/watch-install.sh` with an `assert_codex_default_config` helper that checks top-level `model_verbosity` inside an explicit `if ...; then ... exit 1; fi` branch and verified it fails when `model_verbosity = "low"` is present. Added a `checked_read` AWK guard (`no_standalone_negated`) in `scripts/check.sh` across every shell script in `shell_files` that strips quoted strings before comment removal, preserves pending continuations across blank and comment-only lines, removes POSIX `[[:...:]]` classes before stripping `[[ ... ]]` blocks so internal `||` operands cannot mask a missing error handler, tracks multi-line `if`/`elif`/`while`/`until` conditions across explicit continuations (`&&`, `||`, `|`, `\`, or a bare keyword line), and flags standalone line-leading `!` commands without an outer `||`. Remaining gaps: subshell-wrapped or mid-line chained `!` statements (such as `foo; ! bar`), multi-line `!` commands whose `||` sits on a later line, multi-line `[[ ... ]]` blocks, and commands inside a multi-line `if` split without an operator/backslash continuation are not handled by the line scanner and still depend on exercising the failure case.
+Replaced the negated assertions in `scripts/watch-install.sh` with an `assert_codex_default_config` helper using an explicit `if ...; then ... exit 1; fi` branch, and added a behavioral regression test in `tests/test-install.sh` that extracts `assert_codex_default_config` from `scripts/watch-install.sh` and runs it under `bash -se` on failing (`model_verbosity = "low"` present, or `memories = true`) and passing (top-level absent, profile-scoped verbosity present) configs. A static line scanner in `scripts/check.sh` was tried and rejected because line-based AWK scanning cannot reliably distinguish Bash grammar such as `[^[:alnum:]]` inside `[[ ... ]]`, `{ ... || ...; }` groups, heredocs, and valid early-return `! cmd && return 0` idioms without a full Bash parser. Remaining gap: negated assertions added to other `set -e` scripts rely on review and exercising their failing case under `bash -se`.

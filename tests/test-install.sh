@@ -1466,6 +1466,31 @@ TOML
 printf '\357\273\277[profiles.work]\nmodel_verbosity = "low"\n[features]\nmemories = false\n' |
   assert_codex_skipped utf8-bom-profile
 
+# B0048: exercise watch-install.sh's Codex config assertion directly under
+# `bash -se` on both failing and passing configs so a negated `errexit` bug
+# cannot pass silently.
+(
+  watch_helper="$(awk '
+    /^assert_codex_default_config\(\) \{/ { capture = 1 }
+    capture { print }
+    capture && /^\}$/ { exit }
+  ' "$repo_root/scripts/watch-install.sh")"
+  [[ -n "$watch_helper" ]] || fail "missing assert_codex_default_config in watch-install.sh"
+  export HOME="$temp_root/watch-helper-test"
+  mkdir -p "$HOME/.codex"
+  printf 'model_verbosity = "low"\n[features]\nmemories = false\n' > "$HOME/.codex/config.toml"
+  if (cd "$HOME" && bash -se -c "$watch_helper"$'\nassert_codex_default_config') >/dev/null 2>&1; then
+    fail "watch-install helper passed when top-level model_verbosity was present"
+  fi
+  printf '[features]\nmemories = false\n[profiles.loud]\nmodel_verbosity = "high"\n' > "$HOME/.codex/config.toml"
+  (cd "$HOME" && bash -se -c "$watch_helper"$'\nassert_codex_default_config') >/dev/null ||
+    fail "watch-install helper failed on clean config with profile verbosity"
+  printf '[features]\nmemories = true\n' > "$HOME/.codex/config.toml"
+  if (cd "$HOME" && bash -se -c "$watch_helper"$'\nassert_codex_default_config') >/dev/null 2>&1; then
+    fail "watch-install helper passed when memories was not false"
+  fi
+)
+
 install_codex_hooks
 codex_hooks="$HOME/.codex/hooks.json"
 assert_mode 600 "$codex_hooks"
