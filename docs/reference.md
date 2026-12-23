@@ -1188,9 +1188,9 @@ comments and other string content. Only a single plain `[features]` table (conta
 `features.omit_skill_descriptions = true|false` assignments (with no duplicates
 and no `[features]` table in the same file) are supported; other `features`
 dotted keys, inline tables, subkeys, mixed dotted and table forms, duplicate
-headers or feature keys, non-boolean values, and subtable or array-table
-headers also trigger the skip. Apply the managed settings manually in these
-files.
+headers, feature keys, or top-level `model_verbosity` assignments, non-boolean
+values, and subtable or array-table headers also trigger the skip. Apply the
+managed settings manually in these files.
 
 Reinstalling re-applies the managed memory, skill-description, and output
 settings for both Codex (when its syntax is supported: removing any top-level

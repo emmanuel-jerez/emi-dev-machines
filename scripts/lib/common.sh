@@ -275,6 +275,7 @@ install_codex_config() {
       }
       /^[[:space:]]*model_verbosity[[:space:]]*=/ {
         if ($0 !~ /^[[:space:]]*model_verbosity[[:space:]]*=[[:space:]]*("([^"\\]|\\.)*"|\047[^\047]*\047)[[:space:]]*(#.*)?$/) exit 1
+        if (!in_table && seen_root_verbosity++) exit 1
       }
     ' "$config_file"; then
       printf 'Warning: leaving %s unchanged: unsupported TOML syntax; managed keys were not applied.\n' "$config_file" >&2

@@ -1578,6 +1578,10 @@ TOML
 assert_codex_skipped verbosity-unterminated <<'TOML'
 model_verbosity = "high
 TOML
+assert_codex_skipped duplicate-root-verbosity <<'TOML'
+model_verbosity = "low"
+model_verbosity = "high"
+TOML
 assert_codex_skipped profile-verbosity-nonstring <<'TOML'
 [profiles.loud]
 model_verbosity = 42
@@ -1643,41 +1647,84 @@ printf '\357\273\277[profiles.work]\nmodel_verbosity = "low"\n[features]\nmemori
     fail "watch-install helper passed when omit_skill_descriptions was outside [features]"
   fi
 
-  if command -v python3 >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+  # Exercise the shared YAML frontmatter description parser across block
+  # chomping, escape decoding, whitespace collapsing, and rejected forms.
+  (
+    source "$repo_root/scripts/lib/skill-frontmatter.sh"
+    [[ "$(skill_description 5 <<<$'---\ndescription: >-\n  ab\n  cd\n---')" == "ab cd" ]] ||
+      fail "skill_description failed >- 5-char boundary"
+    if skill_description 5 <<<$'---\ndescription: >\n  ab\n  cd\n---' >/dev/null; then
+      fail "skill_description ignored trailing newline from > clip chomping"
+    fi
+    [[ "$(skill_description 6 <<<$'---\ndescription: >\n  ab\n  cd\n---')" == "ab cd" ]] ||
+      fail "skill_description failed > clip form"
+    [[ "$(skill_description 5 <<<$'---\ndescription: |-\n  ab\n  cd\n---')" == "ab cd" ]] ||
+      fail "skill_description failed |- literal form"
+    if skill_description 5 <<<$'---\ndescription: |\n  ab\n  cd\n---' >/dev/null; then
+      fail "skill_description ignored trailing newline from | clip chomping"
+    fi
+    [[ "$(skill_description 6 <<<$'---\ndescription: |\n  ab\n  cd\n---')" == "ab cd" ]] ||
+      fail "skill_description failed | clip form"
+    [[ "$(skill_description 1024 <<<$'---\ndescription: "hello   \\t\\n\\"q\\" \\\\b"\n---')" == 'hello "q" \b' ]] ||
+      fail "skill_description failed escape decoding and whitespace collapse"
+    for invalid_skill in \
+      $'---\ndescription: >2-\n  ab\n---' \
+      $'---\ndescription: |\n  ab\n  \n  cd\n---' \
+      $'---\nname: missing-desc\n---' \
+      $'---\ndescription: first\ndescription: second\n---' \
+      $'---\ndescription: "   "\n---'; do
+      if skill_description 1024 <<<"$invalid_skill" >/dev/null; then
+        fail "skill_description accepted invalid frontmatter"
+      fi
+    done
+  )
+
+  if command -v jq >/dev/null 2>&1; then
     prompt_helper="$(awk '
       /^assert_codex_find_docs_prompt\(\) \{/ { capture = 1 }
       capture { print }
       capture && /^\}$/ { exit }
     ' "$repo_root/scripts/watch-install.sh")"
     [[ -n "$prompt_helper" ]] || fail "missing assert_codex_find_docs_prompt in watch-install.sh"
-    full_find_docs_desc="$(python3 - "$repo_root/skills/find-docs/SKILL.md" <<'PY'
-import re, sys
-text = open(sys.argv[1], encoding="utf-8").read()
-m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
-lines = m.group(1).splitlines()
-block = [ln[2:] for ln in lines[lines.index("description: >-") + 1:] if ln.startswith("  ")]
-print(" ".join(block), end="")
-PY
-)"
+    source "$repo_root/scripts/lib/skill-frontmatter.sh"
+    full_find_docs_desc="$(skill_description < "$repo_root/skills/find-docs/SKILL.md")"
     run_prompt_helper() {
-      bash -se -c "$prompt_helper"$'\nassert_codex_find_docs_prompt "$1"' _ "$repo_root/skills/find-docs/SKILL.md" >/dev/null 2>&1
+      bash -se -c "source \"\$1\"
+$prompt_helper
+assert_codex_find_docs_prompt \"\$2\"" _ "$repo_root/scripts/lib/skill-frontmatter.sh" "$1" >/dev/null 2>&1
     }
     jq -n --arg line "- find-docs: $full_find_docs_desc (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
-      run_prompt_helper || fail "watch-install prompt helper rejected exact full find-docs description"
+      run_prompt_helper "$repo_root/skills/find-docs/SKILL.md" ||
+      fail "watch-install prompt helper rejected exact full find-docs description"
+    multi_para_skill="$temp_root/multi-para-SKILL.md"
+    cat > "$multi_para_skill" <<'MD'
+---
+name: find-docs
+description: >-
+  First paragraph
+  wrapped line.
+
+  Second paragraph here.
+---
+# Test
+MD
+    jq -n --arg line "- find-docs: First paragraph wrapped line. Second paragraph here. (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
+      run_prompt_helper "$multi_para_skill" ||
+      fail "watch-install prompt helper rejected valid multi-paragraph >- description"
     if jq -n --arg line "- find-docs: ${full_find_docs_desc:0:120}... (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
-      run_prompt_helper; then
+      run_prompt_helper "$repo_root/skills/find-docs/SKILL.md"; then
       fail "watch-install prompt helper accepted truncated find-docs description"
     fi
     if jq -n --arg line "- find-docs: Retrieves current documentation. For a lasting, cited write-up, use the research skill. (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
-      run_prompt_helper; then
+      run_prompt_helper "$repo_root/skills/find-docs/SKILL.md"; then
       fail "watch-install prompt helper accepted shortened find-docs description"
     fi
     if jq -n --arg line "- find-docs (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
-      run_prompt_helper; then
+      run_prompt_helper "$repo_root/skills/find-docs/SKILL.md"; then
       fail "watch-install prompt helper accepted omitted find-docs description"
     fi
   else
-    printf 'skipping watch-install prompt helper test: python3 or jq is unavailable\n'
+    printf 'skipping watch-install prompt helper test: jq is unavailable\n'
   fi
 )
 

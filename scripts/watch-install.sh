@@ -33,6 +33,7 @@ docker exec "$container" chown -R ubuntu:ubuntu /home/ubuntu/projects
 docker exec -i -e USER=ubuntu -u ubuntu -w /home/ubuntu "$container" bash -se <<'WATCH'
 set -uo pipefail
 repo="$HOME/projects/emi-dev-machines"
+source "$repo/scripts/lib/skill-frontmatter.sh"
 install_and_check() {
   printf '\n== %s ==\n' "$1" || true
   # A returning user's profile loads the Node installed on the first run.
@@ -87,38 +88,7 @@ assert_codex_default_config() {
 
 assert_codex_find_docs_prompt() {
   local expected_desc
-  expected_desc="$(python3 - "$1" <<'PY'
-import re, sys
-
-text = open(sys.argv[1], encoding="utf-8").read()
-m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
-assert m, "missing frontmatter"
-lines = m.group(1).splitlines()
-for i, line in enumerate(lines):
-    if line == "description: >-":
-        block = []
-        for nxt in lines[i + 1:]:
-            if nxt == "":
-                block.append("")
-            elif nxt.startswith("  "):
-                block.append(nxt[2:])
-            else:
-                break
-        paras, cur = [], []
-        for b in block:
-            if b == "":
-                if cur:
-                    paras.append(" ".join(cur))
-                    cur = []
-            else:
-                cur.append(b)
-        if cur:
-            paras.append(" ".join(cur))
-        print("\n".join(paras), end="")
-        sys.exit(0)
-sys.exit(1)
-PY
-)"
+  expected_desc="$(skill_description < "$1")"
   jq -e --arg desc "$expected_desc" '
     [.. | strings] | join("\n") | split("\n") |
     map(select(startswith("- find-docs:"))) |

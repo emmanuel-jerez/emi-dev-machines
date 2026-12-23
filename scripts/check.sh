@@ -63,6 +63,7 @@ shell_files=(
   scripts/prerequisites.sh
   scripts/prerequisites-macos.sh
   scripts/lib/common.sh
+  scripts/lib/skill-frontmatter.sh
   shell/common.sh
   shell/bashrc.custom
   shell/profile.custom
@@ -97,6 +98,7 @@ portable_files=(
   scripts/install-macos.sh
   scripts/prerequisites.sh
   scripts/prerequisites-macos.sh
+  scripts/lib/skill-frontmatter.sh
   shell/common.sh
   shell/bashrc.custom
   shell/zshrc.custom
@@ -151,6 +153,7 @@ required_paths=(
   "shell/zshrc.custom"
   "shell/profile.custom"
   "tests/test-install.sh"
+  "scripts/lib/skill-frontmatter.sh"
   "tests/suite-slot.test.mjs"
   "skills/git-proceed/scripts/integration-branch.mjs"
   "tests/integration-branch.test.mjs"
@@ -233,264 +236,35 @@ check_seed_budget agents/config/AGENTS.md 16000
 check_seed_budget claude/config/CLAUDE.md 2000
 
 # Codex truncates skill descriptions past 1,024 characters, matching the Agent
-# Skills specification (D0065). Parse YAML frontmatter `description:` values
-# across the scalar styles used by skills (plain, single-quoted, double-quoted,
-# and `>-`, `>`, `|-`, `|` block scalars) and print the Unicode character count.
-skill_description_chars() {
-  LC_ALL=C awk '
-    function parse_single_quoted(raw,    i, n, c, out) {
-      n = length(raw)
-      out = ""
-      for (i = 2; i <= n; i++) {
-        c = substr(raw, i, 1)
-        if (c == "\047") {
-          if (i < n && substr(raw, i + 1, 1) == "\047") {
-            out = out "\047"
-            i++
-          } else if (i == n) {
-            return out
-          } else {
-            failed = 1
-            exit 1
-          }
-        } else {
-          out = out c
-        }
-      }
-      failed = 1
-      exit 1
-    }
-    function parse_double_quoted(raw,    i, n, c, nxt, out) {
-      n = length(raw)
-      out = ""
-      for (i = 2; i <= n; i++) {
-        c = substr(raw, i, 1)
-        if (c == "\"") {
-          if (i == n) return out
-          failed = 1
-          exit 1
-        }
-        if (c == "\\") {
-          if (i == n) {
-            failed = 1
-            exit 1
-          }
-          i++
-          nxt = substr(raw, i, 1)
-          if (index("\"\\/nrtbf0ave ", nxt) > 0) {
-            out = out "X"
-          } else {
-            failed = 1
-            exit 1
-          }
-        } else {
-          out = out c
-        }
-      }
-      failed = 1
-      exit 1
-    }
-    function finish_block(    res, i, sep, blanks) {
-      if (!has_block_content) {
-        failed = 1
-        exit 1
-      }
-      while (blk_count > 0 && blk_blank[blk_count]) blk_count--
-      if (blk_count == 0) {
-        failed = 1
-        exit 1
-      }
-      res = ""
-      if (block_style == ">" || block_style == ">-") {
-        blanks = 0
-        for (i = 1; i <= blk_count; i++) {
-          if (blk_blank[i]) {
-            blanks++
-          } else {
-            if (res != "") {
-              if (blanks == 0) {
-                res = res " "
-              } else {
-                for (sep = 1; sep <= blanks; sep++) res = res "\n"
-              }
-            }
-            res = res blk_line[i]
-            blanks = 0
-          }
-        }
-        if (block_style == ">") res = res "\n"
-      } else {
-        for (i = 1; i <= blk_count; i++) {
-          if (i > 1) res = res "\n"
-          if (!blk_blank[i]) res = res blk_line[i]
-        }
-        if (block_style == "|") res = res "\n"
-      }
-      desc = res
-      in_block = 0
-    }
-    {
-      sub(/\r$/, "")
-    }
-    NR == 1 {
-      if ($0 !~ /^---[[:space:]]*$/) {
-        failed = 1
-        exit 1
-      }
-      in_fm = 1
-      next
-    }
-    in_fm && /^---[[:space:]]*$/ {
-      if (in_block) finish_block()
-      closed = 1
-      exit 0
-    }
-    in_fm && in_block {
-      if ($0 == "") {
-        if (!has_block_content) {
-          failed = 1
-          exit 1
-        }
-        blk_count++
-        blk_blank[blk_count] = 1
-        blk_line[blk_count] = ""
-        next
-      }
-      if ($0 ~ /^[[:space:]]+$/) {
-        failed = 1
-        exit 1
-      }
-      if ($0 ~ /^ *\t/) {
-        failed = 1
-        exit 1
-      }
-      if ($0 !~ /^ /) {
-        finish_block()
-      } else {
-        match($0, /^ +/)
-        lead = RLENGTH
-        if (!has_block_content) {
-          block_indent = lead
-          has_block_content = 1
-        } else if (lead < block_indent) {
-          failed = 1
-          exit 1
-        }
-        if ((block_style == ">" || block_style == ">-") && lead > block_indent) {
-          failed = 1
-          exit 1
-        }
-        blk_count++
-        blk_blank[blk_count] = 0
-        blk_line[blk_count] = substr($0, block_indent + 1)
-        next
-      }
-    }
-    in_fm && expect_no_continuation {
-      if ($0 ~ /^[[:space:]]*$/) next
-      if ($0 ~ /^[[:space:]]+/) {
-        failed = 1
-        exit 1
-      }
-      expect_no_continuation = 0
-    }
-    in_fm && /^description:([[:space:]]+|$)/ {
-      if (seen_desc) {
-        failed = 1
-        exit 1
-      }
-      seen_desc = 1
-      val = $0
-      sub(/^description:[[:space:]]*/, "", val)
-      sub(/[[:space:]]+$/, "", val)
-      if (val == "") {
-        failed = 1
-        exit 1
-      }
-      if (val == ">-" || val == ">" || val == "|-" || val == "|") {
-        in_block = 1
-        block_style = val
-        block_indent = 0
-        has_block_content = 0
-        blk_count = 0
-        next
-      }
-      first = substr(val, 1, 1)
-      if (first == "\047") {
-        desc = parse_single_quoted(val)
-        next
-      }
-      if (first == "\"") {
-        desc = parse_double_quoted(val)
-        next
-      }
-      if (index(">|&*!%@`#[]{}-?:", first) > 0 || val ~ /[[:space:]]#/) {
-        failed = 1
-        exit 1
-      }
-      desc = val
-      expect_no_continuation = 1
-      next
-    }
-    END {
-      if (failed || !closed || !seen_desc) exit 1
-      gsub(/[\200-\277]/, "", desc)
-      chars = length(desc)
-      if (chars == 0) exit 1
-      printf "%d\n", chars
-    }
-  '
-}
+# Skills specification (D0065). Every real skill file flows through
+# checked_read with the exact boundary pair, and representative real skills
+# carry each YAML scalar style's paired examples so no example can be removed
+# without removing a real check (D0057, D0065).
+source "$repo_root/scripts/lib/skill-frontmatter.sh"
 
 SKILL_DESCRIPTION_MAX_CHARS=1024
-
-fits_skill_description_limit() {
-  local chars
-  chars="$(skill_description_chars)" && [[ "$chars" -ge 1 && "$chars" -le "$1" ]]
-}
-
-# Exercise each supported YAML description form and boundary against its closest
-# invalid input, then route every skill file through the same tested helper
-# (D0057, D0065).
-checked_read $'---\ndescription: ab\n---' $'---\ndescription: ab\n  cd\n---' '2' \
-  -- skill_description_chars >/dev/null <<<$'---\ndescription: x\n---' ||
-  fail "skill description reader failed plain-scalar self-test"
-checked_read $'---\ndescription: \x27a\x27\x27b\x27\n---' $'---\ndescription: \x27ab\n---' '3' \
-  -- skill_description_chars >/dev/null <<<$'---\ndescription: x\n---' ||
-  fail "skill description reader failed single-quoted self-test"
-checked_read $'---\ndescription: "a\\"b"\n---' $'---\ndescription: "\\u0041"\n---' '3' \
-  -- skill_description_chars >/dev/null <<<$'---\ndescription: x\n---' ||
-  fail "skill description reader failed double-quoted self-test"
-checked_read $'---\ndescription: >-\n  ab\n  cd\n\n  ef\n---' $'---\ndescription: >2-\n  ab\n---' '8' \
-  -- skill_description_chars >/dev/null <<<$'---\ndescription: x\n---' ||
-  fail "skill description reader failed folded-strip self-test"
-checked_read $'---\ndescription: >\n  ab\n  cd\n---' $'---\ndescription: >-\n  ab\n    \n  cd\n---' '6' \
-  -- skill_description_chars >/dev/null <<<$'---\ndescription: x\n---' ||
-  fail "skill description reader failed folded-clip and whitespace-only-line self-test"
-checked_read $'---\ndescription: |-\n  ab\n  cd\n---' $'---\ndescription: |\n  ab\n  \n  cd\n---' '5' \
-  -- skill_description_chars >/dev/null <<<$'---\ndescription: x\n---' ||
-  fail "skill description reader failed literal-strip self-test"
-checked_read $'---\ndescription: |\n  ab\n  cd\n---' $'---\nname: no-desc\n---' '6' \
-  -- skill_description_chars >/dev/null <<<$'---\ndescription: x\n---' ||
-  fail "skill description reader failed literal-clip self-test"
-
 desc_at_limit="$(awk -v limit="$SKILL_DESCRIPTION_MAX_CHARS" 'BEGIN { for (i = 0; i < limit; i++) printf "é" }')"
-checked_read $'---\ndescription: '"$desc_at_limit"$'\n---' $'---\ndescription: '"$desc_at_limit"$'é\n---' '' \
-  -- fits_skill_description_limit "$SKILL_DESCRIPTION_MAX_CHARS" <<<$'---\ndescription: x\n---' ||
-  fail "skill description limit check failed $SKILL_DESCRIPTION_MAX_CHARS-character boundary self-test"
 
-check_skill_description_limit() {
-  local skill_file="$1" limit="$2" chars
-  fits_skill_description_limit "$limit" < "$skill_file" && return 0
-  if chars="$(skill_description_chars < "$skill_file")"; then
-    fail "${skill_file#"$repo_root"/} description is $chars characters (limit $limit for Codex and Agent Skills)"
-  fi
-  fail "${skill_file#"$repo_root"/} has a missing or unsupported YAML description; use plain, single/double-quoted, or >-, >, |-, | block syntax"
-}
+checked_read $'---\ndescription: ab\n---' $'---\ndescription: ab\n  cd\n---' 'ab' \
+  -- skill_description "$SKILL_DESCRIPTION_MAX_CHARS" < "$repo_root/skills/tdd/SKILL.md" >/dev/null ||
+  fail "skills/tdd/SKILL.md failed plain-scalar skill description check"
+checked_read $'---\ndescription: \x27a\x27\x27b\x27\n---' $'---\ndescription: \x27ab\n---' "a'b" \
+  -- skill_description "$SKILL_DESCRIPTION_MAX_CHARS" < "$repo_root/skills/git-proceed/SKILL.md" >/dev/null ||
+  fail "skills/git-proceed/SKILL.md failed single-quoted skill description check"
+checked_read $'---\ndescription: "a\\"b"\n---' $'---\ndescription: "\\u0041"\n---' 'a"b' \
+  -- skill_description "$SKILL_DESCRIPTION_MAX_CHARS" < "$repo_root/skills/code-review/SKILL.md" >/dev/null ||
+  fail "skills/code-review/SKILL.md failed double-quoted skill description check"
+checked_read $'---\ndescription: >-\n  ab\n  cd\n\n  ef\n---' $'---\ndescription: >-\n  ab\n    \n  cd\n---' 'ab cd ef' \
+  -- skill_description "$SKILL_DESCRIPTION_MAX_CHARS" < "$repo_root/skills/find-docs/SKILL.md" >/dev/null ||
+  fail "skills/find-docs/SKILL.md failed folded-block skill description check"
 
 for skill_file in "$repo_root"/skills/*/SKILL.md; do
   [[ -f "$skill_file" ]] || fail "missing skill files under skills/*/SKILL.md"
-  check_skill_description_limit "$skill_file" "$SKILL_DESCRIPTION_MAX_CHARS"
+  checked_read $'---\ndescription: '"$desc_at_limit"$'\n---' \
+    $'---\ndescription: '"$desc_at_limit"$'é\n---' \
+    "$desc_at_limit" \
+    -- skill_description "$SKILL_DESCRIPTION_MAX_CHARS" < "$skill_file" >/dev/null ||
+    fail "${skill_file#"$repo_root"/} failed skill description check (limit $SKILL_DESCRIPTION_MAX_CHARS characters; use plain, single/double-quoted, or >-, >, |-, | YAML syntax)"
 done
 
 # The seed names the local tool and the search rule. The service guide
