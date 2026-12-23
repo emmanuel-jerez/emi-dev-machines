@@ -346,7 +346,7 @@ skill_description_chars() {
       exit 0
     }
     in_fm && in_block {
-      if ($0 ~ /^[[:space:]]*$/) {
+      if ($0 == "") {
         if (!has_block_content) {
           failed = 1
           exit 1
@@ -355,6 +355,10 @@ skill_description_chars() {
         blk_blank[blk_count] = 1
         blk_line[blk_count] = ""
         next
+      }
+      if ($0 ~ /^[[:space:]]+$/) {
+        failed = 1
+        exit 1
       }
       if ($0 ~ /^ *\t/) {
         failed = 1
@@ -438,13 +442,16 @@ skill_description_chars() {
   '
 }
 
+SKILL_DESCRIPTION_MAX_CHARS=1024
+
 fits_skill_description_limit() {
   local chars
   chars="$(skill_description_chars)" && [[ "$chars" -ge 1 && "$chars" -le "$1" ]]
 }
 
 # Exercise each supported YAML description form and boundary against its closest
-# invalid input (D0057, D0065).
+# invalid input, then route every skill file through the same tested helper
+# (D0057, D0065).
 checked_read $'---\ndescription: ab\n---' $'---\ndescription: ab\n  cd\n---' '2' \
   -- skill_description_chars >/dev/null <<<$'---\ndescription: x\n---' ||
   fail "skill description reader failed plain-scalar self-test"
@@ -456,26 +463,35 @@ checked_read $'---\ndescription: "a\\"b"\n---' $'---\ndescription: "\\u0041"\n--
   fail "skill description reader failed double-quoted self-test"
 checked_read $'---\ndescription: >-\n  ab\n  cd\n\n  ef\n---' $'---\ndescription: >2-\n  ab\n---' '8' \
   -- skill_description_chars >/dev/null <<<$'---\ndescription: x\n---' ||
-  fail "skill description reader failed folded-block self-test"
+  fail "skill description reader failed folded-strip self-test"
+checked_read $'---\ndescription: >\n  ab\n  cd\n---' $'---\ndescription: >-\n  ab\n    \n  cd\n---' '6' \
+  -- skill_description_chars >/dev/null <<<$'---\ndescription: x\n---' ||
+  fail "skill description reader failed folded-clip and whitespace-only-line self-test"
+checked_read $'---\ndescription: |-\n  ab\n  cd\n---' $'---\ndescription: |\n  ab\n  \n  cd\n---' '5' \
+  -- skill_description_chars >/dev/null <<<$'---\ndescription: x\n---' ||
+  fail "skill description reader failed literal-strip self-test"
 checked_read $'---\ndescription: |\n  ab\n  cd\n---' $'---\nname: no-desc\n---' '6' \
   -- skill_description_chars >/dev/null <<<$'---\ndescription: x\n---' ||
-  fail "skill description reader failed literal-block self-test"
+  fail "skill description reader failed literal-clip self-test"
 
-desc_1024="$(awk 'BEGIN { for (i = 0; i < 1024; i++) printf "é" }')"
-checked_read $'---\ndescription: '"$desc_1024"$'\n---' $'---\ndescription: '"$desc_1024"$'é\n---' '' \
-  -- fits_skill_description_limit 1024 <<<$'---\ndescription: x\n---' ||
-  fail "skill description limit check failed 1,024-character boundary self-test"
+desc_at_limit="$(awk -v limit="$SKILL_DESCRIPTION_MAX_CHARS" 'BEGIN { for (i = 0; i < limit; i++) printf "é" }')"
+checked_read $'---\ndescription: '"$desc_at_limit"$'\n---' $'---\ndescription: '"$desc_at_limit"$'é\n---' '' \
+  -- fits_skill_description_limit "$SKILL_DESCRIPTION_MAX_CHARS" <<<$'---\ndescription: x\n---' ||
+  fail "skill description limit check failed $SKILL_DESCRIPTION_MAX_CHARS-character boundary self-test"
 
-skill_count=0
+check_skill_description_limit() {
+  local skill_file="$1" limit="$2" chars
+  fits_skill_description_limit "$limit" < "$skill_file" && return 0
+  if chars="$(skill_description_chars < "$skill_file")"; then
+    fail "${skill_file#"$repo_root"/} description is $chars characters (limit $limit for Codex and Agent Skills)"
+  fi
+  fail "${skill_file#"$repo_root"/} has a missing or unsupported YAML description; use plain, single/double-quoted, or >-, >, |-, | block syntax"
+}
+
 for skill_file in "$repo_root"/skills/*/SKILL.md; do
   [[ -f "$skill_file" ]] || fail "missing skill files under skills/*/SKILL.md"
-  skill_count=$((skill_count + 1))
-  skill_chars="$(skill_description_chars < "$skill_file")" ||
-    fail "${skill_file#"$repo_root"/} has a missing or unsupported YAML description; use plain, single/double-quoted, or >-, >, |-, | block syntax"
-  [[ "$skill_chars" -le 1024 ]] ||
-    fail "${skill_file#"$repo_root"/} description is $skill_chars characters (limit 1024 for Codex and Agent Skills)"
+  check_skill_description_limit "$skill_file" "$SKILL_DESCRIPTION_MAX_CHARS"
 done
-[[ "$skill_count" -gt 0 ]] || fail "no skills/*/SKILL.md files checked"
 
 # The seed names the local tool and the search rule. The service guide
 # points back to that rule before reporting missing access (B0029).

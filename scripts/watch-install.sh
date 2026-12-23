@@ -85,6 +85,48 @@ assert_codex_default_config() {
   fi
 }
 
+assert_codex_find_docs_prompt() {
+  local expected_desc
+  expected_desc="$(python3 - "$1" <<'PY'
+import re, sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+assert m, "missing frontmatter"
+lines = m.group(1).splitlines()
+for i, line in enumerate(lines):
+    if line == "description: >-":
+        block = []
+        for nxt in lines[i + 1:]:
+            if nxt == "":
+                block.append("")
+            elif nxt.startswith("  "):
+                block.append(nxt[2:])
+            else:
+                break
+        paras, cur = [], []
+        for b in block:
+            if b == "":
+                if cur:
+                    paras.append(" ".join(cur))
+                    cur = []
+            else:
+                cur.append(b)
+        if cur:
+            paras.append(" ".join(cur))
+        print("\n".join(paras), end="")
+        sys.exit(0)
+sys.exit(1)
+PY
+)"
+  jq -e --arg desc "$expected_desc" '
+    [.. | strings] | join("\n") | split("\n") |
+    map(select(startswith("- find-docs:"))) |
+    length == 1 and
+    (.[0] | startswith("- find-docs: " + $desc + " (file:"))
+  ' >/dev/null
+}
+
 install_and_check 'Fresh install'
 assert_codex_default_config
 snapshot >/tmp/first
@@ -100,12 +142,6 @@ compgen -G '.codex/config.toml.backup-*' >/dev/null
 jq -e '.env.WATCH_USER == "preserved" and (.hooks.PreToolUse | length > 0)' .claude/settings.json
 # Running Codex creates transient command links in its home. Do it after comparison.
 bash -lic 'codex --version'
-bash -lic 'codex debug prompt-input' | jq -e '
-  [.. | strings] | join("\n") | split("\n") |
-  map(select(startswith("- find-docs:"))) |
-  length == 1 and
-  (.[0] | contains("Retrieves current documentation") and
-          contains("For a lasting, cited write-up, use the research skill. (file:"))
-' >/dev/null
+bash -lic 'codex debug prompt-input' | assert_codex_find_docs_prompt "$repo/skills/find-docs/SKILL.md"
 echo 'Ubuntu installer watch passed.' || true
 WATCH

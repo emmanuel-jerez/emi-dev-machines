@@ -1546,6 +1546,18 @@ assert_codex_skipped table-duplicate-omit <<'TOML'
 omit_skill_descriptions = true
 omit_skill_descriptions = false
 TOML
+assert_codex_skipped table-other-nonboolean <<'TOML'
+[features]
+shell_tool = "true"
+TOML
+assert_codex_skipped table-other-subkey <<'TOML'
+[features]
+shell_tool.enabled = true
+TOML
+assert_codex_skipped table-other-inline <<'TOML'
+[features]
+foo = { enabled = true }
+TOML
 assert_codex_skipped inline <<'TOML'
 features = { memories = true }
 TOML
@@ -1629,6 +1641,43 @@ printf '\357\273\277[profiles.work]\nmodel_verbosity = "low"\n[features]\nmemori
   printf '[features]\nmemories = false\n[other]\nomit_skill_descriptions = false\n' > "$HOME/.codex/config.toml"
   if run_watch_helper; then
     fail "watch-install helper passed when omit_skill_descriptions was outside [features]"
+  fi
+
+  if command -v python3 >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+    prompt_helper="$(awk '
+      /^assert_codex_find_docs_prompt\(\) \{/ { capture = 1 }
+      capture { print }
+      capture && /^\}$/ { exit }
+    ' "$repo_root/scripts/watch-install.sh")"
+    [[ -n "$prompt_helper" ]] || fail "missing assert_codex_find_docs_prompt in watch-install.sh"
+    full_find_docs_desc="$(python3 - "$repo_root/skills/find-docs/SKILL.md" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+lines = m.group(1).splitlines()
+block = [ln[2:] for ln in lines[lines.index("description: >-") + 1:] if ln.startswith("  ")]
+print(" ".join(block), end="")
+PY
+)"
+    run_prompt_helper() {
+      bash -se -c "$prompt_helper"$'\nassert_codex_find_docs_prompt "$1"' _ "$repo_root/skills/find-docs/SKILL.md" >/dev/null 2>&1
+    }
+    jq -n --arg line "- find-docs: $full_find_docs_desc (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
+      run_prompt_helper || fail "watch-install prompt helper rejected exact full find-docs description"
+    if jq -n --arg line "- find-docs: ${full_find_docs_desc:0:120}... (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
+      run_prompt_helper; then
+      fail "watch-install prompt helper accepted truncated find-docs description"
+    fi
+    if jq -n --arg line "- find-docs: Retrieves current documentation. For a lasting, cited write-up, use the research skill. (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
+      run_prompt_helper; then
+      fail "watch-install prompt helper accepted shortened find-docs description"
+    fi
+    if jq -n --arg line "- find-docs (file: /home/u/.codex/skills/find-docs/SKILL.md)" '[{text: $line}]' |
+      run_prompt_helper; then
+      fail "watch-install prompt helper accepted omitted find-docs description"
+    fi
+  else
+    printf 'skipping watch-install prompt helper test: python3 or jq is unavailable\n'
   fi
 )
 

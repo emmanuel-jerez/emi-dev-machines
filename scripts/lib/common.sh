@@ -250,6 +250,7 @@ install_codex_config() {
           in_features = 1
           seen_features = 1
         }
+        next
       }
       /^[[:space:]]*features[[:space:]]*[.=]/ {
         if (in_table) exit 1
@@ -265,15 +266,12 @@ install_codex_config() {
           exit 1
         }
       }
-      in_features && /^[[:space:]]*memories[[:space:]]*[.=]/ {
-        if ($0 !~ /^[[:space:]]*memories[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/) exit 1
-        if (seen_table_memories) exit 1
-        seen_table_memories = 1
-      }
-      in_features && /^[[:space:]]*omit_skill_descriptions[[:space:]]*[.=]/ {
-        if ($0 !~ /^[[:space:]]*omit_skill_descriptions[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/) exit 1
-        if (seen_table_omit) exit 1
-        seen_table_omit = 1
+      in_features && $0 !~ /^[[:space:]]*(#.*)?$/ {
+        if ($0 !~ /^[[:space:]]*[A-Za-z0-9_-]+[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/) exit 1
+        key = $0
+        sub(/^[[:space:]]*/, "", key)
+        sub(/[[:space:]]*=.*/, "", key)
+        if (seen_feature_key[key]++) exit 1
       }
       /^[[:space:]]*model_verbosity[[:space:]]*=/ {
         if ($0 !~ /^[[:space:]]*model_verbosity[[:space:]]*=[[:space:]]*("([^"\\]|\\.)*"|\047[^\047]*\047)[[:space:]]*(#.*)?$/) exit 1

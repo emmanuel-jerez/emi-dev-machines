@@ -173,8 +173,10 @@ runs the installer in a disposable Docker container.
 ./scripts/install-macos.sh   # macOS
 ```
 
-Run it again any time to update the machine. To refresh only the agent skills,
-add `--skills-only`.
+Run it again any time to update the machine. Existing machines need a full
+install (not `--skills-only`) to apply managed configuration updates such as
+restoring Codex skill descriptions. To refresh only the agent skills without
+changing configuration, add `--skills-only`.
 
 ### 7. Reload the shell and sign in
 
@@ -211,7 +213,7 @@ To give a project access to its own secrets, add its Bitwarden access token as
 
 | Command | What it updates |
 | --- | --- |
-| `git pull && ./scripts/install.sh` (or `install-macos.sh`) | This setup, including managed Codex and Claude defaults |
+| `git pull && ./scripts/install.sh` (or `install-macos.sh`) | This setup, including managed Codex and Claude defaults (verbosity and Codex skill descriptions) |
 | `claude update`, `codex-update` | The agent CLIs |
 | `pnpm-update` | pnpm |
 | `uv self update` (Ubuntu), `brew upgrade uv` (macOS) | uv |

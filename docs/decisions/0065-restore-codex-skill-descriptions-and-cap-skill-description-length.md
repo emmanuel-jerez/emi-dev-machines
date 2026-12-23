@@ -4,7 +4,7 @@
 - **Date:** 2026-12-23
 - **Decided by:** the owner
 - **Where:** `docs/reference.md`, the Codex CLI section; `.agents/skills/emi-dev-machines/rules/verification.md` "Installer changes" and "Skill descriptions"
-- **Area:** `scripts/lib/common.sh`, `scripts/check.sh`, `scripts/watch-install.sh`, `tests/test-install.sh`, `skills/find-docs/SKILL.md`, `agents/config/tools.md`, `docs/reference.md`
+- **Area:** `scripts/lib/common.sh`, `scripts/check.sh`, `scripts/watch-install.sh`, `tests/test-install.sh`, `skills/`, `agents/config/tools.md`, `docs/reference.md`, `README.md`
 
 ## Context
 

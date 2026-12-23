@@ -1182,13 +1182,13 @@ contains triple-quote delimiters (`"""` or `'''`), multiline inline tables or
 arrays, quoted forms of `model_verbosity`, `features`, `memories`, or
 `omit_skill_descriptions`, or a `model_verbosity` assignment whose value is not
 a simple single-line basic or literal string. These quote checks also apply to
-comments and other string content. Only a single plain `[features]` table (with
-at most one boolean `memories` and one boolean `omit_skill_descriptions` key
-and no subkeys) or top-level dotted `features.memories = true|false` /
+comments and other string content. Only a single plain `[features]` table (containing only unique bare boolean
+`key = true|false` assignments) or top-level dotted
+`features.memories = true|false` /
 `features.omit_skill_descriptions = true|false` assignments (with no duplicates
 and no `[features]` table in the same file) are supported; other `features`
 dotted keys, inline tables, subkeys, mixed dotted and table forms, duplicate
-headers or managed keys, non-boolean values, and subtable or array-table
+headers or feature keys, non-boolean values, and subtable or array-table
 headers also trigger the skip. Apply the managed settings manually in these
 files.
 
