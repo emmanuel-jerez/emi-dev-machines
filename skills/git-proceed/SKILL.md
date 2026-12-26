@@ -71,6 +71,7 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 ## Watch it work
 
 - **Working results:** Run the project checks and exercise the change as its user meets it, including a relevant failure. For tooling, act as the person or agent using it. Passing checks alone cannot show what the user experienced. (Principle: watch)
+- **Frontend checks** apply whenever a change can affect how the UI looks or works. Before each review iteration and again before finishing, even without a PR, check the latest running UI both visually and interactively. Inspect the layout at relevant screen sizes. Use the controls, confirm the resulting states and try nearby interactions the change could break. Fix regressions you introduce and repeat both checks. Screenshots alone cannot show whether controls work. (Principle: watch)
 - **Reporting:** Report what you saw, what remains unverified and what you traded. Never count an unwatched result as verified. (Principle: true)
 
 ## Workflow
@@ -89,7 +90,7 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 - **Step 5 · Implementation:** Use the repository's existing patterns and "Scope Contract". Record useful out-of-scope work separately. (Principle: less)
 - **Before editing:** Follow the shared "Software documentation lookups" rule for the libraries, frameworks and tools the change uses. (Principle: know)
 - **Sources:** Put the sources the `find-docs` skill's "Before writing code" asks you to name under `## What to watch` in the PR description. (Principle: true)
-- **Step 6 · Verification:** Before review use the repository’s verification workflow for the changed behavior. Follow both "Working results" and "Reporting" in [Watch it work](#watch-it-work). (Principle: watch)
+- **Step 6 · Verification:** Before review, follow [Watch it work](#watch-it-work) and the repository’s verification workflow for the changed behavior. (Principle: watch)
 - **Step 7 · Plan update:** For a saved execution plan update it after implementation and verification, before publication. Record verified facts, mark the delivered item complete and identify the next item without starting it in this PR. Recheck [Activation](#activation) when continuing after handoff. Keep post-merge or human-owned work explicit. Follow the `docs-maintenance` skill's "Saved plans" for the lifecycle. (Principle: true)
 - **Step 8 · Final checks:** Before committing inspect the working diff and existing branch commits for scope, accidental files, secrets, generated artifacts, migrations and user-facing docs. Finish deterministic validation and record the commands actually run. (Principle: true)
 - **Draft:** Draft the complete title and description from the stable diff using [PR Record](#pr-record). (Principle: true)
@@ -100,11 +101,11 @@ description: 'Use for pull requests as the shared "Default for PR work" rule dir
 - **Step 12 · Pull request:** Create or update the PR using "PR Record" on every forge. Follow the relevant forge skill and repository authentication guidance. On GitHub follow the `github-pr` skill's "Safe Workflow" and see "Integration Branch" for the base and closing line. (Principle: one-truth)
 - **Bitwarden credentials:** When credentials come from Bitwarden Secrets Manager, read and follow the `bws-env` skill to avoid an incomplete credential command. (Principle: one-truth)
 - **Step 13 · Self-links:** Finish unavoidable post-creation self-link or provenance updates in one coherent batch. Start independent review only when the source tip and description are stable. (Principle: less)
-- **Step 14 · Independent review:** Look for a review loop in repository guidance such as `.agents/skills/*/workflows/mr-review-loop.md`. Follow its reviews, issue fixes, redesigns, narrowings, limits and closing staleness cleanup in full. See "Default review" when none exists. (Principle: watch)
+- **Step 14 · Independent review:** Look for a review loop in repository guidance such as `.agents/skills/*/workflows/mr-review-loop.md`. Follow its reviews, issue fixes, redesigns, narrowings, limits and closing staleness cleanup in full. See "Default review" when none exists. Both loops follow "Frontend checks" in [Watch it work](#watch-it-work). (Principle: watch)
 - **Default review:** Without a repository loop run a fresh independent review with the `code-review` skill. Fix only issues, verify, commit, push, update the description when scope changed and review again as "Review Boundaries" describes. (Principle: watch)
 - **Issue fixes:** Record each lesson under the shared "Lessons from audits and reviews" instructions plus anything the repository workflow adds. (Principle: cause)
 - **Stopping review:** Stop when a review reports no issues, the workflow's limits end the loop or the runner cannot launch independent reviewers. (Principle: true)
-- **Step 15 · Merge decision:** Merge or hand off only after step 14 has fully finished, including cleanup commits. Run every required pre-merge check you can, such as `gh-agent pr checks`. Record failures and checks you cannot run in `Before merge:`. (Principle: true)
+- **Step 15 · Merge decision:** Merge or hand off only after step 14 has fully finished, including cleanup commits. Follow "Frontend checks" in [Watch it work](#watch-it-work) and run every required pre-merge check you can, such as `gh-agent pr checks`. Record failures and checks you cannot run in `Before merge:`. (Principle: true)
 - **Draft PRs:** When work on a draft is complete, mark it ready with `gh-agent pr ready`. (Principle: true)
 - **Merge conditions:** Merge only after required checks pass and the shared "Merging pull requests" rule allows it. Follow "Integration Branch" for an integration base. (Principle: one-truth)
 - **Step 16 · Cleanup:** Once the PR exists, review has finished or reached its limit and the step 15 handoff is ready, run `git worktree remove <path>` from the primary clone. If Git refuses, leave the worktree intact and report why so no work is lost. After manual removal you may run `git worktree prune`. (Principle: cause)
