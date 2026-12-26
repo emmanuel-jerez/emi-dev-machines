@@ -30,7 +30,9 @@ machine brings it up to date without overwriting your own changes.
   both agents build and review tools for ordinary mistakes and follow the same workflows (git, pull requests, docs, testing,
   code review). The shared constitution applies to each project and skill.
   It makes checking the result and reporting what happened part of delivery.
-  Run the full installer to pick it up on an existing machine. The shared instructions point to separate guides for database
+  Run the full installer to pick it up on an existing machine. For frontend
+  changes, agents [check the layout and use the controls in the running app](docs/reference.md#maintaining-bootstrap-changes).
+  The shared instructions point to separate guides for database
   tests, service access, writing and checks in `~/.agents/`. Pull request work runs through the `git-proceed` workflow by
   default unless you say otherwise. When you ask for Git Proceed or for pull requests
   across a plan, you only need to ask once for the agreed work. On GitHub, agents send pull requests to an

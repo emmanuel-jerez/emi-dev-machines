@@ -73,6 +73,6 @@ All agents start here. `CLAUDE.md` imports this file with `@AGENTS.md` and adds 
 
 ## Verification
 
-- **Watch:** Follow [Watch it work](skills/git-proceed/SKILL.md#watch-it-work) for the owner on a freshly installed or reinstalled machine, or the agent running a tool. For installers see "Safety Defaults" (D0043). (Principle: watch)
+- **Watch:** Follow [Watch it work](skills/git-proceed/SKILL.md#watch-it-work) (D0043, D0067) for the owner on a freshly installed or reinstalled machine, or the agent running a tool. For installers see "Safety Defaults". (Principle: watch)
 - **Checks:** Run `./scripts/check.sh` for repository changes. See [Project Hooks](docs/reference.md#project-hooks) for pre-commit (D0054, D0053). (Principle: true)
 - **User docs:** Update README and `docs/reference.md` when installation behavior, safety defaults or managed commands change. (Principle: one-truth)
