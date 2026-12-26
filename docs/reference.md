@@ -123,6 +123,12 @@ included.
 
 ## Maintaining Bootstrap Changes
 
+For frontend changes, agents [inspect and use the running UI](../skills/git-proceed/SKILL.md#watch-it-work)
+before each review iteration and again before finishing, even without a pull
+request. They check the layout at relevant screen sizes, use the controls
+and confirm that nearby interactions still work. They repeat both checks
+after fixing a regression and report anything they could not verify.
+
 Agents run all pull request work through the shared `git-proceed` skill by
 default, without the user naming it: opening a pull request and updating an
 open one, including new commits, review fixes, rebases, and title or

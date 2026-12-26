@@ -1,6 +1,6 @@
 # 0043. Guard bug classes at their source
 
-- **Status:** Active, supersedes [0029](0029-keep-a-guard-line-only-where-its-check-is-shown-to-cover-the-whole-cause.md), amends [0030](0030-keep-this-repository-s-records-with-the-in-tree-tool-and-the-local-rules.md) and [0031](0031-ship-agent-records-as-one-installed-command-inside-the-records-skill.md)
+- **Status:** Active, supersedes [0029](0029-keep-a-guard-line-only-where-its-check-is-shown-to-cover-the-whole-cause.md), amends [0030](0030-keep-this-repository-s-records-with-the-in-tree-tool-and-the-local-rules.md) and [0031](0031-ship-agent-records-as-one-installed-command-inside-the-records-skill.md), amended by [0067](0067-check-frontend-appearance-and-interactions-before-review-and-handoff.md) for frontend verification before each review and at handoff
 - **Date:** 2026-12-11
 - **Decided by:** the owner, approving the design-first review across both projects and the records changes in the [archived alignment plan](https://github.com/emmanuel-jerez/emi-dev-machines/blob/a5ed6455b9846a00957a22a35a835e64cc3a56a7/docs/plans/2026-12-04-constitution-and-harness-alignment.md#owner-decisions)
 - **Where:** PR #34; [Watch it work](../../skills/git-proceed/SKILL.md#watch-it-work), [Working results](../../agents/config/AGENTS.md#working-results), [Choose the strongest guardrail](../../skills/records/SKILL.md#choose-the-strongest-guardrail), [PR Record](../../skills/git-proceed/SKILL.md#pr-record)

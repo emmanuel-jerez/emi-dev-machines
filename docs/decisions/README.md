@@ -110,3 +110,4 @@ Generated from the records by `agent-records index`; do not edit it by hand.
 | [0064](0064-use-default-verbosity-for-codex.md) | Use default verbosity for Codex | Active |
 | [0065](0065-restore-codex-skill-descriptions-and-cap-skill-description-length.md) | Restore Codex skill descriptions and cap skill description length | Active |
 | [0066](0066-share-one-portable-skill-frontmatter-parser-across-checks-and-watch.md) | Share one portable skill frontmatter parser across checks and watch | Active |
+| [0067](0067-check-frontend-appearance-and-interactions-before-review-and-handoff.md) | Check frontend appearance and interactions before review and handoff | Active |
